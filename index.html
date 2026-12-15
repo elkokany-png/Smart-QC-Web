@@ -2750,7 +2750,13 @@ html[data-layout="phone"] .zoom-group{display:none}
 html[data-layout="phone"] .main{padding-bottom:calc(112px + var(--bottom-pad))}
 html[data-layout="phone"] body > .bottom-nav{padding-bottom:calc(6px + var(--bottom-pad));align-items:flex-start}
 html[data-layout="phone"] body > .bottom-nav .nav-item{justify-content:flex-start;padding:3px 3px 1px;min-height:0;line-height:1.2}
-html[data-layout="phone"] .ai-fab{bottom:calc(118px + var(--bottom-pad))}
+html[data-layout="phone"] .ai-fab{
+  /* clear of the text under the fields: bottom-left, a little smaller, and
+     slightly see-through so a line of text under it stays readable */
+  left:14px !important;right:auto !important;
+  bottom:calc(96px + var(--bottom-pad)) !important;
+  width:52px !important;height:52px !important;
+  opacity:.92}
 html[data-layout="phone"] .toast{bottom:calc(132px + var(--bottom-pad))}
 </style>
 <style>
