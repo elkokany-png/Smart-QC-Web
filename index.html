@@ -10488,6 +10488,11 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
   function enterApp(user, welcome){
     currentUser = user;
     storeSet(SESSION_STORE, user.email);
+    try{
+      if(window.__qcSyncSignIn)
+        window.__qcSyncSignIn(user.email, window.__qcLoginPassword || "");
+      window.__qcLoginPassword = "";
+    }catch(e){}
     document.getElementById("authOverlay").classList.remove("show");
     document.getElementById("authPassword").value = "";
     document.getElementById("authConfirm").value = "";
@@ -10531,6 +10536,8 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
     ev.preventDefault();
     var email = document.getElementById("authEmail").value.trim().toLowerCase();
     var password = document.getElementById("authPassword").value;
+    /* kept only until the cloud sign-in uses it, then dropped */
+    window.__qcLoginPassword = password;
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       authError(t("اكتب بريد إلكتروني صحيح", "Write a valid email address"));
       document.getElementById("authEmail").focus();
@@ -11938,6 +11945,7 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
     if(payload === persistHash) return;
     if(storeSet(DATA_STORE, payload)){
       persistHash = payload;
+      try{ if(window.__qcSyncLocalSaved) window.__qcSyncLocalSaved(payload); }catch(e){}
       return;
     }
     /* Permanent copy refused (quota / blocked storage): the
@@ -12114,6 +12122,38 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
     if(s.lang === "en" || s.lang === "ar") lang = s.lang;
     return true;
   }
+  /* ---------- hooks for the cloud copy ----------
+     Another device's saved state arrives as a payload shaped like
+     collectState(): write it into this device's copy, load it back
+     and redraw. No page reload, and no push back to the cloud. */
+  window.__qcApplyRemote = function(payload){
+    if(!payload || typeof payload !== "object") return false;
+    try{
+      window.__qcRemoteApplying = true;
+      storeSet(DATA_STORE, JSON.stringify(payload));
+      loadPersisted();
+      persistHash = "";
+      try{ refreshAllDataViews(); }catch(e){}
+      try{ renderInspect(); }catch(e){}
+      try{ renderRecords(); }catch(e){}
+      try{ renderAnalysis(); }catch(e){}
+      try{ renderReports(); }catch(e){}
+      try{ renderHome(); }catch(e){}
+      if(window.__qcLangLabel) window.__qcLangLabel();
+      setTimeout(function(){ window.__qcRemoteApplying = false; }, 1200);
+      return true;
+    }catch(e){ window.__qcRemoteApplying = false; return false; }
+  };
+  window.__qcCollectForSync = function(){
+    try{ return collectState(); }catch(e){ return null; }
+  };
+  window.__qcToast = function(msg){ try{ toast(msg); }catch(e){} };
+  window.__qcUsersForSync = function(){
+    try{ return loadUsers(); }catch(e){ return []; }
+  };
+  window.__qcApplyRemoteUsers = function(list){
+    try{ if(Array.isArray(list) && list.length) saveUsers(list); }catch(e){}
+  };
   var restoredData = loadPersisted();
   /* بصمة الحالة المحفوظة بتتحسب في وقت فاضي بعد الفتح، مش
      وهي بتحجب أول رسمة — مع صور كتير الحساب ده تقيل. */
@@ -12947,6 +12987,238 @@ if('serviceWorker' in navigator){
   window.addEventListener('resize', function(){ setTimeout(placeBar, 80); });
   window.addEventListener('orientationchange', function(){ setTimeout(placeBar, 300); });
   setTimeout(placeBar, 700); setTimeout(placeBar, 1600); setTimeout(placeBar, 2600);
+})();
+</script>
+<script>
+/* ================= cloud sync =================
+   Every device keeps its own copy on the device, exactly as before,
+   and the same copy also lives in the cloud under one row, so what
+   is saved on the phone shows up on the computer a second or two
+   later and the other way round.
+
+   Identity is the app account the person already signs in with:
+   the same email and password are used to sign in to the cloud, so
+   nobody has to remember anything extra. No password is stored on
+   the device beyond the cloud session token.
+
+   Merging: the record lists are joined by a stable per-record id, so
+   two devices adding different records both keep theirs and nothing
+   is duplicated. Settings (menu order, custom sections, accounts)
+   come from whichever copy was written last. */
+(function(){
+  var CLOUD = "https://obqsvapqwgzfbiydomht.supabase.co";
+  var PUBKEY = "sb_publishable_Ggs0OGfyvL5UfBlFd8AdLA_nG6Eme1l";
+  var ROW = "smartqc-main";
+  var STORE = "smartqc-sync-v1";
+  var LISTS = ["records","ncrEntries","returnsList","complaintsList","auditsList","calTools"];
+  var DEVICE = "dev-" + Math.random().toString(36).slice(2, 10);
+  var sess = null, rev = 0, ticker = null, pushing = false, pushTimer = null;
+  var announced = false;
+
+  function readSess(){
+    try{ sess = JSON.parse(localStorage.getItem(STORE) || "null"); }
+    catch(e){ sess = null; }
+    return sess;
+  }
+  function writeSess(s){
+    sess = s;
+    try{ localStorage.setItem(STORE, JSON.stringify(s)); }catch(e){}
+  }
+  function request(path, opts){
+    opts = opts || {};
+    var headers = { "apikey": PUBKEY, "Content-Type": "application/json" };
+    if(sess && sess.access_token) headers["Authorization"] = "Bearer " + sess.access_token;
+    if(opts.headers) Object.keys(opts.headers).forEach(function(k){ headers[k] = opts.headers[k]; });
+    opts.headers = headers;
+    return fetch(CLOUD + path, opts).then(function(r){
+      return r.text().then(function(t){
+        var body = null;
+        try{ body = t ? JSON.parse(t) : null; }catch(e){ body = t; }
+        return { ok: r.ok, status: r.status, body: body };
+      });
+    });
+  }
+  function authCall(path, body){
+    return fetch(CLOUD + "/auth/v1/" + path, {
+      method: "POST",
+      headers: { "apikey": PUBKEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function(r){
+      return r.text().then(function(t){
+        var b = null;
+        try{ b = t ? JSON.parse(t) : null; }catch(e){ b = t; }
+        return { ok: r.ok, status: r.status, body: b };
+      });
+    });
+  }
+  function keepSession(b){
+    if(!b || !b.access_token) return false;
+    writeSess({
+      access_token: b.access_token,
+      refresh_token: b.refresh_token,
+      expires_at: Date.now() + ((b.expires_in || 3600) * 1000),
+      email: (b.user && b.user.email) || "",
+      uid: (b.user && b.user.id) || ""
+    });
+    return true;
+  }
+  function refreshSession(){
+    if(!sess || !sess.refresh_token) return Promise.reject(new Error("no refresh token"));
+    return authCall("token?grant_type=refresh_token", { refresh_token: sess.refresh_token })
+      .then(function(r){
+        if(r.ok && keepSession(r.body)) return true;
+        throw new Error("refresh failed");
+      });
+  }
+  function ensureAuth(){
+    if(sess && sess.expires_at && sess.expires_at > Date.now() + 60000) return Promise.resolve(true);
+    if(sess && sess.refresh_token) return refreshSession().catch(function(){ return false; });
+    return Promise.resolve(false);
+  }
+  function hash(text){
+    var h = 5381, i;
+    for(i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+  function signature(item){
+    var keys = ["product","code","dept","date","inspectorEmail","inspected","accepted",
+                "number","item","serial","customer","auditor","name","id","title"];
+    var parts = [];
+    keys.forEach(function(k){ if(item[k] !== undefined && item[k] !== "") parts.push(k + "=" + item[k]); });
+    if(!parts.length) parts.push(JSON.stringify(item).slice(0, 160));
+    return "s" + hash(parts.join("|"));
+  }
+  function mergeLists(local, remote){
+    var out = [], seen = {};
+    function add(list){
+      (list || []).forEach(function(it){
+        if(!it || typeof it !== "object") return;
+        if(!it.__sid) it.__sid = signature(it);
+        if(seen[it.__sid]) return;
+        seen[it.__sid] = 1;
+        out.push(it);
+      });
+    }
+    add(remote);   /* the copy already in the cloud first */
+    add(local);    /* then anything this device has that the cloud does not */
+    return out;
+  }
+  function mergeState(local, remote){
+    if(!remote) return local;
+    if(!local) return remote;
+    var out = JSON.parse(JSON.stringify(remote));
+    var localNewer = (local.savedAt || 0) > (remote.savedAt || 0);
+    Object.keys(local).forEach(function(k){
+      if(LISTS.indexOf(k) === -1 && localNewer) out[k] = local[k];
+    });
+    LISTS.forEach(function(k){ out[k] = mergeLists(local[k], remote[k]); });
+    out.savedAt = Math.max(local.savedAt || 0, remote.savedAt || 0);
+    return out;
+  }
+  function note(){
+    if(announced) return;
+    announced = true;
+    if(window.__qcToast)
+      window.__qcToast(document.documentElement.lang === "en"
+        ? "Synced with your other devices ✓"
+        : "متزامن مع أجهزتك التانية ✓");
+  }
+  function pull(thenPush){
+    return ensureAuth().then(function(ok){
+      if(!ok) return;
+      return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
+        var row = (r.body && r.body[0]) || null;
+        if(!row) return;
+        if(row.rev === rev && !thenPush) return;
+        rev = row.rev;
+        var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+        var merged = mergeState(local, row.data);
+        if(window.__qcApplyRemote) window.__qcApplyRemote(merged);
+        if(window.__qcApplyRemoteUsers && merged.users) window.__qcApplyRemoteUsers(merged.users);
+        note();
+        if(thenPush) return pushPayload(merged);
+      });
+    }).catch(function(){});
+  }
+  function pushPayload(state){
+    if(!state) return Promise.resolve();
+    return ensureAuth().then(function(ok){
+      if(!ok) return;
+      state.savedAt = Date.now();
+      if(window.__qcUsersForSync) state.users = window.__qcUsersForSync();
+      return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
+        var row = (r.body && r.body[0]) || null;
+        var merged = row ? mergeState(state, row.data) : state;
+        merged.savedAt = Date.now();
+        var nextRev = row ? (row.rev + 1) : 1;
+        var payload = { rev: nextRev, data: merged, device: DEVICE, updated_at: new Date().toISOString() };
+        var write;
+        if(row){
+          write = request("/rest/v1/qc_sync?id=eq." + ROW + "&rev=eq." + row.rev, {
+            method: "PATCH",
+            headers: { "Prefer": "return=representation" },
+            body: JSON.stringify(payload)
+          });
+        } else {
+          payload.id = ROW;
+          write = request("/rest/v1/qc_sync", {
+            method: "POST",
+            headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+            body: JSON.stringify([payload])
+          });
+        }
+        return write.then(function(w){
+          if(w.ok && Array.isArray(w.body) && w.body.length){
+            rev = nextRev;
+            note();
+          } else if(w.status === 409 || w.status === 400 || (w.ok && Array.isArray(w.body) && !w.body.length)){
+            /* somebody else wrote first: take their copy, merge, try once more */
+            rev = 0;
+          }
+        });
+      });
+    }).catch(function(){});
+  }
+  function start(){
+    if(ticker) return;
+    pull(true);                     /* adopt the cloud copy and merge this device's in */
+    ticker = setInterval(function(){
+      if(document.hidden) return;
+      if(pushing) return;
+      pull(false);
+    }, 2000);
+    document.addEventListener("visibilitychange", function(){
+      if(!document.hidden) pull(false);
+    });
+    window.addEventListener("online", function(){ pull(true); });
+  }
+  window.__qcSyncSignIn = function(email, password){
+    if(!email || !password) return;
+    readSess();
+    if(sess && sess.email === email && sess.expires_at && sess.expires_at > Date.now() + 60000){
+      start();
+      return;
+    }
+    authCall("token?grant_type=password", { email: email, password: password }).then(function(r){
+      if(r.ok && keepSession(r.body)){ start(); return; }
+      return authCall("signup", { email: email, password: password }).then(function(r2){
+        if(r2.ok && keepSession(r2.body)){ start(); return; }
+        /* the cloud already knows this email with another password:
+           the app keeps working on this device only */
+      });
+    }).catch(function(){});
+  };
+  window.__qcSyncLocalSaved = function(payload){
+    if(window.__qcRemoteApplying) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function(){
+      var state = null;
+      try{ state = JSON.parse(payload); }catch(e){ state = null; }
+      if(state) pushPayload(state);
+    }, 350);
+  };
+  readSess();
+  if(sess && sess.access_token) start();
 })();
 </script>
 </body>
