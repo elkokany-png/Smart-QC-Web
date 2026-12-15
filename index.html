@@ -2810,6 +2810,60 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
 html[data-layout="phone"] .sync-pill{bottom:120px;font-size:12.5px;padding:8px 14px}
 html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#fff6e0}
 </style>
+<style>
+/* ---- field layout editor ---- */
+.fle-entry{margin-bottom:14px}
+.fle-entry-t{display:flex;align-items:center;gap:8px;font-weight:900;color:var(--teal-800);font-size:15px}
+.fle-entry p{margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.6}
+.fle-open{border:0;border-radius:12px;background:var(--teal-800);color:#fff;font-weight:800;
+  padding:10px 16px;font-size:14px;cursor:pointer}
+.fle-overlay{position:fixed;inset:0;z-index:200;display:none;background:rgba(6,20,35,.5)}
+.fle-overlay.show{display:block}
+.fle-panel{position:absolute;inset:0;margin:auto;max-width:620px;max-height:92vh;background:#f7f9fc;
+  border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(6,20,35,.35)}
+html[data-theme="dark"] .fle-panel{background:#0f1c2c;color:#e6edf7}
+.fle-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#0e2a3f;color:#fff}
+.fle-title{font-weight:900;font-size:16px}
+.fle-close{background:transparent;border:0;color:#fff;font-size:18px;font-weight:900;cursor:pointer}
+.fle-note{margin:10px 16px 0;font-size:12.5px;line-height:1.6;color:#5b6b7d}
+html[data-theme="dark"] .fle-note{color:#9fb3c8}
+.fle-body{flex:1;overflow:auto;padding:12px 16px 18px}
+.fle-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.fle-tabs::-webkit-scrollbar{display:none}
+.fle-tab{flex:0 0 auto;border:1px solid #d7e3ef;background:#fff;border-radius:999px;padding:8px 12px;
+  font-size:12.5px;font-weight:800;color:#33506b;cursor:pointer}
+.fle-tab.sel{background:#0e2a3f;color:#fff;border-color:#0e2a3f}
+.fle-row{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e3ecf5;border-radius:12px;
+  padding:8px;margin-bottom:8px}
+.fle-row.off{opacity:.55}
+html[data-theme="dark"] .fle-row{background:#16263a;border-color:#22374f}
+.fle-name{flex:1;min-width:0;border:1px solid #dfe8f2;border-radius:9px;padding:8px 10px;font-size:13.5px;
+  font-family:inherit;color:#122a3f;background:#fff}
+html[data-theme="dark"] .fle-name{background:#0e1c2c;border-color:#26405c;color:#e6edf7}
+.fle-btn{flex:none;min-width:38px;height:38px;border-radius:10px;border:1px solid #dfe8f2;background:#eef4fa;
+  color:#1c3f5c;font-weight:900;font-size:13px;cursor:pointer}
+.fle-btn:disabled{opacity:.35}
+.fle-btn.eye{min-width:56px;font-size:11.5px}
+.fle-btn.eye.off{background:#fdecec;border-color:#f3c9c9;color:#a32222}
+.fle-btn.del{background:#fdecec;border-color:#f3c9c9;color:#a32222}
+.fle-sub{margin:12px 0 8px;font-size:12px;font-weight:900;color:#6b7f93}
+.fle-type{flex:none;font-size:11.5px;color:#6b7f93;padding:0 4px}
+.fle-add{display:flex;gap:6px;margin-top:10px}
+.fle-add input{flex:1;min-width:0;border:1px solid #dfe8f2;border-radius:10px;padding:9px 10px;font-size:13px;font-family:inherit}
+.fle-add select{border:1px solid #dfe8f2;border-radius:10px;padding:9px 8px;font-size:13px;font-family:inherit;background:#fff}
+.fle-addbtn{flex:none;border:0;border-radius:10px;background:#0f6b46;color:#fff;font-weight:800;padding:9px 14px;font-size:13px;cursor:pointer}
+.fle-foot{margin-top:12px}
+.fle-reset{width:100%;border:1px solid #e0b4b4;background:#fdecec;color:#a32222;border-radius:12px;
+  padding:11px;font-weight:800;font-size:13.5px;cursor:pointer}
+.cf-box{margin-top:12px;padding:10px 12px;border:1px dashed #cbd9e6;border-radius:14px;background:#f8fbff}
+html[data-theme="dark"] .cf-box{background:#132234;border-color:#2a4159}
+.cf-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.cf-row label{font-size:12.5px;font-weight:800;color:#3d5a75}
+html[data-theme="dark"] .cf-row label{color:#a9c0d6}
+.cf-row input,.cf-row select{border:1px solid #dfe8f2;border-radius:10px;padding:9px 10px;font-size:13.5px;font-family:inherit;background:#fff}
+html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{background:#0e1c2c;border-color:#26405c;color:#e6edf7}
+@media (max-width:560px){ .fle-panel{max-width:100%;max-height:100%;border-radius:0} }
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -4590,6 +4644,7 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
   }
 
   function showPage(page, openNcrForm){
+    setTimeout(function(){ try{ applyAllFormLayouts(); }catch(e){} }, 0);
     var cp = customPageByKey(page);
     if(currentUser && (PAGES[page] || cp)
         && !canSeeSection(currentUser, page)){
@@ -11875,6 +11930,29 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
   var TODAY_INPUTS = {compDate:1, auditDate:1, calLast:1};
   var persistTimer = null, persistHash = "", persistWarned = false;
   var persistDirty = false;
+  /* ---------- form layouts ----------
+     Which fields each form shows, in what order, under what name, plus any
+     field he added himself. Hiding a field only hides it: the values already
+     saved in old records stay in those records. */
+  var FORM_DEFS = {
+    inspect: { page: "inspect", fields: [["deptInput","القسم"],["shiftSelectBtn","الوردية"]] },
+    ncr: { page: "ncr", fields: [
+      ["ncrDesc","وصف الحالة"],["ncrWhere","أين"],["ncrWhen","متى"],["ncrWho","مَن"],
+      ["ncrQty","كم"],["ncrContain","إجراء الاحتواء"],["ncrRoot","السبب الجذري"],
+      ["ncrCorrective","الإجراء التصحيحي"],["ncrPreventive","الإجراء الوقائي"],
+      ["ncrCreatorName","منشئ الحالة"],["ncrDeptHead","رئيس القسم"],
+      ["ncrDeptSupervisor","مشرف القسم"],["ncrDate","التاريخ"] ] },
+    return: { page: "returns", fields: [
+      ["retItem","اسم الصنف / الموديل"],["retSerial","الرقم المسلسل"],["retUnit","الوحدة"],
+      ["retWorkQty","كمية أمر الشغل"],["retQty","الكمية المرتجعة"],
+      ["retReason","أسباب الارتجاع"],["retTransferStore","تحويل إلى مخزن"] ] },
+    complaint: { page: "complaints", fields: [
+      ["compCustomer","العميل"],["compProduct","المنتج"],["compType","نوع الشكوى"],
+      ["compDesc","الوصف"],["compDate","التاريخ"],["compDept","القسم"] ] },
+    audit: { page: "audit", fields: [
+      ["auditDept","القسم"],["auditAuditor","المدقق"],["auditDate","التاريخ"] ] }
+  };
+  var formLayout = {};
   /* ---------- fields this build does not know about ----------
      Another copy of the page (a newer version, or the same app on
      another device) can add a field. This build only writes the
@@ -11943,7 +12021,7 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
         ? returnsList.indexOf(pendingReturnForNcr) : -1,
       selectedRetNcrNumber:selectedRetNcrNumber,
       selectedPriority:selectedPriority, auditState:auditState,
-      customPages:customPages, navOrder:navOrder,
+      customPages:customPages, navOrder:navOrder, formLayout:formLayout,
       ncrFormOpen:ncrFormOpen,
       inputs:inputs, freeMeta:freeMeta
     };
@@ -12059,6 +12137,7 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
     complaintsList = tagStored(objs(s.complaintsList));
     auditsList = tagStored(objs(s.auditsList));
     calTools = tagStored(objs(s.calTools));
+    formLayout = (s.formLayout && typeof s.formLayout === "object") ? s.formLayout : {};
     customPages = normalizeCustomPages(s.customPages);
     /* a section saved by a newer version keeps its extra fields */
     if(Array.isArray(s.customPages)){
@@ -12181,6 +12260,115 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
   };
   window.__qcApplyRemoteUsers = function(list){
     try{ if(Array.isArray(list) && list.length) saveUsers(list); }catch(e){}
+  };
+  /* ---------- form layout: order, hidden fields, renamed labels ---------- */
+  function fieldWrapper(el){
+    return el.closest(".ncr-row, .case-desc-row, .field-card, .f-body")
+        || el.closest(".card") || el.parentElement;
+  }
+  function layoutOf(key){
+    var l = formLayout[key];
+    return (l && typeof l === "object") ? l : {};
+  }
+  function fieldLabelText(key, id, fallback){
+    var lay = layoutOf(key);
+    return (lay.labels && lay.labels[id]) ? lay.labels[id] : fallback;
+  }
+  function collectCustomValues(key){
+    var out = {};
+    document.querySelectorAll('[data-cf-form="' + key + '"] [data-cf]').forEach(function(inp){
+      var v = inp.value;
+      if(v !== "" && v != null) out[inp.getAttribute("data-cf")] = v;
+    });
+    return out;
+  }
+  function renderCustomFields(key){
+    document.querySelectorAll('[data-cf-form="' + key + '"]').forEach(function(n){ n.remove(); });
+    var lay = layoutOf(key);
+    var list = Array.isArray(lay.custom) ? lay.custom : [];
+    if(!list.length) return;
+    var def = FORM_DEFS[key];
+    var anchor = null;
+    (def ? def.fields : []).forEach(function(f){
+      var el = document.getElementById(f[0]);
+      if(el){ var w = fieldWrapper(el); if(w) anchor = w; }
+    });
+    if(!anchor || !anchor.parentElement) return;
+    var box = document.createElement("div");
+    box.className = "cf-box";
+    box.setAttribute("data-cf-form", key);
+    box.innerHTML = list.map(function(f){
+      var id = "cf_" + key + "_" + f.id;
+      var input;
+      if(f.type === "number") input = '<input type="number" inputmode="decimal" data-cf="' + esc(f.id) + '" id="' + id + '">';
+      else if(f.type === "date") input = '<input type="date" data-cf="' + esc(f.id) + '" id="' + id + '">';
+      else if(f.type === "yesno") input = '<select data-cf="' + esc(f.id) + '" id="' + id + '"><option value="">—</option><option value="نعم">نعم</option><option value="لا">لا</option></select>';
+      else input = '<input type="text" data-cf="' + esc(f.id) + '" id="' + id + '">';
+      return '<div class="cf-row"><label for="' + id + '">' + esc(f.label || "") + '</label>' + input + '</div>';
+    }).join("");
+    anchor.parentElement.insertBefore(box, anchor.nextSibling);
+  }
+  function applyFormLayout(key){
+    var def = FORM_DEFS[key];
+    if(!def) return;
+    var lay = layoutOf(key);
+    var order = (Array.isArray(lay.order) && lay.order.length) ? lay.order.slice() : def.fields.map(function(f){ return f[0]; });
+    def.fields.forEach(function(f){ if(order.indexOf(f[0]) === -1) order.push(f[0]); });
+    var hidden = lay.hidden || {};
+    var wraps = {};
+    def.fields.forEach(function(f){
+      var el = document.getElementById(f[0]);
+      if(!el) return;
+      var w = fieldWrapper(el);
+      if(!w) return;
+      wraps[f[0]] = w;
+      w.setAttribute("data-field", f[0]);
+      w.style.display = hidden[f[0]] ? "none" : "";
+      var lab = w.querySelector(".n-label span, .cd-label span, label span");
+      if(lab){
+        if(!lab.dataset.origLabel) lab.dataset.origLabel = lab.textContent;
+        lab.textContent = (lay.labels && lay.labels[f[0]]) ? lay.labels[f[0]] : lab.dataset.origLabel;
+      }
+    });
+    var prev = null;
+    order.forEach(function(id){
+      var w = wraps[id];
+      if(!w || !w.parentElement) return;
+      if(!prev){ prev = w; return; }
+      if(prev.parentElement === w.parentElement){
+        prev.parentElement.insertBefore(w, prev.nextSibling);
+        prev = w;
+      } else { prev = w; }
+    });
+    renderCustomFields(key);
+  }
+  function applyAllFormLayouts(){
+    Object.keys(FORM_DEFS).forEach(function(k){ try{ applyFormLayout(k); }catch(e){} });
+  }
+  window.__qcFormLayoutGet = function(){
+    var out = {};
+    Object.keys(FORM_DEFS).forEach(function(k){
+      out[k] = { fields: FORM_DEFS[k].fields.map(function(f){
+          return { id: f[0], label: fieldLabelText(k, f[0], f[1]) }; }),
+        layout: JSON.parse(JSON.stringify(layoutOf(k))) };
+    });
+    return out;
+  };
+  window.__qcFormLayoutSet = function(next){
+    if(!next || typeof next !== "object") return;
+    formLayout = next;
+    persistNow();
+    applyAllFormLayouts();
+  };
+  window.__qcFormLayoutReset = function(key){
+    if(formLayout[key]) delete formLayout[key];
+    persistNow();
+    applyAllFormLayouts();
+  };
+  window.__qcCustomValues = function(key){ return collectCustomValues(key); };
+  window.__qcApplyFormLayouts = applyAllFormLayouts;
+  window.__qcIsAppManager = function(){
+    return !!(currentUser && (currentUser.appManager || currentUser.manageApp));
   };
   var restoredData = loadPersisted();
   /* بصمة الحالة المحفوظة بتتحسب في وقت فاضي بعد الفتح، مش
@@ -13336,6 +13524,189 @@ if('serviceWorker' in navigator){
   };
   readSess();
   if(sess && sess.access_token) start();
+})();
+</script>
+<script>
+/* ================= field layout editor =================
+   The app manager decides what each form asks for: the order of the fields,
+   which ones are shown, what they are called, and any extra field he adds.
+   Everyone else never sees this screen or any way into it.
+
+   Hiding a field hides it from the form only. Values already saved in old
+   records stay in those records, and the field can be shown again any time. */
+(function(){
+  var FORMS = [
+    { key: "inspect",   name: "نموذج الفحص" },
+    { key: "ncr",       name: "نموذج NCR" },
+    { key: "return",    name: "طلب الرد والارتجاع" },
+    { key: "complaint", name: "الشكاوى" },
+    { key: "audit",     name: "التدقيق الداخلي" }
+  ];
+  var overlay = null, current = "inspect";
+
+  function allowed(){
+    try{ return !!(window.__qcIsAppManager && window.__qcIsAppManager()); }catch(e){ return false; }
+  }
+  function model(){
+    var all = window.__qcFormLayoutGet ? window.__qcFormLayoutGet() : {};
+    Object.keys(all).forEach(function(k){
+      var l = all[k].layout || {};
+      l.order = Array.isArray(l.order) && l.order.length ? l.order : all[k].fields.map(function(f){ return f.id; });
+      l.hidden = l.hidden || {};
+      l.labels = l.labels || {};
+      l.custom = Array.isArray(l.custom) ? l.custom : [];
+      all[k].layout = l;
+    });
+    return all;
+  }
+  function save(all){
+    if(!window.__qcFormLayoutSet) return;
+    var out = {};
+    Object.keys(all).forEach(function(k){ out[k] = all[k].layout; });
+    window.__qcFormLayoutSet(out);
+    draw();
+  }
+  function esc2(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function draw(){
+    if(!overlay) return;
+    var all = model();
+    var f = FORMS.filter(function(x){ return x.key === current; })[0] || FORMS[0];
+    var data = all[f.key];
+    var lay = data.layout;
+    var byId = {};
+    data.fields.forEach(function(x){ byId[x.id] = x; });
+    var tabs = FORMS.map(function(x){
+      return '<button type="button" class="fle-tab' + (x.key === current ? ' sel' : '') + '" data-tab="' + x.key + '">' + esc2(x.name) + '</button>';
+    }).join("");
+    var rows = lay.order.map(function(id, i){
+      var label = (lay.labels[id] || (byId[id] ? byId[id].label : id) || id);
+      var hidden = !!lay.hidden[id];
+      return '<div class="fle-row' + (hidden ? ' off' : '') + '">'
+        + '<input class="fle-name" data-rename="' + esc2(id) + '" value="' + esc2(label) + '">'
+        + '<button type="button" class="fle-btn" data-up="' + esc2(id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="فوق">▲</button>'
+        + '<button type="button" class="fle-btn" data-down="' + esc2(id) + '"' + (i === lay.order.length - 1 ? ' disabled' : '') + ' aria-label="تحت">▼</button>'
+        + '<button type="button" class="fle-btn eye' + (hidden ? ' off' : '') + '" data-toggle="' + esc2(id) + '" aria-label="إظهار أو إخفاء">' + (hidden ? 'مخفي' : 'ظاهر') + '</button>'
+        + '</div>';
+    }).join("");
+    var customs = lay.custom.map(function(cf){
+      return '<div class="fle-row custom">'
+        + '<input class="fle-name" data-crename="' + esc2(cf.id) + '" value="' + esc2(cf.label) + '">'
+        + '<span class="fle-type">' + esc2(cf.type === 'number' ? 'رقم' : cf.type === 'date' ? 'تاريخ' : cf.type === 'yesno' ? 'نعم/لا' : 'نص') + '</span>'
+        + '<button type="button" class="fle-btn del" data-delcf="' + esc2(cf.id) + '" aria-label="حذف">✕</button>'
+        + '</div>';
+    }).join("");
+    overlay.querySelector(".fle-body").innerHTML =
+        '<div class="fle-tabs">' + tabs + '</div>'
+      + '<div class="fle-list">' + rows + (customs ? '<div class="fle-sub">خانات ضفتها بنفسك</div>' + customs : '') + '</div>'
+      + '<div class="fle-foot"><button type="button" class="fle-reset" id="fleReset">رجّع النموذج زي الأصل</button></div>';
+    wire();
+  }
+
+  function wire(){
+    overlay.querySelectorAll("[data-tab]").forEach(function(b){
+      b.addEventListener("click", function(){ current = b.getAttribute("data-tab"); draw(); });
+    });
+    overlay.querySelectorAll("[data-up]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var all = model(), id = b.getAttribute("data-up"), o = all[current].layout.order;
+        var i = o.indexOf(id); if(i > 0){ o.splice(i, 1); o.splice(i - 1, 0, id); save(all); }
+      });
+    });
+    overlay.querySelectorAll("[data-down]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var all = model(), id = b.getAttribute("data-down"), o = all[current].layout.order;
+        var i = o.indexOf(id); if(i > -1 && i < o.length - 1){ o.splice(i, 1); o.splice(i + 1, 0, id); save(all); }
+      });
+    });
+    overlay.querySelectorAll("[data-toggle]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var all = model(), id = b.getAttribute("data-toggle"), h = all[current].layout.hidden;
+        if(h[id]) delete h[id]; else h[id] = true;
+        save(all);
+      });
+    });
+    overlay.querySelectorAll("[data-rename]").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var all = model(), id = inp.getAttribute("data-rename");
+        all[current].layout.labels[id] = inp.value.trim();
+        save(all);
+      });
+    });
+    overlay.querySelectorAll("[data-crename]").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var all = model(), id = inp.getAttribute("data-crename");
+        all[current].layout.custom.forEach(function(c){ if(c.id === id) c.label = inp.value.trim(); });
+        save(all);
+      });
+    });
+    overlay.querySelectorAll("[data-delcf]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var all = model(), id = b.getAttribute("data-delcf");
+        all[current].layout.custom = all[current].layout.custom.filter(function(c){ return c.id !== id; });
+        save(all);
+      });
+    });
+    var add = overlay.querySelector("#fleAdd");
+    if(add) add.addEventListener("click", function(){
+      var labelEl = overlay.querySelector("#fleNewLabel");
+      var typeEl = overlay.querySelector("#fleNewType");
+      var label = (labelEl.value || "").trim();
+      if(!label){ labelEl.focus(); return; }
+      var all = model();
+      all[current].layout.custom.push({ id: "c" + Date.now().toString(36), label: label, type: typeEl.value });
+      save(all);
+    });
+    var reset = overlay.querySelector("#fleReset");
+    if(reset) reset.addEventListener("click", function(){
+      if(window.__qcFormLayoutReset){ window.__qcFormLayoutReset(current); draw(); }
+    });
+    var close = overlay.querySelector(".fle-close");
+    if(close) close.addEventListener("click", closeEditor);
+  }
+
+  function openEditor(){
+    if(!allowed()) return;
+    if(!overlay){
+      overlay = document.createElement("div");
+      overlay.className = "fle-overlay";
+      overlay.innerHTML = '<div class="fle-panel" role="dialog" aria-label="تخطيط النماذج">'
+        + '<div class="fle-head"><span class="fle-title">تخطيط النماذج</span>'
+        + '<button type="button" class="fle-close" aria-label="إغلاق">✕</button></div>'
+        + '<p class="fle-note">رتّب الخانات، غيّر اسمها، أو خبّي اللي مش محتاجه. اللي بتخبّيه بيتشال من النموذج بس، والبيانات القديمة بتفضل في السجلات.</p>'
+        + '<div class="fle-body"></div></div>';
+      document.body.appendChild(overlay);
+    }
+    overlay.classList.add("show");
+    draw();
+  }
+  function closeEditor(){ if(overlay) overlay.classList.remove("show"); }
+
+  /* the way in: a card on the accounts page, for the app manager only */
+  function ensureEntry(){
+    var existing = document.getElementById("fleEntry");
+    var page = document.querySelector('.nav-item.active[data-page="accounts"]');
+    var onAccounts = !!page;
+    if(!allowed() || !onAccounts){
+      if(existing) existing.remove();
+      return;
+    }
+    if(existing) return;
+    var host = document.querySelector(".main main");
+    if(!host) return;
+    var card = document.createElement("div");
+    card.id = "fleEntry";
+    card.className = "card fle-entry";
+    card.innerHTML = '<div class="fle-entry-t"><svg class="ic"><use href="#i-list"/></svg><span>تخطيط النماذج</span></div>'
+      + '<p>رتّب خانات أي نموذج، غيّر أسمائها، خبّي اللي مش محتاجه، وضيف خانات من عندك.</p>'
+      + '<button type="button" class="fle-open">افتح تخطيط النماذج</button>';
+    host.insertBefore(card, host.firstChild);
+    card.querySelector(".fle-open").addEventListener("click", openEditor);
+  }
+  setInterval(ensureEntry, 900);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) ensureEntry(); });
+  window.__qcOpenFormLayout = openEditor;
 })();
 </script>
 </body>
