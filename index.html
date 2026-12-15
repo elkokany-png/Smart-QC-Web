@@ -14289,6 +14289,13 @@ if('serviceWorker' in navigator){
   window.__qcDesignApply=apply;
 })();
 </script>
+<style>
+/* Arabic fonts can swap 0-9 for ٠-٩ through their local (locl) feature when
+   the page is Arabic. Turning that feature off keeps the Arabic letter shapes
+   and leaves every digit Latin, in text, counters, totals, records and
+   exports. */
+html,body,body *{font-feature-settings:"locl" 0}
+</style>
 <script>/* Numbers are written with Latin digits (0-9) everywhere, while the text stays
    Arabic. A number field follows the language of the element, so every number
    field is marked English; and anything typed with an Arabic keyboard
@@ -14314,6 +14321,31 @@ if('serviceWorker' in navigator){
   try{
     new MutationObserver(function(){ mark(document); })
       .observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
+  /* a value saved earlier in Arabic digits, or built by an older copy of the
+     page, is shown as Latin digits too */
+  function latinTextNodes(root){
+    try{
+      var w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,null);
+      var n;
+      while((n=w.nextNode())){
+        var v=n.nodeValue;
+        if(v && /[٠-٩۰-۹]/.test(v)){
+          var p=n.parentNode;
+          if(p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)) continue;
+          n.nodeValue=toLatin(v);
+        }
+      }
+    }catch(e){}
+  }
+  setTimeout(function(){ latinTextNodes(document.body); }, 900);
+  setTimeout(function(){ latinTextNodes(document.body); }, 2600);
+  try{
+    new MutationObserver(function(muts){
+      var hit=false;
+      for(var i=0;i<muts.length;i++){ if(muts[i].addedNodes && muts[i].addedNodes.length){ hit=true; break; } }
+      if(hit) latinTextNodes(document.body);
+    }).observe(document.body,{childList:true,subtree:true});
   }catch(e){}
   document.addEventListener("input",function(e){
     var el=e.target;
