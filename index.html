@@ -7119,11 +7119,22 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
     /* right after the panel is shown its height can still read 0; a zero
        height put the panel below the bottom of the window */
     var ph = panel.offsetHeight || Math.min(520, Math.max(300, window.innerHeight - 216));
-    ph = Math.min(ph, window.innerHeight - 24);
+    /* on a computer the panel starts under the page header: it must never sit on
+       top of the header and the menu */
+    var minTop = 12;
+    if(document.documentElement.getAttribute('data-layout') !== 'phone'){
+      var head = document.querySelector('.main > header');
+      if(head){
+        var hr = head.getBoundingClientRect();
+        if(hr.height) minTop = Math.max(minTop, Math.round(hr.bottom) + 12);
+      }
+    }
+    ph = Math.min(ph, Math.max(240, window.innerHeight - minTop - 12));
+    panel.style.maxHeight = Math.max(240, window.innerHeight - minTop - 12) + 'px';
     var top = fr.top > window.innerHeight / 2
       ? fr.top - ph - 12 : fr.bottom + 12;
-    top = Math.min(Math.max(12, top),
-                   Math.max(12, window.innerHeight - ph - 12));
+    top = Math.min(Math.max(minTop, top),
+                   Math.max(minTop, window.innerHeight - ph - 12));
     panel.style.top = top + "px";
     /* and once it really has a height, place it again */
     if(!panel.__qcPlaced){
@@ -13351,7 +13362,13 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
   }, true);
   function openAssistant(){
     var panel=document.getElementById('aiPanel');
-    if(panel && !panel.hidden) return;
+    /* the same button closes it: one press opens the assistant, the next closes it */
+    if(panel && !panel.hidden){
+      var openFab=document.getElementById('aiFab');
+      if(openFab && !openFab.hidden) openFab.click(); else panel.hidden=true;
+      panel.classList.remove('open');
+      return;
+    }
     var fab=document.getElementById('aiFab');
     if(fab && fab.hidden){
       var entry=document.getElementById('aiHomeEntry');
