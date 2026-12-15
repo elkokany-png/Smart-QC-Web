@@ -2874,12 +2874,23 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
 <style>
 /* dialogs open near the top of the window, never half below the fold, and can
    be dragged by their title bar anywhere inside the window */
-#modalOverlay{display:flex !important;align-items:flex-start !important;justify-content:center !important;
+#modalOverlay:not(.show){display:none !important}
+#modalOverlay.show{display:flex !important;align-items:flex-start !important;justify-content:center !important;
   padding:3vh 12px 12px !important;overflow:auto !important}
 #modalOverlay .modal, #modalOverlay .modal-card, #modalOverlay [role="dialog"]{
   margin:0 auto !important; max-height:90vh !important; overflow:auto !important}
 #modalOverlay .modal-head, #modalOverlay .modal-header{cursor:grab;touch-action:none}
 #modalOverlay .modal-head:active, #modalOverlay .modal-header:active{cursor:grabbing}
+</style>
+<style>
+/* a window that is not a full desktop (a small window, or the page zoomed in)
+   must not squeeze the shell: the sidebar folds to its icon rail and the
+   content keeps the room, instead of the page turning into a narrow strip */
+@media (max-width:1179px){
+  .main{padding:16px 14px 40px}
+  .main > header{padding:12px 14px}
+  .main > header .topbar{gap:6px}
+}
 </style>
 </head>
 <body>
@@ -12703,6 +12714,8 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
     function flip(e){
       /* the bell and the theme button inside the same row keep their own jobs */
       if(e && e.target && e.target.closest && e.target.closest('button')) return;
+      /* his own choice of the sidebar outranks the automatic one */
+      try{ localStorage.setItem('qcweb_side_user', '1'); }catch(err){}
       apply(!side.classList.contains('collapsed'));
     }
     brand.addEventListener('click', flip);
@@ -12834,6 +12847,40 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
       if(root.getAttribute('data-layout') !== want) apply(want, true);
     }, 220);
   });
+  /* A wide browser window always gets the wide shell. The phone layout is for
+     the installed app and for a narrow browser, never for a desktop window:
+     there the 520px column would sit in the middle of an empty screen. */
+  function keepWideInBrowser(){
+    if(forced) return;
+    if(root.getAttribute('data-layout')!=='phone') return;
+    if(window.innerWidth < 900) return;
+    if(isStandalone()) return;
+    apply('wide', true);
+  }
+  /* A window that is not a full desktop (a small window, or the page zoomed in)
+     folds the sidebar to its icon rail so the content keeps the room. His own
+     choice of the sidebar stays as he left it. */
+  function autoRail(){
+    var side=document.querySelector('.side');
+    if(!side) return;
+    /* once he folds or unfolds the sidebar himself, his choice stands */
+    var mine=null; try{ mine=localStorage.getItem('qcweb_side_user'); }catch(e){}
+    if(mine==='1') return;
+    var w=window.innerWidth/(parseFloat(root.style.zoom)||1);
+    if(root.getAttribute('data-layout')==='phone'){ side.classList.remove('collapsed'); return; }
+    var c = w < 1180;
+    side.classList.toggle('collapsed', c);
+    var brand=side.querySelector('.brand');
+    if(brand){
+      brand.setAttribute('aria-expanded', c ? 'false' : 'true');
+      brand.title = c ? 'توسيع الشريط' : 'تصغير الشريط';
+    }
+  }
+  setTimeout(function(){ keepWideInBrowser(); autoRail(); }, 700);
+  setTimeout(function(){ keepWideInBrowser(); autoRail(); }, 1800);
+  window.addEventListener('resize', function(){ setTimeout(function(){ keepWideInBrowser(); autoRail(); }, 260); });
+  window.addEventListener('orientationchange', function(){ setTimeout(autoRail, 400); });
+  window.__qcAutoRail=autoRail;
   /* The round button in the top bar is no longer the layout switch:
      it is the switch between the web page and the installed app. */
   window.__qcLayout=apply;
