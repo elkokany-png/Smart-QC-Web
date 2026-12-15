@@ -2580,7 +2580,18 @@ html[data-layout="phone"] .main > header .brand .name{color:#fff}
 html[data-layout="phone"] .main > header .brand .name .qc{color:#5eead4}
 html[data-layout="phone"] .main > header .brand .sub{color:#bfd6ec}
 html[data-layout="phone"] .main > header .brand .brand-logo{width:32px;height:32px;border-radius:10px}
-html[data-layout="phone"] .main > header .topbar{flex-wrap:wrap}
+/* one row only: the brand takes what is left, the round controls keep a fixed
+   small size, and nothing is allowed to drop to a second line */
+html[data-layout="phone"] .main > header .topbar{flex-wrap:nowrap;gap:6px;width:100%;min-width:0;justify-content:flex-start}
+html[data-layout="phone"] .main > header .brand{flex:1 1 auto;min-width:0;gap:6px;overflow:hidden}
+html[data-layout="phone"] .main > header .brand .sub{display:none}
+html[data-layout="phone"] .main > header .brand .name{font-size:14px;white-space:nowrap}
+html[data-layout="phone"] .main > header .brand .brand-logo{width:30px;height:30px;flex:none}
+html[data-layout="phone"] .main > header .bell,
+html[data-layout="phone"] .main > header .theme-btn,
+html[data-layout="phone"] .main > header .mode-btn{width:34px;height:34px;flex:0 0 auto}
+html[data-layout="phone"] .main > header .lang-btn{flex:0 0 auto;padding:0 9px;min-height:34px;height:34px;font-size:12px;gap:5px}
+html[data-layout="phone"] .main > header .lang-btn .ic{width:15px;height:15px}
 html[data-layout="phone"] .main > header .mode-btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;
   width:38px;height:38px;padding:0;border-radius:50%;justify-content:center;gap:0}
 html[data-layout="phone"] .main > header .mode-btn #modeLabel{display:none}
@@ -2595,6 +2606,19 @@ html[data-layout="phone"] .zoom-btn{color:#fff}
 html[data-layout="phone"] .zoom-val{color:#fff}
 html[data-layout="phone"] .main > header .lang-btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#fff}
 html[data-layout="phone"] .main > header .lang-btn .ic{color:#fff;stroke:#fff}
+/* ===== phone layout in dark mode =====
+   the phone rules below set light page/bar backgrounds, which beat the dark
+   theme's own background rules, so the dark text landed on a light page and
+   disappeared. These come after them and put the dark surfaces back. */
+html[data-layout="phone"][data-theme="dark"] body{background:#070f1a}
+html[data-layout="phone"][data-theme="dark"] .main{background:#0b1524;box-shadow:none}
+html[data-layout="phone"][data-theme="dark"] .main > header{background:linear-gradient(135deg,#081422 0%,#12203a 55%,#16294a 100%)}
+html[data-layout="phone"][data-theme="dark"] body > .bottom-nav{background:#08111d;border-top-color:#182740;
+  box-shadow:0 -6px 22px rgba(0,0,0,.45)}
+html[data-layout="phone"][data-theme="dark"] body > .bottom-nav .nav-item{color:#8ea3bb}
+html[data-layout="phone"][data-theme="dark"] body > .bottom-nav .nav-item.active{background:#152338;color:#93b8e0}
+html[data-layout="phone"][data-theme="dark"] .section-title{color:#dbe7f5}
+html[data-layout="phone"][data-theme="dark"] .section-title .ic{color:#7fa8d4}
 html[data-layout="phone"] .main > main{padding:0}
 html[data-layout="phone"] body > .bottom-nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;
   z-index:40;background:#fff;border-top:1px solid #e2e7ee;box-shadow:0 -6px 22px rgba(14,42,63,.07);
@@ -2740,16 +2764,14 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{flex:1 1 0;min-width:0;ma
 html[data-layout="phone"] body > .bottom-nav .nav-item span{display:block;max-width:100%;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-layout="phone"] body > .bottom-nav .nav-item svg{width:21px;height:21px}
-/* exactly these five live in the bar; the rest are in the sheet. Listed by id
-   because the menu order is reordered at runtime, so position means nothing. */
-html[data-layout="phone"] body > .bottom-nav .nav-item{display:none}
-html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="home"],
-html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="inspect"],
-html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="records"],
-html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="ncr"],
-html[data-layout="phone"] body > .bottom-nav #navMore{display:flex}
+/* every section sits in the bar, side by side; the bar itself scrolls sideways
+   so the ones further along come into view when he swipes it */
+html[data-layout="phone"] body > .bottom-nav .nav-item{display:flex;flex:0 0 auto;min-width:62px}
 html[data-layout="phone"] body > .bottom-nav .nav-item[hidden]{display:none !important}
-#navMore{display:none}
+html[data-layout="phone"] body > .bottom-nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+html[data-layout="phone"] body > .bottom-nav::-webkit-scrollbar{display:none}
+#navMore{display:none !important}
 /* the sheet behind المزيد */
 .more-sheet{position:fixed;inset:0;z-index:130;display:none}
 .more-sheet.show{display:block}
@@ -9370,10 +9392,19 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
     document.getElementById("compPriority").value = selectedPriority ? term(selectedPriority) : "";
   }
 
+  /* The short form ("EN" / "ع") belongs to the installed app only: the browser
+     header keeps the full word, exactly as it was. */
+  function syncLangLabel(){
+    var el = document.getElementById("langLabel");
+    if(!el) return;
+    var phone = document.documentElement.getAttribute("data-layout") === "phone";
+    el.textContent = phone ? (lang==="en" ? "ع" : "EN") : (lang==="en" ? "عربي" : "English");
+  }
+  window.__qcLangLabel = syncLangLabel;
   function applyLang(){
     document.documentElement.lang = lang;
     document.documentElement.dir = lang==="en" ? "ltr" : "rtl";
-    document.getElementById("langLabel").textContent = lang==="en" ? "عربي" : "English";
+    syncLangLabel();
     syncThemeButtons();
     document.title = lang==="en" ? "Smart QC — Quality Control System" : "Smart QC — نظام ضبط الجودة";
     document.getElementById("aiFab").setAttribute("aria-label", aiOpen
@@ -12213,6 +12244,7 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
       var z=1; try{ z=parseFloat(localStorage.getItem('qcweb_zoom'))||1; }catch(e){}
       if(window.__qcZoom) window.__qcZoom(z);
     }
+    if(window.__qcLangLabel) window.__qcLangLabel();
     if(window.__aiSetK) window.__aiSetK();
     if(window.__qcAnchorFab) window.__qcAnchorFab();
     if(window.__qcPlaceBar) window.__qcPlaceBar();
@@ -12412,10 +12444,22 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
 
   /* ---- open the web page in the browser ---- */
   function openLink(){
+    /* Inside the Android app the page runs in a WebView, which has no browser
+       bar of its own and never opens a new window (the shell turns multiple
+       windows off), so window.open here does nothing useful. The page asks the
+       app to hand the URL to the device's own browser instead. */
+    var bridge = null;
+    try{
+      var b = window.ReactNativeWebView;
+      if(b && typeof b.postMessage === "function") bridge = b;
+    }catch(e){ bridge = null; }
+    if(bridge){
+      try{ bridge.postMessage(JSON.stringify({type:"openUrl", url:WEB})); return; }
+      catch(e){}
+    }
     var w = null;
     try{ w = window.open(WEB, "_blank"); }catch(e){ w = null; }
     if(w){ try{ w.opener = null; }catch(e){} return; }
-    /* the app's own window has no browser bar: go there directly */
     try{ window.location.href = WEB; }catch(e){}
   }
 
