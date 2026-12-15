@@ -13128,7 +13128,12 @@ if('serviceWorker' in navigator){
       if(!ok) return;
       return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
         var row = (r.body && r.body[0]) || null;
-        if(!row) return;
+        /* nothing in the cloud yet: this device puts its copy there */
+        if(!row){
+          var mine = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+          if(mine) return pushPayload(mine);
+          return;
+        }
         if(row.rev === rev && !thenPush) return;
         rev = row.rev;
         var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
