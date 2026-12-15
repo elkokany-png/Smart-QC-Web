@@ -5268,6 +5268,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
                ? '<div><b>'+esc(t("المفتش","Inspector"))+':</b> '+esc(term(r.inspector))
                  + (r.inspectorRole ? ' ('+esc(term(r.inspectorRole))+')' : '')+'</div>'
                : '')
+             + customRowsHTML(r.custom)
              + ((canEditRecord(r))
                ? '<div style="margin-top:9px"><button type="button" class="small-btn" data-edit-rec="'+x.i+'"><svg class="ic" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-pencil"/></svg> '
                  + esc(t("تعديل","Edit"))+'</button></div>'
@@ -5311,6 +5312,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
         activeForm = forms.length - 1;
         renderInspect();
         showPage("inspect");
+        fillCustomFields("inspect", r.custom);
         toast(t("عدّل الفحص ثم اضغط حفظ الفحص","Edit the inspection, then tap Save Inspection"));
       });
     });
@@ -5355,7 +5357,8 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
         inspected:inspected, accepted:accepted, rejected:rejected,
         defects:JSON.parse(JSON.stringify(
           prod.defects.filter(function(d){ return d.name.trim(); })
-            .map(function(d){ d.affected = countOf(d.affected); return d; })))
+            .map(function(d){ d.affected = countOf(d.affected); return d; }))),
+        custom:customEntries("inspect")
       };
       if(idx === 0 && f.editing >= 0 && records[f.editing]){
         records[f.editing] = rec;
@@ -5573,6 +5576,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     lastSyncedWho = "";
     WHYS = ["","","","",""];
     renderWhys();
+    fillCustomFields("ncr", []);
   }
   /* Load a saved case's own fields back into the form, so
      re-opening it from the inspection and saving again can
@@ -5750,6 +5754,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
         + (e.date ? esc(t(" · التاريخ: "," · Date: ")) + esc(e.date) : "")
         + (e.creator ? esc(t(" · منشئ الحالة: "," · Case creator: "))
             + esc(term(e.creator)) : "")
+        + customRowsHTML(e.custom)
         + '</div>'
         + ((e.photos && e.photos.length)
             ? '<div class="entry-photos">' + e.photos.map(function(ph){
@@ -5827,6 +5832,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
       number:e.number || "", date:e.date || ""};
     updateFishHead();
     showPage("ncr", true);
+    fillCustomFields("ncr", e.custom);
     window.scrollTo(0, 0);
     toast(t("اتفتحت صفحة NCR رقم ","NCR page opened, number ")
       + (e.number || "")
@@ -6030,6 +6036,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
       existingEntry.date = ncrDate;
       existingEntry.number = number;
       existingEntry.linkKey = key;
+      existingEntry.custom = customEntries("ncr");
       if(!existingEntry.ownerEmail && currentUser){
         existingEntry.ownerEmail = currentUser.email;
         existingEntry.ownerName = currentUser.name;
@@ -6045,7 +6052,8 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
         qty:qty, unit:caseDesc.unit, date:ncrDate, number:number,
         ownerEmail:currentUser ? currentUser.email : "",
         ownerName:currentUser ? currentUser.name : "",
-        linkKey:key, linked:fromInspection
+        linkKey:key, linked:fromInspection,
+        custom:customEntries("ncr")
       });
     }
     openedNcrEntry = ncrEntries[0];
@@ -8125,7 +8133,9 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
       [t("الكمية المرتجعة", "Returned qty"), r.qty],
       [t("أسباب الارتجاع", "Return reasons"), term(r.reason) || "—"],
       [t("تحويل إلى مخزن", "Transfer to store"), term(r.transferStore) || "—"]
-    ];
+    ].concat((r.custom || []).map(function(c){
+      return [c.label, customValueText(c.type, c.value)];
+    }));
   }
   function returnFromForm(){
     return {
@@ -8247,6 +8257,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     r.ncrDate = linked ? (linked.date || "") : "";
     if(linked) r.no = linked.number;
     else if(!r.no) r.no = nextNcrNumber();
+    r.custom = customEntries("return");
     var duplicate = returnsList.some(function(x){
       return sameEntry(
         {item:x.item,serial:x.serial,unit:x.unit,workQty:x.workQty,
@@ -8320,6 +8331,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
         + '<div class="entry-body">'
         + (c.desc ? esc(term(c.desc)) + '<br>' : '')
         + '<b>' + esc(t("الأولوية","Priority")) + ':</b> ' + chipHTML(c.priority)
+        + customRowsHTML(c.custom)
         + '</div>'
         + '<div class="entry-actions"><button type="button" class="small-btn" data-comp-status="' + i + '">'
         + '<svg class="ic"><use href="#i-sort"/></svg>' + esc(t("تغيير الحالة","Change status")) + '</button></div>'
@@ -8348,7 +8360,8 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
       ownerName:currentUser ? currentUser.name : "",
       desc:document.getElementById("compDesc").value.trim(),
       priority:selectedPriority || "متوسطة", status:"جديدة",
-      date:isoToSlash(document.getElementById("compDate").value) || isoToSlash(todayISO())
+      date:isoToSlash(document.getElementById("compDate").value) || isoToSlash(todayISO()),
+      custom:customEntries("complaint")
     };
     if(complaintsList.length && sameEntry(complaintsList[0], entry)){
       toast(t("الشكوى دي متسجلة قبل كده بنفس البيانات ✓",
@@ -8359,6 +8372,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     ["compCustomer","compProduct","compType","compDesc","compDept"].forEach(function(id){
       document.getElementById(id).value = "";
     });
+    fillCustomFields("complaint", []);
     renderComplaints();
     addNotification("شكوى عميل جديدة من " + customer + " — " + type,
                     "New customer complaint from " + customer + " — " + type, "#i-complaint");
@@ -8425,7 +8439,8 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
         + a.pct + '%</span></div>'
         + '<div class="entry-body">' + esc(t("مطابق","Conforming")) + ': ' + a.ok
         + ' · ' + esc(t("غير مطابق","Nonconforming")) + ': ' + a.bad
-        + ' · ' + esc(t("لا ينطبق","N/A")) + ': ' + a.na + '</div></div>';
+        + ' · ' + esc(t("لا ينطبق","N/A")) + ': ' + a.na
+        + customRowsHTML(a.custom) + '</div></div>';
     }).join("");
   }
   document.getElementById("saveAuditBtn").addEventListener("click", function(){
@@ -8442,11 +8457,13 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
       ownerName:currentUser ? currentUser.name : "",
       auditor:document.getElementById("auditAuditor").value.trim(),
       date:isoToSlash(document.getElementById("auditDate").value) || isoToSlash(todayISO()),
-      ok:sc.ok, bad:sc.bad, na:sc.na, pct:sc.pct
+      ok:sc.ok, bad:sc.bad, na:sc.na, pct:sc.pct,
+      custom:customEntries("audit")
     });
     auditState = AUDIT_ITEMS.map(function(){ return null; });
     document.getElementById("auditDept").value = "";
     document.getElementById("auditAuditor").value = "";
+    fillCustomFields("audit", []);
     renderAudit();
     toast(t("تم حفظ التدقيق ✓","Audit saved ✓"));
   });
@@ -8624,18 +8641,47 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
       rows.push([t("نموذج NCR","NCR form"),
         ncrCodeWithDate(formNumber, formDate)]);
     }
+    /* the fields the manager added to the NCR form, with what was
+       written in them, right under the form's own rows */
+    customEntries("ncr").forEach(function(c){
+      rows.push([c.label, customValueText(c.type, c.value)]);
+    });
     return {title:t("نموذج NCR","NCR Form"),
       filename:"smart-qc-ncr.csv",
       headers:[t("البند","Item"), t("القيمة","Value")], rows:rows};
   }
+  /* columns for the fields the manager added to a form: every
+     added field that appears on at least one saved record gets a
+     column, in the order it first appears */
+  function customColumns(list){
+    var cols = [], seen = {};
+    (list || []).forEach(function(item){
+      (item && item.custom || []).forEach(function(c){
+        if(!c || !c.id || seen[c.id]) return;
+        seen[c.id] = 1;
+        cols.push({id:c.id, label:c.label || c.id, type:c.type || "text"});
+      });
+    });
+    return cols;
+  }
+  function customRowValues(item, cols){
+    var map = {};
+    (item && item.custom || []).forEach(function(c){ if(c && c.id) map[c.id] = c; });
+    return cols.map(function(col){
+      var c = map[col.id];
+      return c ? customValueText(c.type || col.type, c.value) : "";
+    });
+  }
   function reportData(type){
     if(type === "ncr") return ncrReportData();
     if(type === "inspections"){
+      var inspCols = customColumns(records);
       return {title:t("تقرير الفحوصات","Inspections report"),
         filename:"smart-qc-inspections.csv",
         headers:[t("التاريخ","Date"), t("القسم","Department"), t("الوردية","Shift"),
           t("المنتج","Product"), t("مفحوص","Inspected"), t("مقبول","Accepted"),
-          t("مرفوض","Rejected"), t("الحالة","Status"), t("العيوب","Defects")],
+          t("مرفوض","Rejected"), t("الحالة","Status"), t("العيوب","Defects")]
+          .concat(inspCols.map(function(c){ return c.label; })),
         rows:records.map(function(r){
           var st = STATUS[r.status];
           return [r.date, term(r.dept), term(r.shift), term(r.product),
@@ -8644,39 +8690,51 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
             r.rejected == null ? "" : r.rejected,
             lang === "en" ? st.en : st.ar,
             (r.defects || []).filter(function(d){ return d.name; })
-              .map(function(d){ return term(d.name) + " (" + d.affected + ")"; }).join("، ")];
+              .map(function(d){ return term(d.name) + " (" + d.affected + ")"; }).join("، ")]
+            .concat(customRowValues(r, inspCols));
         })};
     }
     if(type === "complaints"){
+      var compList = visibleList("complaints", complaintsList);
+      var compCols = customColumns(compList);
       return {title:t("تقرير شكاوى العملاء","Customer complaints report"),
         filename:"smart-qc-complaints.csv",
         headers:[t("التاريخ","Date"), t("العميل","Customer"), t("المنتج","Product"),
-          t("نوع الشكوى","Type"), t("الوصف","Details"), t("الأولوية","Priority"), t("الحالة","Status")],
-        rows:visibleList("complaints", complaintsList).map(function(c){
+          t("نوع الشكوى","Type"), t("الوصف","Details"), t("الأولوية","Priority"), t("الحالة","Status")]
+          .concat(compCols.map(function(c){ return c.label; })),
+        rows:compList.map(function(c){
           return [c.date, term(c.customer), term(c.product), term(c.type), term(c.desc),
-            term(c.priority), term(c.status)];
+            term(c.priority), term(c.status)].concat(customRowValues(c, compCols));
         })};
     }
     if(type === "returns"){
+      var retList = visibleList("returns", returnsList);
+      var retCols = customColumns(retList);
       return {title:t("تقرير الرد والارتجاع","Returns report"),
         filename:"smart-qc-returns.csv",
         headers:[t("اسم الصنف / الموديل","Item name / model"), t("الرقم المسلسل","Serial number"),
           t("الوحدة","Unit"), t("كمية أمر الشغل","Work order qty"),
           t("الكمية المرتجعة","Returned qty"), t("أسباب الارتجاع","Return reasons"),
-          t("تحويل إلى مخزن","Transfer to store")],
-        rows:visibleList("returns", returnsList).map(function(r){
+          t("تحويل إلى مخزن","Transfer to store")]
+          .concat(retCols.map(function(c){ return c.label; })),
+        rows:retList.map(function(r){
           return [term(r.item), r.serial || "—", term(r.unit),
-            r.workQty, r.qty, term(r.reason), term(r.transferStore)];
+            r.workQty, r.qty, term(r.reason), term(r.transferStore)]
+            .concat(customRowValues(r, retCols));
         })};
     }
     if(type === "audits"){
+      var audList = visibleList("audit", auditsList);
+      var audCols = customColumns(audList);
       return {title:t("تقرير التدقيق الداخلي","Internal audit report"),
         filename:"smart-qc-audits.csv",
         headers:[t("التاريخ","Date"), t("القسم","Department"), t("المدقق","Auditor"),
           t("مطابق","Conforming"), t("غير مطابق","Nonconforming"),
-          t("لا ينطبق","N/A"), t("النتيجة","Score")],
-        rows:visibleList("audit", auditsList).map(function(a){
-          return [a.date, term(a.dept), term(a.auditor), a.ok, a.bad, a.na, a.pct + "%"];
+          t("لا ينطبق","N/A"), t("النتيجة","Score")]
+          .concat(audCols.map(function(c){ return c.label; })),
+        rows:audList.map(function(a){
+          return [a.date, term(a.dept), term(a.auditor), a.ok, a.bad, a.na, a.pct + "%"]
+            .concat(customRowValues(a, audCols));
         })};
     }
     return {title:t("تقرير معايرة أدوات القياس","Calibration report"),
@@ -12278,7 +12336,52 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     });
     return out;
   }
+  /* ---------- the fields the manager added to a form ----------
+     What he typed in them travels on the saved record itself
+     (label and type with the value), so a record keeps showing it
+     even after the field is renamed, hidden or removed later. */
+  function customEntries(key){
+    var lay = layoutOf(key);
+    var list = Array.isArray(lay.custom) ? lay.custom : [];
+    var vals = collectCustomValues(key);
+    var out = [];
+    list.forEach(function(f){
+      if(!f || !f.id || f.type === "note") return;
+      var v = vals[f.id];
+      if(v === undefined || v === null || v === "") return;
+      out.push({id:f.id, label:f.label || "", type:f.type || "text",
+                value:v});
+    });
+    return out;
+  }
+  function customValueText(type, value){
+    if(value === undefined || value === null) return "";
+    if(type === "yesno") return term(String(value));
+    if(type === "date") return isoToSlash(String(value));
+    return String(value);
+  }
+  function customRowsHTML(list){
+    return (list || []).filter(function(c){
+      return c && c.label && c.value !== undefined && c.value !== "";
+    }).map(function(c){
+      return '<div><b>' + esc(c.label) + ':</b> '
+        + esc(customValueText(c.type, c.value)) + '</div>';
+    }).join("");
+  }
+  function fillCustomFields(key, list){
+    var box = document.querySelector('[data-cf-form="' + key + '"]');
+    if(!box) return;
+    var map = {};
+    (list || []).forEach(function(c){ if(c && c.id) map[c.id] = c.value; });
+    box.querySelectorAll("[data-cf]").forEach(function(inp){
+      var v = map[inp.getAttribute("data-cf")];
+      inp.value = (v === undefined || v === null) ? "" : v;
+    });
+  }
   function renderCustomFields(key){
+    /* a re-render (switching page, language, layout) must not
+       wipe what is already typed in a field he added */
+    var prev = collectCustomValues(key);
     document.querySelectorAll('[data-cf-form="' + key + '"]').forEach(function(n){ n.remove(); });
     var lay = layoutOf(key);
     var list = Array.isArray(lay.custom) ? lay.custom : [];
@@ -12295,11 +12398,16 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     box.setAttribute("data-cf-form", key);
     box.innerHTML = list.map(function(f){
       var id = "cf_" + key + "_" + f.id;
+      var was = (prev[f.id] === undefined || prev[f.id] === null)
+        ? "" : String(prev[f.id]);
       var input;
-      if(f.type === "number") input = '<input type="number" inputmode="decimal" data-cf="' + esc(f.id) + '" id="' + id + '">';
-      else if(f.type === "date") input = '<input type="date" data-cf="' + esc(f.id) + '" id="' + id + '">';
-      else if(f.type === "yesno") input = '<select data-cf="' + esc(f.id) + '" id="' + id + '"><option value="">—</option><option value="نعم">نعم</option><option value="لا">لا</option></select>';
-      else input = '<input type="text" data-cf="' + esc(f.id) + '" id="' + id + '">';
+      if(f.type === "number") input = '<input type="number" inputmode="decimal" data-cf="' + esc(f.id) + '" id="' + id + '" value="' + esc(was) + '">';
+      else if(f.type === "date") input = '<input type="date" data-cf="' + esc(f.id) + '" id="' + id + '" value="' + esc(was) + '">';
+      else if(f.type === "yesno") input = '<select data-cf="' + esc(f.id) + '" id="' + id + '">'
+        + '<option value="">—</option>'
+        + '<option value="نعم"' + (was === "نعم" ? ' selected' : '') + '>نعم</option>'
+        + '<option value="لا"' + (was === "لا" ? ' selected' : '') + '>لا</option></select>';
+      else input = '<input type="text" data-cf="' + esc(f.id) + '" id="' + id + '" value="' + esc(was) + '">';
       return '<div class="cf-row"><label for="' + id + '">' + esc(f.label || "") + '</label>' + input + '</div>';
     }).join("");
     anchor.parentElement.insertBefore(box, anchor.nextSibling);
@@ -13646,6 +13754,15 @@ if('serviceWorker' in navigator){
     overlay.querySelector(".fle-body").innerHTML =
         '<div class="fle-tabs">' + tabs + '</div>'
       + '<div class="fle-list">' + rows + (customs ? '<div class="fle-sub">خانات ضفتها بنفسك</div>' + customs : '') + '</div>'
+      + '<div class="fle-sub">ضيف خانة من عندك</div>'
+      + '<div class="fle-add">'
+      + '<input id="fleNewLabel" type="text" placeholder="اسم الخانة الجديدة" aria-label="اسم الخانة الجديدة">'
+      + '<select id="fleNewType" aria-label="نوع الخانة">'
+      + '<option value="text">نص</option><option value="number">رقم</option>'
+      + '<option value="date">تاريخ</option><option value="yesno">نعم/لا</option>'
+      + '</select>'
+      + '<button type="button" class="fle-addbtn" id="fleAdd">إضافة خانة</button>'
+      + '</div>'
       + '<div class="fle-foot"><button type="button" class="fle-reset" id="fleReset">رجّع النموذج زي الأصل</button></div>';
     wire();
   }
@@ -13701,7 +13818,9 @@ if('serviceWorker' in navigator){
       var label = (labelEl.value || "").trim();
       if(!label){ labelEl.focus(); return; }
       var all = model();
-      all[current].layout.custom.push({ id: "c" + Date.now().toString(36), label: label, type: typeEl.value });
+      all[current].layout.custom.push({ id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: label, type: typeEl.value });
+      labelEl.value = "";
+      labelEl.focus();
       save(all);
     });
     var reset = overlay.querySelector("#fleReset");
