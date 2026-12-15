@@ -12393,7 +12393,29 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
   window.__qcIsAppManager = function(){
     return !!(currentUser && (currentUser.appManager || currentUser.manageApp));
   };
+  /* ---------- a refresh gives him a clean form ----------
+     What he typed but did not save is a draft, and a draft does not survive a
+     reload. Records he saved, and anything still waiting to upload, are not
+     drafts: they stay. */
+  function clearDrafts(){
+    try{
+      forms = [blankForm()];
+      activeForm = 0;
+      WHYS = ["","","","",""];
+      auditState = AUDIT_ITEMS.map(function(){ return null; });
+      selectedPriority = "";
+      pendingNcrPhotos = [];
+      pendingNcrLink = null;
+      ncrFormOpen = false;
+      PERSIST_INPUTS.forEach(function(id){
+        var el = document.getElementById(id);
+        if(el) el.value = "";
+      });
+      document.querySelectorAll("#prioritySeg .chip").forEach(function(b){ b.classList.remove("sel"); });
+    }catch(e){}
+  }
   var restoredData = loadPersisted();
+  if(restoredData){ try{ clearDrafts(); persistNow(); }catch(e){} }
   try{ setTimeout(function(){ hardenAutofill(); }, 60); }catch(e){}
   /* بصمة الحالة المحفوظة بتتحسب في وقت فاضي بعد الفتح، مش
      وهي بتحجب أول رسمة — مع صور كتير الحساب ده تقيل. */
