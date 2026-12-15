@@ -12150,6 +12150,14 @@ html[data-theme="dark"] .more-row .ic{color:#8fb4dd}
    The two halves are the same app, so records and settings are shared. */
 (function(){
   var KEY='qcweb_layout', root=document.documentElement;
+  /* a zoom value left behind by the old page (he got stuck at 70% on his phone)
+     must not come back: cleared once, then his own choices stick */
+  try{
+    if(!localStorage.getItem('smartqc_zoom_cleared')){
+      localStorage.removeItem('qcweb_zoom');
+      localStorage.setItem('smartqc_zoom_cleared','1');
+    }
+  }catch(e){}
   var side, brand, nav, userBar, sideFoot, header, topbar, main, mainEl;
   function grab(){
     side=document.querySelector('.side'); if(!side) return false;
@@ -12209,9 +12217,8 @@ html[data-theme="dark"] .more-row .ic{color:#8fb4dd}
     }catch(e){}
     return window.navigator.standalone === true;
   }
-  /* ?layout=wide (or ?web=1) forces the computer shell even on a phone — that is
-     what the "open the web page" action in the installed app asks for.
-     ?layout=phone forces the phone shell. Without either, the screen decides. */
+  /* ?layout=wide (or ?web=1) or ?layout=phone stay as a manual override, but they
+     are never required: the display mode decides on its own. */
   var forced = (function(){
     try{
       var q = new URLSearchParams(location.search);
@@ -12224,19 +12231,18 @@ html[data-theme="dark"] .more-row .ic{color:#8fb4dd}
   function setViewport(mode){
     var m = document.querySelector('meta[name="viewport"]');
     if(!m) return;
+    /* a narrow browser showing the computer shell pins the viewport to 1280 so the
+       browser scales the whole canvas down to the screen; writing the same value
+       again would make it drop that scale, so only write when it changes */
     var want = mode === 'wide'
       ? 'width=1280'
       : 'width=device-width, initial-scale=1, viewport-fit=cover';
-    /* writing the same value again makes the browser drop the scale it fitted
-       the wide page with, so only write when it actually changes */
-    if(m.getAttribute('content') === want) return;
-    m.setAttribute('content', want);
+    if(m.getAttribute('content') !== want) m.setAttribute('content', want);
   }
   function pick(){
     if(forced) return forced;
-    if(isStandalone()) return 'phone';
-    var w = window.innerWidth || document.documentElement.clientWidth || 1280;
-    return w < 900 ? 'phone' : 'wide';
+    /* installed app -> phone layout; any browser, phone or computer -> computer shell */
+    return isStandalone() ? 'phone' : 'wide';
   }
   root.setAttribute('data-layout', pick());
   setViewport(pick());
@@ -12260,7 +12266,7 @@ html[data-theme="dark"] .more-row .ic{color:#8fb4dd}
    - inside the installed app it offers «نسخ رابط الويب» and «فتح الرابط» */
 (function(){
   "use strict";
-  var WEB = "https://elkokany-png.github.io/Smart-QC-Web/?layout=wide";
+  var WEB = "https://elkokany-png.github.io/Smart-QC-Web/";
   var overlay = document.getElementById("appLinkOverlay");
   var sheet   = document.getElementById("appLinkSheet");
   var iconEl  = document.getElementById("appLinkIcon");
