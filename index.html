@@ -2855,9 +2855,14 @@ html[data-theme="dark"] .fle-name{background:#0e1c2c;border-color:#26405c;color:
 .fle-foot{margin-top:12px}
 .fle-reset{width:100%;border:1px solid #e0b4b4;background:#fdecec;color:#a32222;border-radius:12px;
   padding:11px;font-weight:800;font-size:13.5px;cursor:pointer}
-.cf-box{margin-top:12px;padding:10px 12px;border:1px dashed #cbd9e6;border-radius:14px;background:#f8fbff}
+.cf-box{margin:0;padding:0;border:0;background:transparent}
 html[data-theme="dark"] .cf-box{background:#132234;border-color:#2a4159}
-.cf-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.cf-row{margin-bottom:0}
+.cf-row.cf-strong .n-label span{font-weight:900}
+.cf-row.cf-strong input,.cf-row.cf-strong select,.cf-row.cf-strong textarea{border-width:2px}
+.cf-row.cf-compact .n-label span{font-size:12.5px}
+.cf-row.cf-compact input,.cf-row.cf-compact select,.cf-row.cf-compact textarea{min-height:34px;font-size:13px;padding:6px 9px}
+.fle-sel{border:1px solid #dbe4ef;border-radius:9px;padding:6px 8px;font-size:12.5px;font-weight:700;background:#fff;color:#33475e;font-family:inherit;max-width:104px}
 .cf-row label{font-size:12.5px;font-weight:800;color:#3d5a75}
 html[data-theme="dark"] .cf-row label{color:#a9c0d6}
 .cf-row input,.cf-row select{border:1px solid #dfe8f2;border-radius:10px;padding:9px 10px;font-size:13.5px;font-family:inherit;background:#fff}
@@ -2899,6 +2904,29 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 /* a window that is not a full desktop (a small window, or the page zoomed in)
    must not squeeze the shell: the sidebar folds to its icon rail and the
    content keeps the room, instead of the page turning into a narrow strip */
+@media (max-width:620px){
+  /* a narrow browser window: the page gets the room back and the summary tiles
+     and the field rows line up instead of scattering to the edges */
+  .main{padding:10px 10px 84px}
+  .main > header{padding:10px 10px}
+  .main > header .topbar{gap:5px;flex-wrap:wrap;justify-content:flex-start}
+  .counters{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}
+  .counters .counter{padding:8px 6px}
+  .c-label{font-size:11.5px}
+  .c-num{font-size:18px}
+  .ncr-row{grid-template-columns:96px minmax(0,1fr) !important;gap:7px}
+  .n-label span{font-size:12.5px}
+  .defect-head{flex-wrap:wrap;gap:6px}
+  .defect-block{padding-top:8px;margin-top:6px}
+  .affected-row{gap:7px;align-items:center}
+  .affected-row label{font-size:12px}
+  .affected-row input{width:78px;flex:0 0 78px;min-height:38px}
+  .class-label{font-size:12px;margin-top:6px}
+  .chips .chip{font-size:12px;padding:6px 9px}
+  .product-card{padding:10px}
+  .pn-row{gap:6px}
+  .why-row{grid-template-columns:92px minmax(0,1fr) !important;gap:7px}
+}
 @media (max-width:1179px){
   .main{padding:16px 14px 40px}
   .main > header{padding:12px 14px}
@@ -12526,7 +12554,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '<option value="نعم"' + (was === "نعم" ? ' selected' : '') + '>نعم</option>'
         + '<option value="لا"' + (was === "لا" ? ' selected' : '') + '>لا</option></select>';
       else input = '<input type="text" data-cf="' + esc(f.id) + '" id="' + id + '" value="' + esc(was) + '">';
-      return '<div class="cf-row"><label for="' + id + '">' + esc(f.label || "") + '</label>' + input + '</div>';
+      var icon = f.icon || "#i-list";
+      var styleCls = f.style === "strong" ? " cf-strong" : (f.style === "compact" ? " cf-compact" : "");
+      return '<div class="ncr-row cf-row' + styleCls + '" data-field="' + esc("cf_" + f.id) + '">'
+        + '<div class="n-label"><svg class="ic"><use href="' + esc(icon) + '"/></svg>'
+        + '<span>' + esc(f.label || "") + '</span></div>'
+        + input.replace('<input ', '<input aria-label="' + esc(f.label || "") + '" ')
+        + '</div>';
     }).join("");
     anchor.parentElement.insertBefore(box, anchor.nextSibling);
   }
@@ -13908,9 +13942,22 @@ if('serviceWorker' in navigator){
         + '<button type="button" class="fle-btn eye' + (hidden ? ' off' : '') + '" data-toggle="' + esc2(id) + '" aria-label="إظهار أو إخفاء">' + (hidden ? 'مخفي' : 'ظاهر') + '</button>'
         + '</div>';
     }).join("");
+    var ICONS = [["#i-list","قائمة"],["#i-tag","تصنيف"],["#i-user","شخص"],["#i-box","منتج"],
+      ["#i-clock","وقت"],["#i-alert","تنبيه"],["#i-target","هدف"],["#i-wrench","إصلاح"],
+      ["#i-shield","حماية"],["#i-layers","طبقات"],["#i-calendar","تاريخ"],["#i-barcode","باركود"]];
+    var STYLES = [["","عادي"],["strong","بارز"],["compact","صغير"]];
     var customs = lay.custom.map(function(cf){
+      var iconSel = '<select class="fle-sel" data-cicon="' + esc2(cf.id) + '" aria-label="علامة الخانة">'
+        + ICONS.map(function(ic){
+            return '<option value="' + ic[0] + '"' + ((cf.icon || "#i-list") === ic[0] ? ' selected' : '') + '>' + ic[1] + '</option>';
+          }).join("") + '</select>';
+      var styleSel = '<select class="fle-sel" data-cstyle="' + esc2(cf.id) + '" aria-label="شكل الخانة">'
+        + STYLES.map(function(st){
+            return '<option value="' + st[0] + '"' + ((cf.style || "") === st[0] ? ' selected' : '') + '>' + st[1] + '</option>';
+          }).join("") + '</select>';
       return '<div class="fle-row custom">'
         + '<input class="fle-name" data-crename="' + esc2(cf.id) + '" value="' + esc2(cf.label) + '">'
+        + iconSel + styleSel
         + '<span class="fle-type">' + esc2(cf.type === 'number' ? 'رقم' : cf.type === 'date' ? 'تاريخ' : cf.type === 'yesno' ? 'نعم/لا' : 'نص') + '</span>'
         + '<button type="button" class="fle-btn del" data-delcf="' + esc2(cf.id) + '" aria-label="حذف">✕</button>'
         + '</div>';
@@ -13924,6 +13971,14 @@ if('serviceWorker' in navigator){
       + '<select id="fleNewType" aria-label="نوع الخانة">'
       + '<option value="text">نص</option><option value="number">رقم</option>'
       + '<option value="date">تاريخ</option><option value="yesno">نعم/لا</option>'
+      + '</select>'
+      + '<select id="fleNewIcon" aria-label="علامة الخانة">'
+      + '<option value="#i-list">قائمة</option><option value="#i-tag">تصنيف</option>'
+      + '<option value="#i-user">شخص</option><option value="#i-box">منتج</option>'
+      + '<option value="#i-clock">وقت</option><option value="#i-alert">تنبيه</option>'
+      + '<option value="#i-target">هدف</option><option value="#i-wrench">إصلاح</option>'
+      + '<option value="#i-shield">حماية</option><option value="#i-layers">طبقات</option>'
+      + '<option value="#i-calendar">تاريخ</option><option value="#i-barcode">باركود</option>'
       + '</select>'
       + '<button type="button" class="fle-addbtn" id="fleAdd">إضافة خانة</button>'
       + '</div>'
@@ -13968,6 +14023,20 @@ if('serviceWorker' in navigator){
         save(all);
       });
     });
+    overlay.querySelectorAll("[data-cicon]").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var all = model(), id = sel.getAttribute("data-cicon");
+        all[current].layout.custom.forEach(function(c){ if(c.id === id) c.icon = sel.value; });
+        save(all);
+      });
+    });
+    overlay.querySelectorAll("[data-cstyle]").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var all = model(), id = sel.getAttribute("data-cstyle");
+        all[current].layout.custom.forEach(function(c){ if(c.id === id) c.style = sel.value; });
+        save(all);
+      });
+    });
     overlay.querySelectorAll("[data-delcf]").forEach(function(b){
       b.addEventListener("click", function(){
         var all = model(), id = b.getAttribute("data-delcf");
@@ -13982,7 +14051,8 @@ if('serviceWorker' in navigator){
       var label = (labelEl.value || "").trim();
       if(!label){ labelEl.focus(); return; }
       var all = model();
-      all[current].layout.custom.push({ id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: label, type: typeEl.value });
+      var iconEl = overlay.querySelector("#fleNewIcon");
+      all[current].layout.custom.push({ id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: label, type: typeEl.value, icon: iconEl ? iconEl.value : "#i-list" });
       labelEl.value = "";
       labelEl.focus();
       save(all);
@@ -14295,6 +14365,7 @@ if('serviceWorker' in navigator){
    and leaves every digit Latin, in text, counters, totals, records and
    exports. */
 html,body,body *{font-feature-settings:"locl" 0}
+input[data-num="1"]{font-variant-numeric:tabular-nums}
 </style>
 <script>/* Numbers are written with Latin digits (0-9) everywhere, while the text stays
    Arabic. A number field follows the language of the element, so every number
@@ -14310,11 +14381,28 @@ html,body,body *{font-feature-settings:"locl" 0}
     });
   }
   window.__qcLatinDigits=toLatin;
+  /* a number box draws its digits in the language of the browser, which is why
+     an Arabic computer showed ٣ there. Turn every number box into a plain text
+     box that only takes 0-9: the digits then come from the font, always Latin,
+     and the app still reads the value as a number. */
+  function numericText(el){
+    if(!el || el.__qcNum) return;
+    if((el.getAttribute("type")||"").toLowerCase()!=="number") return;
+    el.__qcNum=1;
+    var v=el.value;
+    try{ el.type="text"; }catch(e){}
+    el.setAttribute("inputmode","numeric");
+    el.setAttribute("data-num","1");
+    el.setAttribute("lang","en");
+    el.setAttribute("autocomplete","off");
+    if(v) el.value=toLatin(v);
+  }
   function mark(root){
     if(!root || !root.querySelectorAll) return;
     var els=root.querySelectorAll('input[type="number"],input[type="tel"],input[type="date"],input[type="time"],input[inputmode="numeric"],input[inputmode="decimal"]');
     for(var i=0;i<els.length;i++){
       if(els[i].getAttribute("lang")!=="en") els[i].setAttribute("lang","en");
+      numericText(els[i]);
     }
   }
   mark(document);
@@ -14351,6 +14439,11 @@ html,body,body *{font-feature-settings:"locl" 0}
     var el=e.target;
     if(!el || el.tagName!=="INPUT") return;
     if(el.type==="number"||el.type==="date"||el.type==="time") return;
+    if(el.getAttribute("data-num")==="1"){
+      var d=toLatin(el.value).replace(/[^0-9.]/g,"");
+      if(d!==el.value) el.value=d;
+      return;
+    }
     var v=el.value;
     if(v && /[٠-٩۰-۹]/.test(v)){
       var at=el.selectionStart;
