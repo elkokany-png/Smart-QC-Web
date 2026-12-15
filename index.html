@@ -2724,6 +2724,44 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{justify-content:flex-star
 html[data-layout="phone"] .ai-fab{bottom:calc(118px + var(--bottom-pad))}
 html[data-layout="phone"] .toast{bottom:calc(132px + var(--bottom-pad))}
 </style>
+<style>
+/* phone bottom bar: exactly five equal slots, no sideways overflow */
+html[data-layout="phone"] body > .bottom-nav{display:flex;gap:0;overflow:hidden;
+  left:0;right:0;width:100%;max-width:none;margin:0;transform:none;
+  padding:5px 6px calc(5px + var(--bottom-pad))}
+html[data-layout="phone"] body > .bottom-nav .nav-item{flex:1 1 0;min-width:0;max-width:none;
+  flex-direction:column;justify-content:center;align-items:center;gap:2px;
+  padding:4px 2px;line-height:1.15;font-size:10.5px;text-align:center}
+html[data-layout="phone"] body > .bottom-nav .nav-item span{display:block;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-layout="phone"] body > .bottom-nav .nav-item svg{width:21px;height:21px}
+/* exactly these five live in the bar; the rest are in the sheet. Listed by id
+   because the menu order is reordered at runtime, so position means nothing. */
+html[data-layout="phone"] body > .bottom-nav .nav-item{display:none}
+html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="home"],
+html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="inspect"],
+html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="records"],
+html[data-layout="phone"] body > .bottom-nav .nav-item[data-page="ncr"],
+html[data-layout="phone"] body > .bottom-nav #navMore{display:flex}
+html[data-layout="phone"] body > .bottom-nav .nav-item[hidden]{display:none !important}
+#navMore{display:none}
+/* the sheet behind المزيد */
+.more-sheet{position:fixed;inset:0;z-index:130;display:none}
+.more-sheet.show{display:block}
+.more-sheet .ms-back{position:absolute;inset:0;background:rgba(8,18,32,.45)}
+.more-sheet .ms-card{position:absolute;left:0;right:0;bottom:0;background:#fff;
+  border-radius:18px 18px 0 0;padding:10px 12px calc(14px + var(--bottom-pad));
+  max-height:70dvh;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.more-sheet h3{margin:2px 4px 10px;font-size:15px;font-weight:900;color:#0e2a3f}
+.more-row{display:flex;align-items:center;gap:10px;width:100%;background:#f4f7fb;border:0;
+  border-radius:14px;padding:12px;margin-bottom:8px;font-family:inherit;font-size:14.5px;
+  font-weight:800;color:#0e2a3f;text-align:start;cursor:pointer}
+.more-row .ic{width:20px;height:20px;color:#386da6;flex:none}
+html[data-theme="dark"] .more-sheet .ms-card{background:#101d2e}
+html[data-theme="dark"] .more-sheet h3{color:#e8f0f8}
+html[data-theme="dark"] .more-row{background:#17263a;color:#e8f0f8}
+html[data-theme="dark"] .more-row .ic{color:#8fb4dd}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -2855,6 +2893,10 @@ html[data-layout="phone"] .toast{bottom:calc(132px + var(--bottom-pad))}
     <button type="button" class="nav-item nav-add-custom" id="navAddCustom" hidden>
       <svg class="ic"><use href="#i-plus"/></svg>
       <span>إضافة خانة</span>
+    </button>
+    <button type="button" class="nav-item nav-more" id="navMore">
+      <svg class="ic"><use href="#i-list"/></svg>
+      <span data-ar="المزيد" data-en="More">المزيد</span>
     </button>
     <button class="nav-item" id="sideAi" type="button" aria-label="المساعد الذكي">
       <svg class="ic"><use href="#i-bot"/></svg>
@@ -6850,8 +6892,9 @@ html[data-layout="phone"] .toast{bottom:calc(132px + var(--bottom-pad))}
     void fab.offsetWidth;
     fab.classList.add("pop");
     setTimeout(function(){ fab.classList.remove("pop"); }, 380);
-    toast(t("المساعد بقى دايرة معاك في كل الصفحات — دوس عليها عشان تفتحه، واسحبها لتحت عند علامة X عشان تمسحها",
-            "The assistant is now a circle with you on every page — tap it to open it, and drag it down to the X to remove it"));
+    if(document.documentElement.getAttribute('data-layout')!=='phone')
+      toast(t("المساعد بقى دايرة معاك في كل الصفحات — دوس عليها عشان تفتحه، واسحبها لتحت عند علامة X عشان تمسحها",
+              "The assistant is now a circle with you on every page — tap it to open it, and drag it down to the X to remove it"));
   }
   function dismissAi(){
     var fab = document.getElementById("aiFab");
@@ -12148,6 +12191,7 @@ html[data-layout="phone"] .toast{bottom:calc(132px + var(--bottom-pad))}
     }
     if(window.__aiSetK) window.__aiSetK();
     if(window.__qcAnchorFab) window.__qcAnchorFab();
+    if(window.__qcPlaceBar) window.__qcPlaceBar();
     window.scrollTo(0,0);
   }
   /* one app, two dresses: a computer gets the wide shell, a phone (or the
@@ -12693,5 +12737,64 @@ if('serviceWorker' in navigator){
     location.reload();
   });
 }</script>
+<script>/* phone bar: five slots, a sheet for the rest, and a position that
+   follows the visible viewport instead of hiding under the browser's address bar */
+(function(){
+  function phone(){ return document.documentElement.getAttribute('data-layout')==='phone'; }
+  var sheet=null;
+  function close(){ if(sheet) sheet.classList.remove('show'); }
+  function build(){
+    var nav=document.getElementById('bottomNav'), more=document.getElementById('navMore');
+    if(!nav||!more) return;
+    if(!sheet){
+      sheet=document.createElement('div');
+      sheet.className='more-sheet';
+      sheet.innerHTML='<div class="ms-back"></div><div class="ms-card"><h3></h3><div class="ms-list"></div></div>';
+      document.body.appendChild(sheet);
+      sheet.querySelector('.ms-back').addEventListener('click', close);
+    }
+    var en = document.documentElement.lang === 'en';
+    sheet.querySelector('h3').textContent = en ? 'All sections' : 'كل الصفحات';
+    var list=sheet.querySelector('.ms-list');
+    list.innerHTML='';
+    var items=[].slice.call(nav.querySelectorAll('.nav-item'));
+    items.forEach(function(it, idx){
+      if(it.id==='navMore'||it.id==='sideAi') return;
+      if(it.hidden) return;
+      var key=it.getAttribute('data-page')||'';
+      if(key==='home'||key==='inspect'||key==='records'||key==='ncr') return;
+      var u=it.querySelector('use');
+      var lbl=it.querySelector('span');
+      var b=document.createElement('button');
+      b.type='button'; b.className='more-row';
+      b.innerHTML='<svg class="ic"><use href="'+(u?u.getAttribute('href'):'#i-layers')+'"/></svg><span></span>';
+      b.querySelector('span').textContent = lbl ? lbl.textContent : '';
+      b.addEventListener('click', function(){ close(); it.click(); });
+      list.appendChild(b);
+    });
+  }
+  function placeBar(){
+    var nav=document.getElementById('bottomNav');
+    if(!nav) return;
+    if(!phone()){ nav.style.top=''; nav.style.bottom=''; return; }
+    nav.style.top='auto'; nav.style.bottom='0px';
+    var h=Math.round(nav.getBoundingClientRect().height)||60;
+    nav.style.top='calc(100dvh - '+h+'px)';
+    nav.style.bottom='auto';
+    var main=document.querySelector('.main');
+    if(main) main.style.paddingBottom=(h+18)+'px';
+  }
+  window.__qcPlaceBar=placeBar;
+  document.addEventListener('click', function(e){
+    var t=e.target;
+    while(t && t!==document){ if(t.id==='navMore'){ build(); if(sheet) sheet.classList.add('show'); return; } t=t.parentNode; }
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+  window.addEventListener('load', function(){ setTimeout(placeBar, 80); });
+  window.addEventListener('resize', function(){ setTimeout(placeBar, 80); });
+  window.addEventListener('orientationchange', function(){ setTimeout(placeBar, 300); });
+  setTimeout(placeBar, 700); setTimeout(placeBar, 1600); setTimeout(placeBar, 2600);
+})();
+</script>
 </body>
 </html>
