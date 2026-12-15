@@ -978,7 +978,10 @@ main{padding:10px 12px 104px}
 .ai-fab .ic-close{display:none}
 .ai-fab.open .ic-close{display:block}
 .ai-fab.open .ic-bot{display:none}
-.ai-fab-label{font-size:10.5px;font-weight:900;line-height:1.1;white-space:nowrap}
+.ai-fab-label{font-size:10.5px;font-weight:900;line-height:1.1;white-space:nowrap;
+  /* the circle carries the symbol only: no word inside it, in any layout */
+  display:none !important}
+.ai-fab{gap:0}
 .ai-fab .ai-dot{
   position:absolute;top:3px;inset-inline-start:6px;width:12px;height:12px;
   border-radius:50%;background:#bfd6ec;border:2px solid #fff;
