@@ -31,6 +31,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Put the live page inside the APK as the offline copy
+        run: |
+          set -e
+          node -e "const fs=require('fs');const html=fs.readFileSync('index.html','utf8');fs.writeFileSync('mobile/offline-html.js','/* generated at build time from index.html */\nmodule.exports = '+JSON.stringify(html)+';\n');"
+          SIZE=$(wc -c < mobile/offline-html.js)
+          echo "offline copy: $SIZE bytes"
+          test "$SIZE" -gt 400000
+
       - name: Decode the icons
         run: for f in mobile/assets/*.b64; do base64 -d "$f" > "${f%.b64}.png"; done
 
@@ -74,8 +82,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          gh release view v1.0 >/dev/null 2>&1 || \
-            gh release create v1.0 --target main --title "Smart QC 1.0 (Android APK)" \
-              --notes "تطبيق سمارت كيو سي لأندرويد. التطبيق بيفتح أحدث نسخة من الموقع، فمش محتاج تحديث كل مرة."
-          gh release upload v1.0 smart-qc.apk --clobber
-          gh release view v1.0 --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size, url: .url}]}'
+          TAG=v1.1
+          gh release view $TAG >/dev/null 2>&1 || \
+            gh release create $TAG --target main --title "Smart QC 1.1 (Android APK)" \
+              --notes "تطبيق سمارت كيو سي لأندرويد. بيفتح أحدث نسخة من الموقع، وفيه نسخة محفوظة جوه التطبيق عشان يفتح من غير نت."
+          gh release upload $TAG smart-qc.apk --clobber
+          gh release view $TAG --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size, url: .url}]}'

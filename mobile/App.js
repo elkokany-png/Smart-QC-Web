@@ -1,33 +1,55 @@
 /* Smart QC — the Android app.
    The app is a thin shell around the live web app: it opens
-   https://elkokany-png.github.io/Smart-QC-Web/ in a WebView, so every
-   update on the web page shows up here without reinstalling anything.
-   If the phone has no internet, a plain Arabic screen with a retry
-   button replaces the blank page.
+   https://elkokany-png.github.io/Smart-QC-Web/?layout=phone in a WebView, so
+   every update on the web page shows up here without reinstalling anything.
+
+   Offline:
+   - the WebView prefers the cache, so a page that was opened before still
+     opens with no network;
+   - if the live page cannot be fetched and this app has been opened before,
+     the copy of the page that ships inside the APK is loaded instead, with the
+     live site as its base address, so it sees the same saved records and the
+     same waiting-to-upload list as the real page;
+   - a small banner says it is the saved copy and offers a retry;
+   - only a first-ever open with no network shows the full no-connection
+     screen, because then there is nothing saved to show.
+
    The page talks to the phone through window.ReactNativeWebView:
-   {type:"mic"} / {type:"micStop"} for the microphone, {type:"speak"}
-   to read a reply aloud, {type:"downloadFile"} to save a report. */
-import React, {useRef, useState} from 'react';
+   {type:"mic"} / {type:"micStop"} for the microphone, {type:"speak"} to read a
+   reply aloud, {type:"downloadFile"} to save a report. */
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View, Text, StyleSheet, Platform, StatusBar as RNStatusBar,
   Pressable, ActivityIndicator, Linking,
 } from 'react-native';
 import {WebView} from 'react-native-webview';
 import {StatusBar} from 'expo-status-bar';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
 
-/* ?layout=phone: the app always opens in the phone layout, with the bottom bar,
-   even though a WebView is not a home-screen install */
+const OFFLINE_HTML = require('./offline-html');
+
 const LIVE_URL = 'https://elkokany-png.github.io/Smart-QC-Web/?layout=phone';
+const LIVE_ORIGIN = 'https://elkokany-png.github.io/';
 const LIVE_HOST = 'elkokany-png.github.io';
-const UA_TAG = 'SmartQCApp/1.0';
+const UA_TAG = 'SmartQCApp/1.1';
+const LOADED_KEY = 'smartqc_shell_loaded';
 
 export default function App() {
   const ref = useRef(null);
-  const [failed, setFailed] = useState(false);
+  const [mode, setMode] = useState('live'); // live | offline | fatal
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  const everLoaded = useRef(false);
+  const modeRef = useRef('live');
+
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => {
+    AsyncStorage.getItem(LOADED_KEY)
+      .then((v) => { if (v === '1') everLoaded.current = true; })
+      .catch(() => {});
+  }, []);
 
   const inject = (js) => ref.current && ref.current.injectJavaScript(js + ';true;');
 
@@ -65,61 +87,99 @@ export default function App() {
     } catch (e) {}
   };
 
-  const retry = () => {
-    setFailed(false);
+  /* the live page did not load: keep the shell, fall back to the saved copy */
+  const failed = useCallback(() => {
+    if (modeRef.current === 'offline') return;      // already on the saved copy
+    setLoading(false);
+    if (!everLoaded.current) { setMode('fatal'); return; }
+    setMode('offline');
+  }, []);
+
+  const loaded = useCallback(() => {
+    setLoading(false);
+    if (modeRef.current === 'live') {
+      everLoaded.current = true;
+      AsyncStorage.setItem(LOADED_KEY, '1').catch(() => {});
+    }
+  }, []);
+
+  const retryLive = useCallback(() => {
     setLoading(true);
+    setMode('live');
     setReloadKey((k) => k + 1);
-  };
+  }, []);
+
+  const source = mode === 'offline'
+    ? {html: OFFLINE_HTML, baseUrl: LIVE_ORIGIN}
+    : {uri: LIVE_URL};
 
   return (
     <View style={styles.c}>
       <StatusBar style="dark" />
-      {failed ? (
+      {mode === 'fatal' ? (
         <View style={styles.err}>
           <Text style={styles.errMark}>!</Text>
           <Text style={styles.errTitle}>مفيش اتصال بالنت</Text>
           <Text style={styles.errText}>
-            التطبيق بيجيب أحدث نسخة من على النت. اتأكد من الشبكة وجرب تاني.
+            أول مرة التطبيق يفتح محتاج نت عشان ينزّل أحدث نسخة. اتأكد من الشبكة وجرب تاني.
           </Text>
-          <Pressable onPress={retry} style={styles.btn}>
+          <Pressable onPress={retryLive} style={styles.btn}>
             <Text style={styles.btnText}>حاول تاني</Text>
           </Pressable>
         </View>
       ) : (
-        <WebView
-          key={reloadKey}
-          ref={ref}
-          source={{uri: LIVE_URL}}
-          originWhitelist={['*']}
-          applicationNameForUserAgent={UA_TAG}
-          javaScriptEnabled
-          domStorageEnabled
-          allowFileAccess
-          mediaPlaybackRequiresUserAction={false}
-          setSupportMultipleWindows={false}
-          onMessage={onMessage}
-          onLoadEnd={() => setLoading(false)}
-          onError={() => { setLoading(false); setFailed(true); }}
-          onHttpError={(e) => {
-            const u = (e.nativeEvent && e.nativeEvent.url) || '';
-            if (u.indexOf(LIVE_HOST) !== -1) { setLoading(false); setFailed(true); }
-          }}
-          onShouldStartLoadWithRequest={(req) => {
-            const url = req.url || '';
-            if (/^https?:/i.test(url) && url.indexOf(LIVE_HOST) === -1) {
-              Linking.openURL(url).catch(() => {});
-              return false;
-            }
-            return true;
-          }}
-          style={styles.web}
-        />
-      )}
-      {loading && !failed ? (
-        <View style={styles.spinWrap} pointerEvents="none">
-          <ActivityIndicator size="large" color="#0b63e5" />
+        <View style={styles.flex}>
+          {mode === 'offline' ? (
+            <View style={styles.banner}>
+              <Text style={styles.bannerText}>
+                مفيش نت — دي النسخة المحفوظة. اللي بتسجله بيتحفظ هنا وبيترفع أول ما النت يرجع.
+              </Text>
+              <Pressable onPress={retryLive} style={styles.bannerBtn}>
+                <Text style={styles.bannerBtnText}>حاول تاني</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <WebView
+            key={mode + ':' + reloadKey}
+            ref={ref}
+            source={source}
+            originWhitelist={['*']}
+            applicationNameForUserAgent={UA_TAG}
+            cacheEnabled
+            cacheMode="LOAD_CACHE_ELSE_NETWORK"
+            javaScriptEnabled
+            domStorageEnabled
+            allowFileAccess
+            mediaPlaybackRequiresUserAction={false}
+            setSupportMultipleWindows={false}
+            onMessage={onMessage}
+            onLoadEnd={loaded}
+            onError={(e) => {
+              const u = (e.nativeEvent && e.nativeEvent.url) || '';
+              if (u && u.indexOf(LIVE_HOST) === -1 && modeRef.current !== 'live') return;
+              failed();
+            }}
+            onHttpError={(e) => {
+              const u = (e.nativeEvent && e.nativeEvent.url) || '';
+              if (u.indexOf(LIVE_HOST) !== -1) failed();
+            }}
+            onShouldStartLoadWithRequest={(req) => {
+              const url = req.url || '';
+              if (/^https?:/i.test(url) && url.indexOf(LIVE_HOST) === -1) {
+                Linking.openURL(url).catch(() => {});
+                return false;
+              }
+              return true;
+            }}
+            style={styles.web}
+          />
+          {loading && mode === 'live' ? (
+            <View style={styles.spinWrap} pointerEvents="none">
+              <ActivityIndicator size="large" color="#0b63e5" />
+            </View>
+          ) : null}
         </View>
-      ) : null}
+      )}
     </View>
   );
 }
@@ -130,6 +190,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f4f6fb',
     paddingTop: Platform.OS === 'android' ? (RNStatusBar.currentHeight || 24) : 0,
   },
+  flex: {flex: 1},
   web: {flex: 1, backgroundColor: '#f4f6fb'},
   spinWrap: {
     ...StyleSheet.absoluteFillObject,
@@ -137,6 +198,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#f4f6fb',
   },
+  banner: {
+    backgroundColor: '#fff4d6',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0d48a',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  bannerText: {flex: 1, fontSize: 12.5, lineHeight: 19, color: '#5a4300', textAlign: 'right'},
+  bannerBtn: {backgroundColor: '#0b63e5', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999},
+  bannerBtnText: {color: '#fff', fontSize: 12.5, fontWeight: '700'},
   err: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28},
   errMark: {
     width: 56, height: 56, borderRadius: 28, textAlign: 'center', textAlignVertical: 'center',
