@@ -2716,6 +2716,13 @@ html[data-theme="dark"] .applink-note .applink-url{background:#131b2a;border-col
 .side nav.bottom-nav{flex:1 1 auto;min-height:0}
 /* phone bottom bar: eleven items, so let them scroll sideways */
 html[data-layout="phone"] body > .bottom-nav .nav-item{min-width:58px}
+/* phone layout: no zoom control, and nothing hides under the bottom bar */
+html[data-layout="phone"] .zoom-group{display:none}
+html[data-layout="phone"] .main{padding-bottom:calc(112px + var(--bottom-pad))}
+html[data-layout="phone"] body > .bottom-nav{padding-bottom:calc(6px + var(--bottom-pad));align-items:flex-start}
+html[data-layout="phone"] body > .bottom-nav .nav-item{justify-content:flex-start;padding:3px 3px 1px;min-height:0;line-height:1.2}
+html[data-layout="phone"] .ai-fab{bottom:calc(118px + var(--bottom-pad))}
+html[data-layout="phone"] .toast{bottom:calc(132px + var(--bottom-pad))}
 </style>
 </head>
 <body>
@@ -12133,7 +12140,14 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{min-width:58px}
     if(!grab()) return;
     if(mode==='phone') toPhone(); else toWide();
     try{ localStorage.setItem(KEY, mode); }catch(e){}
+    if(mode==='phone'){
+      if(window.__qcZoomReset) window.__qcZoomReset();
+    } else {
+      var z=1; try{ z=parseFloat(localStorage.getItem('qcweb_zoom'))||1; }catch(e){}
+      if(window.__qcZoom) window.__qcZoom(z);
+    }
     if(window.__aiSetK) window.__aiSetK();
+    if(window.__qcAnchorFab) window.__qcAnchorFab();
     window.scrollTo(0,0);
   }
   /* one app, two dresses: a computer gets the wide shell, a phone (or the
@@ -12153,6 +12167,7 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{min-width:58px}
     var w = window.innerWidth || document.documentElement.clientWidth || 1280;
     return w < 900 ? 'phone' : 'wide';
   }
+  root.setAttribute('data-layout', pick());
   setTimeout(function(){ apply(pick()); }, 400);
   var t=null;
   window.addEventListener('resize', function(){
@@ -12482,8 +12497,15 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{min-width:58px}
     try{ localStorage.setItem(KEY, String(z)); }catch(e){}
     if(window.__aiSetK) window.__aiSetK();
   }
+  var phone = document.documentElement.getAttribute('data-layout')==='phone';
   var z=1; try{ z=parseFloat(localStorage.getItem(KEY))||1; }catch(e){}
-  apply(z);
+  if(phone){
+    /* the phone app always draws at 100%: the saved zoom belongs to the wide shell */
+    root.style.zoom=1; root.style.setProperty('--ui-zoom','1');
+    var zl=document.getElementById('zoomLabel'); if(zl) zl.textContent='100%';
+  } else {
+    apply(z);
+  }
   document.addEventListener('click', function(e){
     var t=e.target;
     while(t && t!==document && !(t.dataset && t.dataset.zoom)) t=t.parentNode;
@@ -12491,6 +12513,14 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{min-width:58px}
     var cur=parseFloat(root.style.zoom)||1;
     apply(t.dataset.zoom==='in' ? cur+0.1 : cur-0.1);
   });
+  /* the phone layout always draws at 100%: a zoom picked for the wide shell
+     must not shrink the phone app, and it breaks fixed positioning there */
+  window.__qcZoomReset=function(){
+    root.style.zoom=1; root.style.setProperty('--ui-zoom','1');
+    var l=document.getElementById('zoomLabel');
+    if(l) l.textContent='100%';
+    if(window.__aiSetK) window.__aiSetK();
+  };
   window.__qcZoom=apply;
 })();
 </script>
@@ -12530,12 +12560,19 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{min-width:58px}
   /* the ball sits on the dark panel by default, and the chat is dragged by its header */
   function anchorToSide(){
     var fab=document.getElementById('aiFab'), side=document.querySelector('.side');
-    if(!fab||!side) return;
+    if(!fab) return;
     if(fab.dataset.moved==='1') return;
-    fab.style.left='22px';
-    fab.style.right='auto'; fab.style.top='auto'; fab.style.bottom='22px';
-    side.style.paddingBottom='';
+    /* on a phone the ball sits above the bottom bar, never on top of it */
+    if(document.documentElement.getAttribute('data-layout')==='phone'){
+      fab.style.left='auto'; fab.style.right='14px';
+      fab.style.top='auto'; fab.style.bottom='calc(118px + var(--bottom-pad))';
+    } else {
+      fab.style.left='22px';
+      fab.style.right='auto'; fab.style.top='auto'; fab.style.bottom='22px';
+    }
+    if(side) side.style.paddingBottom='';
   }
+  window.__qcAnchorFab=anchorToSide;
   function initPanelDrag(){
     var panel=document.getElementById('aiPanel');
     if(!panel || panel.dataset.dragInit==='1') return;
