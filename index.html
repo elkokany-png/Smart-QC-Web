@@ -2871,6 +2871,14 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
 html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;color:#cfe0f0}
 .ai-fab{overflow:visible}
 </style>
+<style>
+/* dialogs open near the top of the window, never half below the fold, and can
+   be dragged by their title bar anywhere inside the window */
+#modalOverlay .modal, #modalOverlay .modal-card, #modalOverlay [role="dialog"]{
+  margin-top:3vh !important; max-height:90vh !important; overflow:auto !important}
+#modalOverlay .modal-head, #modalOverlay .modal-header{cursor:grab;touch-action:none}
+#modalOverlay .modal-head:active, #modalOverlay .modal-header:active{cursor:grabbing}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -13925,6 +13933,56 @@ if('serviceWorker' in navigator){
   setInterval(ensureEntry, 900);
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) ensureEntry(); });
   window.__qcOpenFormLayout = openEditor;
+})();
+</script>
+<script>
+/* drag a dialog by its title bar, and keep where he put it while it stays open */
+(function(){
+  var drag = null, offset = null, current = null;
+  function modalEl(){
+    var ov = document.getElementById("modalOverlay");
+    if(!ov || !ov.classList.contains("show")) return null;
+    return ov.querySelector(".modal, .modal-card, [role='dialog']") || ov.firstElementChild;
+  }
+  function handleOf(modal){
+    return modal.querySelector(".modal-head, .modal-header")
+        || document.getElementById("modalTitle") || modal;
+  }
+  document.addEventListener("pointerdown", function(e){
+    var m = modalEl();
+    if(!m) return;
+    var h = handleOf(m);
+    if(!h || !(h === e.target || h.contains(e.target))) return;
+    if(e.target.closest("button")) return;
+    var r = m.getBoundingClientRect();
+    current = m;
+    offset = { x: e.clientX - r.left, y: e.clientY - r.top, baseX: m.__qcX || 0, baseY: m.__qcY || 0 };
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY };
+    try{ h.setPointerCapture(e.pointerId); }catch(err){}
+  }, true);
+  document.addEventListener("pointermove", function(e){
+    if(!drag || e.pointerId !== drag.id || !current) return;
+    var nx = offset.baseX + (e.clientX - drag.sx);
+    var ny = offset.baseY + (e.clientY - drag.sy);
+    var r = current.getBoundingClientRect();
+    var maxX = window.innerWidth - r.width - 8, maxY = window.innerHeight - 40;
+    nx = Math.min(Math.max(nx, -r.left + 8), Math.max(-r.left + 8, maxX - r.left));
+    ny = Math.min(Math.max(ny, -r.top + 8), Math.max(-r.top + 8, maxY - r.top));
+    current.__qcX = nx; current.__qcY = ny;
+    current.style.transform = "translate(" + nx + "px," + ny + "px)";
+    e.preventDefault();
+  }, true);
+  document.addEventListener("pointerup", function(){
+    drag = null; current = null;
+  }, true);
+  /* a dialog that closes forgets where it was */
+  setInterval(function(){
+    var ov = document.getElementById("modalOverlay");
+    if(ov && !ov.classList.contains("show")){
+      var m = ov.querySelector(".modal, .modal-card, [role='dialog']") || ov.firstElementChild;
+      if(m){ m.__qcX = 0; m.__qcY = 0; m.style.transform = ""; }
+    }
+  }, 500);
 })();
 </script>
 </body>
