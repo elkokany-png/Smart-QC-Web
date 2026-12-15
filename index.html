@@ -12221,6 +12221,8 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
   /* one app, two dresses: a computer gets the wide shell, a phone (or the
      installed app) gets the phone layout that fills the screen. */
   function isStandalone(){
+    /* the Android app is a WebView around this page, not a browser tab */
+    if(/SmartQCApp/i.test(navigator.userAgent || "")) return true;
     try{
       if(window.matchMedia){
         if(window.matchMedia("(display-mode: standalone)").matches) return true;
@@ -12280,6 +12282,8 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
 (function(){
   "use strict";
   var WEB = "https://elkokany-png.github.io/Smart-QC-Web/";
+  /* the real installable file: the latest APK published on the repo releases */
+  var APK = "https://github.com/elkokany-png/Smart-QC-Web/releases/latest/download/smart-qc.apk";
   var overlay = document.getElementById("appLinkOverlay");
   var sheet   = document.getElementById("appLinkSheet");
   var iconEl  = document.getElementById("appLinkIcon");
@@ -12311,6 +12315,8 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
 
   /* where am I: a browser tab or the installed app? */
   function isStandalone(){
+    /* the Android app is a WebView around this page, not a browser tab */
+    if(/SmartQCApp/i.test(navigator.userAgent || "")) return true;
     try{
       if(window.matchMedia){
         if(window.matchMedia("(display-mode: standalone)").matches) return true;
@@ -12413,24 +12419,29 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
     try{ window.location.href = WEB; }catch(e){}
   }
 
-  /* ---- install the app ---- */
+  /* ---- download the APK ----
+     the button hands out a real file: the phone downloads smart-qc.apk and
+     installs it, instead of the browser's add-to-home-screen flow */
   function install(){
     clearNote();
-    if(!deferred){ render(); return; }
-    var p = deferred;
-    deferred = null;
-    try{ p.prompt(); }catch(e){ showNote(menuHint()); return; }
-    var choice = p.userChoice;
-    if(choice && choice.then){
-      choice.then(function(c){
-        if(c && c.outcome === "accepted"){
-          close();
-          toast(L("بيتثبت التطبيق على تليفونك \u2713","Installing the app \u2713"));
-        }else{
-          showNote(L("التثبيت ما تمّش. تقدر تثبّته في أي وقت من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية».",
-                     "Install was dismissed. You can install any time from the browser menu: \u201cAdd to Home Screen\u201d."));
-        }
-      }).catch(function(){ showNote(menuHint()); });
+    try{
+      var a = document.createElement("a");
+      a.href = APK;
+      a.setAttribute("download", "smart-qc.apk");
+      a.rel = "noopener";
+      a.style.cssText = "position:fixed;top:-200px;inset-inline-start:-200px;opacity:0";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 1500);
+      toast(L("ملف التطبيق بيتنزّل على تليفونك \u2713","Downloading the app file \u2713"));
+      showNote(L("لما ينزل: افتح «التنزيلات» في تليفونك، دوس على smart-qc.apk، ولو سألك عن التثبيت من مصدر غير معروف اسمح.",
+                 "When it lands: open Downloads on your phone, tap smart-qc.apk, and allow install from this source if asked."));
+    }catch(e){
+      try{ window.location.href = APK; }
+      catch(e2){
+        showNote(L("افتح اللينك ده في المتصفح عشان تنزّل الملف:",
+                   "Open this link in the browser to download the file:") + " " + APK);
+      }
     }
   }
 
@@ -12460,37 +12471,17 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
       if(o) o.addEventListener("click", function(){ close(); openLink(); });
     }else{
       iconEl.setAttribute("href", "#i-download");
-      var installedBefore = false;
-      try{ installedBefore = localStorage.getItem("smartqc_installed") === "1"; }catch(e){}
-      var steps =
-          '<ol class="applink-steps">'
-        +   '<li><b>1</b><span>' + esc(L("دوس على \u22ee فوق في المتصفح","Tap the \u22ee menu at the top of the browser")) + '</span></li>'
-        +   '<li><b>2</b><span>' + esc(L("اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»","Choose \u201cAdd to Home Screen\u201d or \u201cInstall app\u201d")) + '</span></li>'
-        +   '<li><b>3</b><span>' + esc(L("دوس «إضافة» — هيبقى اسمه Smart QC على شاشتك","Tap \u201cAdd\u201d \u2014 it lands on your home screen as Smart QC")) + '</span></li>'
-        + '</ol>';
-      if(deferred){
-        titleEl.textContent = L("التطبيق على تليفونك","The app on your phone");
-        subEl.textContent = L("ثبّت «سمارت كيو سي» على شاشة تليفونك: بيفتح من غير متصفح، وكل سجلاتك وفحوصاتك تفضل زي ما هي.",
-                              "Install \u201cSmart QC\u201d on your home screen: it opens without the browser and all your records stay as they are.");
-        actsEl.innerHTML =
-            '<button type="button" class="applink-act primary" id="appLinkInstall">'
-          +   '<svg class="ic"><use href="#i-download"/></svg>'
-          +   '<span class="t"><span class="a">' + esc(L("تنزيل التطبيق","Install the app")) + '</span>'
-          +   '<span class="h">' + esc(L("هيتضاف على الشاشة الرئيسية","It goes on your home screen")) + '</span></span>'
-          + '</button>' + steps;
-        var i = document.getElementById("appLinkInstall");
-        if(i) i.addEventListener("click", install);
-      }else if(installedBefore){
-        titleEl.textContent = L("التطبيق متثبت على تليفونك","The app is already on your phone");
-        subEl.textContent = L("افتحه من على شاشة تليفونك زي أي تطبيق تاني. لو مش لاقيه، ضيفه من قائمة المتصفح:",
-                              "Open it from your home screen like any other app. If you cannot find it, add it from the browser menu:");
-        actsEl.innerHTML = steps;
-      }else{
-        titleEl.textContent = L("ضيف التطبيق على شاشة تليفونك","Add the app to your home screen");
-        subEl.textContent = L("المتصفح مش بيسألك لوحده، فاعمله من قائمته في ٣ خطوات:",
-                              "The browser does not ask on its own, so add it from its menu in three taps:");
-        actsEl.innerHTML = steps;
-      }
+      titleEl.textContent = L("التطبيق على تليفونك","The app on your phone");
+      subEl.textContent = L("نزّل ملف التطبيق (APK) وثبّته على تليفونك: بيفتح من غير متصفح، وكل سجلاتك وفحوصاتك تفضل زي ما هي.",
+                            "Download the app file (APK) and install it on your phone: it opens without the browser and all your records stay as they are.");
+      actsEl.innerHTML =
+          '<button type="button" class="applink-act primary" id="appLinkInstall">'
+        +   '<svg class="ic"><use href="#i-download"/></svg>'
+        +   '<span class="t"><span class="a">' + esc(L("تنزيل التطبيق (APK)","Download the app (APK)")) + '</span>'
+        +   '<span class="h">' + esc(L("ملف APK — بيتنزّل على تليفونك","An APK file — it downloads to your phone")) + '</span></span>'
+        + '</button>';
+      var i = document.getElementById("appLinkInstall");
+      if(i) i.addEventListener("click", install);
     }
   }
   /* The page is pinned to a 1280-wide layout, so a phone browser shows it
