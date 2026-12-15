@@ -7011,12 +7011,23 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
     panel.style.left = left + "px";
     panel.style.right = "auto";
     panel.style.width = pw + "px";
-    var ph = panel.offsetHeight || 400;
+    /* right after the panel is shown its height can still read 0; a zero
+       height put the panel below the bottom of the window */
+    var ph = panel.offsetHeight || Math.min(520, Math.max(300, window.innerHeight - 216));
+    ph = Math.min(ph, window.innerHeight - 24);
     var top = fr.top > window.innerHeight / 2
       ? fr.top - ph - 12 : fr.bottom + 12;
     top = Math.min(Math.max(12, top),
                    Math.max(12, window.innerHeight - ph - 12));
     panel.style.top = top + "px";
+    /* and once it really has a height, place it again */
+    if(!panel.__qcPlaced){
+      panel.__qcPlaced = 1;
+      requestAnimationFrame(function(){
+        panel.__qcPlaced = 0;
+        try{ positionAiPanel(); }catch(e){}
+      });
+    }
     panel.style.bottom = "auto";
   }
   (function(){
@@ -12141,6 +12152,8 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
      and redraw. No page reload, and no push back to the cloud. */
   window.__qcApplyRemote = function(payload){
     if(!payload || typeof payload !== "object") return false;
+    var keepY = 0;
+    try{ keepY = window.scrollY || document.documentElement.scrollTop || 0; }catch(e){}
     try{
       window.__qcRemoteApplying = true;
       storeSet(DATA_STORE, JSON.stringify(payload));
@@ -12153,6 +12166,8 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
       try{ renderReports(); }catch(e){}
       try{ renderHome(); }catch(e){}
       if(window.__qcLangLabel) window.__qcLangLabel();
+      /* redrawing must not move the page: put the scroll back where it was */
+      try{ window.scrollTo(0, keepY); }catch(e){}
       setTimeout(function(){ window.__qcRemoteApplying = false; }, 1200);
       return true;
     }catch(e){ window.__qcRemoteApplying = false; return false; }
@@ -12333,8 +12348,9 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
     if(sideFoot) sideFoot.style.display='';
     root.setAttribute('data-layout','wide');
   }
-  function apply(mode){
+  function apply(mode, quiet){
     if(!grab()) return;
+    var changed = root.getAttribute('data-layout') !== mode;
     if(mode==='phone') toPhone(); else toWide();
     setViewport(mode);
     /* a layout asked for in the URL is not written down: the app on this phone
@@ -12350,7 +12366,9 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
     if(window.__aiSetK) window.__aiSetK();
     if(window.__qcAnchorFab) window.__qcAnchorFab();
     if(window.__qcPlaceBar) window.__qcPlaceBar();
-    window.scrollTo(0,0);
+    /* an edit that adds or removes a scrollbar fires a resize; that must not
+       scroll him back to the top of the page */
+    if(changed && !quiet) window.scrollTo(0,0);
   }
   /* one app, two dresses: a computer gets the wide shell, a phone (or the
      installed app) gets the phone layout that fills the screen. */
@@ -12360,8 +12378,9 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
     try{
       if(window.matchMedia){
         if(window.matchMedia("(display-mode: standalone)").matches) return true;
-        if(window.matchMedia("(display-mode: fullscreen)").matches) return true;
         if(window.matchMedia("(display-mode: minimal-ui)").matches) return true;
+        /* a full-screen browser tab (F11) is still a browser: it keeps the
+           computer shell, it does not turn into the phone layout */
       }
     }catch(e){}
     return window.navigator.standalone === true;
@@ -12397,11 +12416,17 @@ html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#f
   setViewport(pick());
   setTimeout(function(){ apply(pick()); }, 400);
   var t=null;
+  var pickedOnce = pick();
   window.addEventListener('resize', function(){
     clearTimeout(t);
     t=setTimeout(function(){
-      var want=pick();
-      if(root.getAttribute('data-layout')!==want) apply(want);
+      /* only a real change of display mode (the installed app opening, a tab
+         closing) may switch the shell: a window resize keeps him where he is */
+      var nowStandalone = isStandalone();
+      if(nowStandalone === pickedOnce) return;
+      pickedOnce = nowStandalone;
+      var want = pick();
+      if(root.getAttribute('data-layout') !== want) apply(want, true);
     }, 220);
   });
   /* The round button in the top bar is no longer the layout switch:
