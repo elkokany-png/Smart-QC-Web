@@ -12346,12 +12346,20 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     var scope = root || document;
     scope.querySelectorAll("input, select, textarea").forEach(function(el){
       if(el.closest("#authOverlay")) return;
-      var ac = el.getAttribute("autocomplete");
-      if(!ac || ac === "on") el.setAttribute("autocomplete", "off");
       el.setAttribute("data-lpignore", "true");
+      el.setAttribute("data-1p-ignore", "true");
+      el.setAttribute("data-bwignore", "true");
       if(el.tagName === "INPUT"){
         var t = (el.getAttribute("type") || "text").toLowerCase();
         if(t === "password") el.setAttribute("type", "text");
+        /* Chrome ignores autocomplete=off for its own autofill. new-password is
+           the value it treats as "never offer a saved login or identity here",
+           and it is the only one that reliably stops the bubble on a plain
+           text box. */
+        el.setAttribute("autocomplete", "new-password");
+        if(!el.getAttribute("name")) el.setAttribute("name", "f-" + (el.id || "x"));
+      } else {
+        el.setAttribute("autocomplete", "off");
       }
     });
   }
@@ -12386,6 +12394,7 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     return !!(currentUser && (currentUser.appManager || currentUser.manageApp));
   };
   var restoredData = loadPersisted();
+  try{ setTimeout(function(){ hardenAutofill(); }, 60); }catch(e){}
   /* بصمة الحالة المحفوظة بتتحسب في وقت فاضي بعد الفتح، مش
      وهي بتحجب أول رسمة — مع صور كتير الحساب ده تقيل. */
   persistHash = "";
