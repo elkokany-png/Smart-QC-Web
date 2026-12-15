@@ -3295,7 +3295,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <textarea id="ncrContain" aria-label="الاحتواء الفوري"></textarea>
       </div>
 
-      <div class="fishbone-card" aria-hidden="true">
+      <div class="fishbone-card" id="fishboneCard" aria-hidden="true">
         <svg viewBox="0 0 360 150" role="img">
           <defs>
             <linearGradient id="fishHeadGrad" x1="0" y1="0" x2="1" y2="1">
@@ -4995,6 +4995,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '</div>';
     }).join("");
 
+    try{ if(window.__qcApplyFormLayout) window.__qcApplyFormLayout("inspect"); }catch(e){}
     html += '<button type="button" class="add-product-btn" id="addProductBtn">'
       + '<svg class="ic"><use href="#i-plus"/></svg>'+esc(t("إضافة منتج آخر","Add another product"))+'</button>';
     wrap.innerHTML = html;
@@ -5449,12 +5450,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var q = WHY_QUESTIONS[i];
       return '<div class="why-row">'
         + '<div class="why-q"><span class="why-num">'+(i+1)+'</span><span>'+esc(t(q.ar,q.en))+'</span></div>'
-        + '<textarea data-why="'+i+'" aria-label="'+esc(t(q.ar,q.en))+'" placeholder="'+esc(t("اكتب الإجابة المحتملة…","Write the possible answer…"))+'">'+esc(term(w))+'</textarea>'
+        + '<textarea id="why'+i+'" data-why="'+i+'" aria-label="'+esc(t(q.ar,q.en))+'" placeholder="'+esc(t("اكتب الإجابة المحتملة…","Write the possible answer…"))+'">'+esc(term(w))+'</textarea>'
         + '</div>';
     }).join("");
     document.querySelectorAll("[data-why]").forEach(function(inp){
       inp.addEventListener("input", function(){ WHYS[+inp.getAttribute("data-why")] = inp.value; });
     });
+    try{
+      if(window.__qcApplyFormLayout) window.__qcApplyFormLayout("ncr");
+      else applyFormLayout("ncr");
+    }catch(e){}
     updateFishHead();
   }
   /* NCR is linked to the inspection problem itself: the same
@@ -12091,13 +12096,24 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      field he added himself. Hiding a field only hides it: the values already
      saved in old records stay in those records. */
   var FORM_DEFS = {
-    inspect: { page: "inspect", fields: [["deptInput","القسم"],["shiftSelectBtn","الوردية"]] },
+    inspect: { page: "inspect", fields: [
+      ["deptInput","القسم"],["shiftSelectBtn","الوردية"],
+      ["productName-0","اسم المنتج"],["productCode-0","كود المنتج"],
+      ["@[data-inspected=\"0\"]","مفحوص"],["@[data-accepted=\"0\"]","مقبول"],
+      ["@[data-rejected-box=\"0\"]","مرفوض"],
+      ["@[data-defect-name=\"0:0\"]","نوع العيب"],
+      ["@[data-affected=\"0:0\"]","عدد القطع المتأثرة"],
+      ["@[data-treatment=\"0:0\"]","طريقة المعالجة المقترحة"],
+      ["@[data-photo=\"0:0\"]","صورة العيب"] ] },
     ncr: { page: "ncr", fields: [
       ["ncrDesc","وصف الحالة"],["ncrWhere","أين"],["ncrWhen","متى"],["ncrWho","مَن"],
-      ["ncrQty","كم"],["ncrContain","إجراء الاحتواء"],["ncrRoot","السبب الجذري"],
+      ["ncrQty","كم"],["ncrUnit","الوحدة"],["ncrPhotoInput","صور العيوب"],
+      ["fishboneCard","مخطط عظمة السمكة (السبب)"],
+      ["why0","لماذا 1"],["why1","لماذا 2"],["why2","لماذا 3"],["why3","لماذا 4"],["why4","لماذا 5"],
+      ["ncrContain","إجراء الاحتواء"],["ncrRoot","السبب الجذري"],
       ["ncrCorrective","الإجراء التصحيحي"],["ncrPreventive","الإجراء الوقائي"],
-      ["ncrCreatorName","منشئ الحالة"],["ncrDeptHead","رئيس القسم"],
-      ["ncrDeptSupervisor","مشرف القسم"],["ncrDate","التاريخ"] ] },
+      ["ncrCreator","منشئ الحالة"],["ncrCreatorName","اسم منشئ الحالة"],
+      ["ncrDeptHead","رئيس القسم"],["ncrDeptSupervisor","مشرف القسم"],["ncrDate","التاريخ"] ] },
     return: { page: "returns", fields: [
       ["retItem","اسم الصنف / الموديل"],["retSerial","الرقم المسلسل"],["retUnit","الوحدة"],
       ["retWorkQty","كمية أمر الشغل"],["retQty","الكمية المرتجعة"],
@@ -12419,7 +12435,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   };
   /* ---------- form layout: order, hidden fields, renamed labels ---------- */
   function fieldWrapper(el){
-    return el.closest(".ncr-row, .case-desc-row, .field-card, .f-body")
+    return el.closest(".ncr-row, .case-desc-row, .field-card, .f-body, .why-row, .fishbone-card")
         || el.closest(".card") || el.parentElement;
   }
   function layoutOf(key){
@@ -12523,7 +12539,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var hidden = lay.hidden || {};
     var wraps = {};
     def.fields.forEach(function(f){
-      var el = document.getElementById(f[0]);
+      var el = (f[0].charAt(0) === "@")
+        ? document.querySelector(f[0].slice(1))
+        : document.getElementById(f[0]);
       if(!el) return;
       var w = fieldWrapper(el);
       if(!w) return;
@@ -12574,6 +12592,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
   }
   window.__qcHardenAutofill = hardenAutofill;
+  window.__qcApplyFormLayout = applyFormLayout;
   function applyAllFormLayouts(){
     Object.keys(FORM_DEFS).forEach(function(k){ try{ applyFormLayout(k); }catch(e){} });
     try{ hardenAutofill(); }catch(e){}
@@ -14173,7 +14192,7 @@ if('serviceWorker' in navigator){
     c.id="dsgEntry"; c.className="card dsg-card";
     c.innerHTML='<div class="acct-form-title"><svg class="ic"><use href="#i-layers"/></svg><span>تصميم الصفحات</span></div>'
       +'<p style="margin:6px 0 10px;font-size:13px;font-weight:700;color:#5b6b80">اختار كل صفحة لوحدها: عدد الخانات جنب بعض، شكل الخانة، حجمها، وترتيب خانات الرئيسية.</p>'
-      +'<button type="button" class="fle-open" id="dsgOpen">افتح تصميم الصفحات</button>';
+      +'<button type="button" class="dsg-open-btn" id="dsgOpen">افتح تصميم الصفحات</button>';
     host.insertBefore(c,host.firstChild);
     c.querySelector("#dsgOpen").addEventListener("click",open);
   }
