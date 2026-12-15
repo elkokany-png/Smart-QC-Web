@@ -12678,6 +12678,20 @@ html[data-layout="phone"] .toast{bottom:calc(132px + var(--bottom-pad))}
   window.addEventListener('resize', function(){ anchorToSide(); });
 })();
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>/* the app keeps itself up to date: the worker is asked for from the network
+   on every open, and when a new one takes over the page reloads once onto it */
+if('serviceWorker' in navigator){
+  var hadController = !!navigator.serviceWorker.controller, swDone = false;
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js', {updateViaCache:'none'})
+      .then(function(reg){ try{ reg.update(); }catch(e){} })
+      .catch(function(){});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(!hadController || swDone) return;
+    swDone = true;
+    location.reload();
+  });
+}</script>
 </body>
 </html>

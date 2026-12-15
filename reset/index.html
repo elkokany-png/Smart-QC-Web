@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart QC — تحديث التطبيق</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b63e5;color:#fff;
+    font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+  .wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+  .logo{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1{font-size:22px;font-weight:900;margin:0}
+  p{font-size:15px;font-weight:700;line-height:1.7;margin:0;max-width:340px;opacity:.95}
+  .spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,.35);
+    border-top-color:#fff;animation:s .8s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  a.btn{display:inline-block;background:#fff;color:#0b4fd6;text-decoration:none;
+    font-weight:900;font-size:16px;padding:13px 26px;border-radius:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="logo" src="../icon.svg" alt="Smart QC">
+  <h1>بنجهّز النسخة الجديدة</h1>
+  <p>ثانية واحدة… التطبيق هيفتح لوحده على آخر نسخة.</p>
+  <div class="spin" id="spin"></div>
+  <a class="btn" id="go" href="../" hidden>افتح التطبيق</a>
+</div>
+<script>
+/* This page lives at a path the old service worker never cached, so it always
+   loads. It removes the old worker and every cache, then opens the app, which
+   registers the current worker and keeps itself up to date from then on. */
+(function(){
+  var go = document.getElementById('go');
+  function finish(){
+    var url = '../?fresh=' + Date.now();
+    try{ location.replace(url); }catch(e){ location.href = url; }
+  }
+  function clearAll(){
+    var jobs = [];
+    if(window.caches && caches.keys){
+      jobs.push(caches.keys().then(function(keys){
+        return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){}));
+    }
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+        return Promise.all(rs.map(function(r){ return r.unregister().catch(function(){}); }));
+      }).catch(function(){}));
+    }
+    return Promise.all(jobs);
+  }
+  clearAll().then(function(){
+    setTimeout(finish, 250);
+  }, function(){
+    setTimeout(finish, 250);
+  });
+  /* if anything hangs, the button is there and we still move on */
+  setTimeout(function(){ go.hidden = false; }, 2500);
+  setTimeout(finish, 4000);
+})();
+</script>
+</body>
+</html>
