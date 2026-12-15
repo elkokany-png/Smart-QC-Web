@@ -2874,8 +2874,10 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
 <style>
 /* dialogs open near the top of the window, never half below the fold, and can
    be dragged by their title bar anywhere inside the window */
+#modalOverlay{display:flex !important;align-items:flex-start !important;justify-content:center !important;
+  padding:3vh 12px 12px !important;overflow:auto !important}
 #modalOverlay .modal, #modalOverlay .modal-card, #modalOverlay [role="dialog"]{
-  margin-top:3vh !important; max-height:90vh !important; overflow:auto !important}
+  margin:0 auto !important; max-height:90vh !important; overflow:auto !important}
 #modalOverlay .modal-head, #modalOverlay .modal-header{cursor:grab;touch-action:none}
 #modalOverlay .modal-head:active, #modalOverlay .modal-header:active{cursor:grabbing}
 </style>
