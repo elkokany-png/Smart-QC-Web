@@ -82,9 +82,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          TAG=v1.1
-          gh release view $TAG >/dev/null 2>&1 || \
-            gh release create $TAG --target main --title "Smart QC 1.1 (Android APK)" \
+          VER=$(node -p "require('./mobile/app.json').expo.version")
+          TAG="v$VER"
+          echo "release $TAG"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target main --title "Smart QC $VER (Android APK)" \
               --notes "تطبيق سمارت كيو سي لأندرويد. بيفتح أحدث نسخة من الموقع، وفيه نسخة محفوظة جوه التطبيق عشان يفتح من غير نت."
-          gh release upload $TAG smart-qc.apk --clobber
-          gh release view $TAG --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size, url: .url}]}'
+          gh release upload "$TAG" smart-qc.apk --clobber
+          gh release view "$TAG" --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size, url: .url}]}'
