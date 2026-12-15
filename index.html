@@ -2883,6 +2883,19 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
 #modalOverlay .modal-head:active, #modalOverlay .modal-header:active{cursor:grabbing}
 </style>
 <style>
+/* the assistant panel can never be taller than the screen: its own header (the
+   title and the X) stays on the screen and only the messages scroll */
+.ai-panel .ai-head{flex:none}
+html[data-layout="wide"] .ai-panel{
+  transform:none !important;
+  left:22px;right:auto;top:auto !important;
+  bottom:calc(22px + 62px + 16px);
+  height:auto;
+  max-height:calc(100dvh - 150px);
+}
+html[data-layout="wide"] .ai-panel[hidden]{display:none}
+</style>
+<style>
 /* a window that is not a full desktop (a small window, or the page zoomed in)
    must not squeeze the shell: the sidebar folds to its icon rail and the
    content keeps the room, instead of the page turning into a narrow strip */
@@ -7108,6 +7121,8 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
     var fab = document.getElementById("aiFab");
     if(panel.hidden) return;
     if(panel.dataset.moved === "1") return;   /* he dragged the panel himself: leave it there */
+    /* on a computer it opens at the bottom of the window, by its own stylesheet */
+    if(document.documentElement.getAttribute("data-layout") !== "phone") return;
     var fr = fab.getBoundingClientRect();
     var pw = Math.min(400, window.innerWidth - 24);
     var left = Math.min(
@@ -7129,8 +7144,10 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
         if(hr.height) minTop = Math.max(minTop, Math.round(hr.bottom) + 12);
       }
     }
-    ph = Math.min(ph, Math.max(240, window.innerHeight - minTop - 12));
-    panel.style.maxHeight = Math.max(240, window.innerHeight - minTop - 12) + 'px';
+    var room = Math.max(200, window.innerHeight - minTop - 12);
+    ph = Math.min(ph, room);
+    panel.style.maxHeight = room + 'px';
+    if(panel.style.height && parseInt(panel.style.height,10) > room) panel.style.height = room + 'px';
     var top = fr.top > window.innerHeight / 2
       ? fr.top - ph - 12 : fr.bottom + 12;
     top = Math.min(Math.max(minTop, top),
@@ -13352,7 +13369,8 @@ html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;col
     var sh=((window.visualViewport && visualViewport.height)||innerHeight)*s2;
     if(p.dataset.moved!=='1' && p.dataset.resized!=='1'){
       p.style.width=Math.max(260, Math.min(400, Math.round(sw-24)))+'px';
-      p.style.height=Math.max(320, Math.min(560, Math.round(sh-150)))+'px';
+      var maxH=Math.max(200, Math.round(window.innerHeight)-120);
+      p.style.height=Math.min(maxH, Math.max(200, Math.min(560, Math.round(sh-150))))+'px';
     }
   }
   document.addEventListener('click', function(e){
