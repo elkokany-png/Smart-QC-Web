@@ -13186,10 +13186,13 @@ if('serviceWorker' in navigator){
   }
   function start(){
     if(ticker) return;
-    pull(true);                     /* adopt the cloud copy and merge this device's in */
+    if(navigator.onLine !== false)
+      pull(true);                   /* adopt the cloud copy and merge this device's in */
     ticker = setInterval(function(){
       if(document.hidden) return;
       if(pushing) return;
+      /* no connection: nothing to ask for, the save waits on the device */
+      if(navigator.onLine === false) return;
       pull(false);
     }, 2000);
     document.addEventListener("visibilitychange", function(){
