@@ -45,7 +45,9 @@ jobs:
           EXPO_NO_TELEMETRY: 1
 
       - name: Build the release APK
-        run: ./gradlew assembleRelease --no-daemon
+        # arm64 + armv7 only: the x86 emulator libraries would double the size
+        # and no phone needs them
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
         working-directory: mobile/android
 
       - name: Check the APK is signed
