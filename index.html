@@ -14069,6 +14069,207 @@ if('serviceWorker' in navigator){
   }, 500);
 })();
 </script>
+<style>
+/* ===== design of the pages: columns, tile shape, tile size, tile order =====
+   He chooses these himself from الحسابات and the choice is saved with his data,
+   so it reaches his phone and survives a refresh. */
+.page{--d-cols:3;--d-radius:18px;--d-size:84}
+.page[data-d-cols="1"]{--d-cols:1}
+.page[data-d-cols="2"]{--d-cols:2}
+.page[data-d-cols="3"]{--d-cols:3}
+.page[data-d-cols="4"]{--d-cols:4}
+.page[data-d-shape="round"]{--d-radius:26px}
+.page[data-d-shape="rect"]{--d-radius:8px}
+.page[data-d-shape="none"]{--d-radius:0px}
+.page[data-d-size="sm"]{--d-size:62}
+.page[data-d-size="md"]{--d-size:84}
+.page[data-d-size="lg"]{--d-size:112}
+.page .quick-grid{grid-template-columns:repeat(var(--d-cols),minmax(0,1fr)) !important}
+.page .quick-item{border-radius:var(--d-radius) !important;min-height:calc(var(--d-size) * 1px) !important}
+.page .counter{border-radius:var(--d-radius) !important}
+.page[data-d-shape="none"] .quick-item{
+  background:transparent !important;border-color:transparent !important;box-shadow:none !important}
+.page[data-d-shape="none"] .quick-item:active{background:rgba(15,155,134,.08) !important}
+/* the design editor */
+.dsg-overlay{position:fixed;inset:0;background:rgba(10,25,40,.55);z-index:140;display:none;
+  align-items:flex-start;justify-content:center;padding:3vh 12px;overflow:auto}
+.dsg-overlay.show{display:flex}
+.dsg-panel{background:#f7f9fc;border-radius:18px;width:min(620px,100%);padding:16px;box-shadow:0 20px 50px rgba(10,25,40,.3)}
+.dsg-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dsg-head b{flex:1;font-size:17px;font-weight:900;color:#10243a}
+.dsg-close{width:38px;height:38px;border-radius:11px;border:0;background:#e8eef6;font-size:18px;font-weight:900;color:#33475e}
+.dsg-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px}
+.dsg-tab{flex:0 0 auto;border:1px solid #dbe4ef;background:#fff;border-radius:11px;padding:8px 11px;font-size:13px;font-weight:800;color:#33475e}
+.dsg-tab.on{background:#0f9b86;border-color:#0f9b86;color:#fff}
+.dsg-row{margin:10px 0}
+.dsg-lbl{font-size:12.5px;font-weight:800;color:#5b6b80;margin-bottom:6px}
+.dsg-opts{display:flex;gap:6px;flex-wrap:wrap}
+.dsg-opt{border:1px solid #dbe4ef;background:#fff;border-radius:11px;padding:8px 12px;font-size:13px;font-weight:800;color:#33475e}
+.dsg-opt.on{background:#111c33;border-color:#111c33;color:#fff}
+.dsg-order{display:flex;flex-direction:column;gap:5px}
+.dsg-ord{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e3eaf3;border-radius:11px;padding:7px 9px}
+.dsg-ord span{flex:1;font-size:13px;font-weight:800;color:#243b55}
+.dsg-ord button{width:30px;height:30px;border-radius:9px;border:1px solid #dbe4ef;background:#f2f6fb;font-weight:900;color:#33475e}
+.dsg-card{margin:6px 0 0}
+</style>
+<script>/* ---------- design of the pages (manager only) ----------
+   For every main page he can choose how many tiles sit side by side, the shape
+   of a tile and its size, and the order of the home tiles. The choice lives
+   with his data, so it syncs to his other devices and survives a refresh. */
+(function(){
+  var KEY="design";
+  var PAGES=[["home","الرئيسية"],["inspect","فحص"],["records","السجل"],["ncr","NCR"],
+             ["returns","رد وارتجاع"],["analysis","التحليل"],["complaints","الشكاوى"]];
+  var DEFAULTS={cols:3,shape:"round",size:"md",order:[]};
+  var state={};
+  function storeGet(){
+    try{ return JSON.parse(localStorage.getItem("smartqc-data-v1")||"{}"); }catch(e){ return {}; }
+  }
+  function load(){
+    var d=storeGet().design;
+    state=(d && typeof d==="object")?d:{};
+    PAGES.forEach(function(p){
+      var v=state[p[0]]||{};
+      state[p[0]]={cols:v.cols||DEFAULTS.cols,shape:v.shape||DEFAULTS.shape,
+                   size:v.size||DEFAULTS.size,order:Array.isArray(v.order)?v.order:[]};
+    });
+  }
+  function save(){
+    var all=storeGet();
+    all.design=state;
+    var payload=JSON.stringify(all);
+    try{ localStorage.setItem("smartqc-data-v1",payload); }catch(e){}
+    try{ if(window.__qcSyncLocalSaved) window.__qcSyncLocalSaved(payload); }catch(e){}
+  }
+  function tileIds(){
+    return [].slice.call(document.querySelectorAll(".page .quick-grid .quick-item"))
+      .map(function(b){ return b.getAttribute("data-go")||b.id||""; }).filter(Boolean);
+  }
+  function apply(){
+    PAGES.forEach(function(p){
+      var el=document.querySelector('.page[data-page="'+p[0]+'"], #page-'+p[0]);
+      if(!el) return;
+      var v=state[p[0]]||DEFAULTS;
+      el.setAttribute("data-d-cols",v.cols);
+      el.setAttribute("data-d-shape",v.shape);
+      el.setAttribute("data-d-size",v.size);
+      if(p[0]==="home" && v.order && v.order.length){
+        var grid=el.querySelector(".quick-grid");
+        if(grid){
+          var items=[].slice.call(grid.children);
+          items.sort(function(a,b){
+            var ia=v.order.indexOf(a.getAttribute("data-go")||a.id);
+            var ib=v.order.indexOf(b.getAttribute("data-go")||b.id);
+            if(ia<0) ia=999; if(ib<0) ib=999;
+            return ia-ib;
+          });
+          items.forEach(function(it){ grid.appendChild(it); });
+        }
+      }
+    });
+  }
+  function card(host){
+    var c=document.createElement("div");
+    c.id="dsgEntry"; c.className="card dsg-card";
+    c.innerHTML='<div class="acct-form-title"><svg class="ic"><use href="#i-layers"/></svg><span>تصميم الصفحات</span></div>'
+      +'<p style="margin:6px 0 10px;font-size:13px;font-weight:700;color:#5b6b80">اختار كل صفحة لوحدها: عدد الخانات جنب بعض، شكل الخانة، حجمها، وترتيب خانات الرئيسية.</p>'
+      +'<button type="button" class="fle-open" id="dsgOpen">افتح تصميم الصفحات</button>';
+    host.insertBefore(c,host.firstChild);
+    c.querySelector("#dsgOpen").addEventListener("click",open);
+  }
+  var ov=null, cur="home";
+  function open(){
+    if(!ov){
+      ov=document.createElement("div");
+      ov.className="dsg-overlay";
+      ov.innerHTML='<div class="dsg-panel"><div class="dsg-head"><b>تصميم الصفحات</b>'
+        +'<button type="button" class="dsg-close">✕</button></div>'
+        +'<div class="dsg-tabs"></div><div class="dsg-body"></div></div>';
+      document.body.appendChild(ov);
+      ov.querySelector(".dsg-close").addEventListener("click",function(){ ov.classList.remove("show"); });
+      ov.addEventListener("click",function(e){ if(e.target===ov) ov.classList.remove("show"); });
+    }
+    ov.classList.add("show");
+    draw();
+  }
+  function draw(){
+    var tabs=ov.querySelector(".dsg-tabs");
+    tabs.innerHTML=PAGES.map(function(p){
+      return '<button type="button" class="dsg-tab'+(p[0]===cur?" on":"")+'" data-p="'+p[0]+'">'+p[1]+'</button>';
+    }).join("");
+    [].slice.call(tabs.children).forEach(function(b){
+      b.addEventListener("click",function(){ cur=b.getAttribute("data-p"); draw(); });
+    });
+    var v=state[cur]||DEFAULTS;
+    var body=ov.querySelector(".dsg-body");
+    function opts(title,name,list,val){
+      return '<div class="dsg-row"><div class="dsg-lbl">'+title+'</div><div class="dsg-opts">'
+        +list.map(function(o){ return '<button type="button" class="dsg-opt'+(String(val)===String(o[0])?" on":"")+'" data-k="'+name+'" data-v="'+o[0]+'">'+o[1]+'</button>'; }).join("")
+        +'</div></div>';
+    }
+    var html="";
+    html+=opts("عدد الخانات جنب بعض","cols",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],v.cols);
+    html+=opts("شكل الخانة","shape",[["round","مدور"],["rect","مستطيل"],["none","بدون إطار"]],v.shape);
+    html+=opts("حجم الخانة","size",[["sm","صغير"],["md","متوسط"],["lg","كبير"]],v.size);
+    if(cur==="home"){
+      var ids=tileIds();
+      var order=(v.order&&v.order.length?v.order:ids).filter(function(id){ return ids.indexOf(id)>-1; });
+      ids.forEach(function(id){ if(order.indexOf(id)<0) order.push(id); });
+      html+='<div class="dsg-row"><div class="dsg-lbl">ترتيب خانات الرئيسية</div><div class="dsg-order">'
+        +order.map(function(id,i){
+          var el=document.querySelector('.page .quick-grid .quick-item[data-go="'+id+'"]');
+          var label=el?(el.textContent||"").trim().slice(0,24):id;
+          return '<div class="dsg-ord"><span>'+label+'</span><button type="button" data-up="'+id+'">↑</button><button type="button" data-down="'+id+'">↓</button></div>';
+        }).join("")+'</div></div>';
+    }
+    body.innerHTML=html;
+    [].slice.call(body.querySelectorAll(".dsg-opt")).forEach(function(b){
+      b.addEventListener("click",function(){
+        var k=b.getAttribute("data-k"), val=b.getAttribute("data-v");
+        if(k==="cols") val=parseInt(val,10);
+        state[cur][k]=val;
+        save(); apply(); draw();
+      });
+    });
+    [].slice.call(body.querySelectorAll("[data-up],[data-down]")).forEach(function(b){
+      b.addEventListener("click",function(){
+        var id=b.getAttribute("data-up")||b.getAttribute("data-down");
+        var dir=b.getAttribute("data-up")?-1:1;
+        var ids=tileIds();
+        var order=(state.home.order&&state.home.order.length?state.home.order:ids).slice();
+        ids.forEach(function(x){ if(order.indexOf(x)<0) order.push(x); });
+        var i=order.indexOf(id), j=i+dir;
+        if(i<0||j<0||j>=order.length) return;
+        order[i]=order[j]; order[j]=id;
+        state.home.order=order;
+        save(); apply(); draw();
+      });
+    });
+  }
+  function ensure(){
+    var host=document.querySelector(".main main");
+    var onAccounts=!!document.querySelector('.nav-item.active[data-page="accounts"]');
+    var mine=false;
+    try{ mine=!!(window.__qcIsAppManager && window.__qcIsAppManager()); }catch(e){}
+    if(!mine || !onAccounts){
+      var old=document.getElementById("dsgEntry"); if(old) old.remove();
+      return;
+    }
+    if(document.getElementById("dsgEntry")||!host) return;
+    card(host);
+  }
+  load(); apply(); save();
+  setInterval(function(){
+    ensure(); apply();
+    /* the app writes its own copy of the data as he works; put the design back
+       if that copy came without it */
+    try{ if(!storeGet().design) save(); }catch(e){}
+  }, 1200);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ load(); apply(); ensure(); } });
+  window.__qcDesignOpen=open;
+  window.__qcDesignApply=apply;
+})();
+</script>
 <script>/* Numbers are written with Latin digits (0-9) everywhere, while the text stays
    Arabic. A number field follows the language of the element, so every number
    field is marked English; and anything typed with an Arabic keyboard
