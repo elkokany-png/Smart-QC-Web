@@ -2864,6 +2864,13 @@ html[data-theme="dark"] .cf-row label{color:#a9c0d6}
 html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{background:#0e1c2c;border-color:#26405c;color:#e6edf7}
 @media (max-width:560px){ .fle-panel{max-width:100%;max-height:100%;border-radius:0} }
 </style>
+<style>
+.ai-fab-hide{position:absolute;top:-6px;inset-inline-end:-6px;width:22px;height:22px;border-radius:50%;
+  border:1px solid #d8e2ec;background:#fff;color:#41586e;font-size:14px;font-weight:900;line-height:1;
+  display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(14,42,63,.18);z-index:2}
+html[data-theme="dark"] .ai-fab-hide{background:#16263a;border-color:#2b425c;color:#cfe0f0}
+.ai-fab{overflow:visible}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -7050,8 +7057,26 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     var w = fab.offsetWidth || 62, h = fab.offsetHeight || 62;
     var cx = Math.min(Math.max(6, x), Math.max(6, window.innerWidth - w - 6));
     var cy = Math.min(Math.max(6, y), Math.max(6, window.innerHeight - h - 6));
-    fab.style.left = cx + "px";
-    fab.style.top = cy + "px";
+    /* the circle lives inside the page shell, and that shell is moved by a
+       transform on a computer, so its left/top are measured from the shell and
+       not from the window: translate the window position into its own space,
+       otherwise the circle stops where the shell ends instead of following the
+       mouse down the window */
+    var par = fab.offsetParent;
+    if(par && par !== document.body){
+      var pr = par.getBoundingClientRect();
+      var cs = getComputedStyle(fab);
+      if(cs.position === "fixed"){
+        fab.style.left = (cx - pr.left) + "px";
+        fab.style.top = (cy - pr.top) + "px";
+      } else {
+        fab.style.left = (cx - pr.left + par.scrollLeft) + "px";
+        fab.style.top = (cy - pr.top + par.scrollTop) + "px";
+      }
+    } else {
+      fab.style.left = cx + "px";
+      fab.style.top = cy + "px";
+    }
     fab.style.right = "auto";
     fab.style.bottom = "auto";
     aiFabPos = {x:cx, y:cy};
@@ -7179,6 +7204,34 @@ html[data-theme="dark"] .cf-row input,html[data-theme="dark"] .cf-row select{bac
     if(aiFabDragged || !aiSummoned) return;
     setAiPanel(!aiOpen);
   });
+  /* a small × on the circle: hide it completely, and it stays hidden */
+  (function(){
+    var fab = document.getElementById("aiFab");
+    if(!fab) return;
+    var x = document.createElement("button");
+    x.type = "button";
+    x.className = "ai-fab-hide";
+    x.setAttribute("aria-label", "إخفاء المساعد");
+    x.title = "إخفاء المساعد";
+    x.textContent = "\u00d7";
+    x.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+    x.addEventListener("click", function(e){
+      e.stopPropagation();
+      try{ localStorage.setItem("smartqc-ai-hidden-v1", "1"); }catch(err){}
+      setAiPanel(false);
+      fab.hidden = true;
+      fab.style.display = "none";
+    });
+    fab.appendChild(x);
+    var hidden = false;
+    try{ hidden = localStorage.getItem("smartqc-ai-hidden-v1") === "1"; }catch(err){}
+    if(hidden){ fab.style.display = "none"; }
+    window.__qcShowAiFab = function(){
+      try{ localStorage.removeItem("smartqc-ai-hidden-v1"); }catch(err){}
+      fab.style.display = "";
+      fab.hidden = false;
+    };
+  })();
   document.getElementById("aiClose").addEventListener("click", function(){
     setAiPanel(false);
   });
