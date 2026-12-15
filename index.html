@@ -11844,6 +11844,42 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
   var TODAY_INPUTS = {compDate:1, auditDate:1, calLast:1};
   var persistTimer = null, persistHash = "", persistWarned = false;
   var persistDirty = false;
+  /* ---------- fields this build does not know about ----------
+     Another copy of the page (a newer version, or the same app on
+     another device) can add a field. This build only writes the
+     fields it manages, so a save here would wipe them. The saved
+     copy is kept beside each loaded object and its unknown fields
+     are put back before writing, so nothing new is ever lost. */
+  var storedTop = null;
+  function tagStored(list){
+    if(!Array.isArray(list)) return list;
+    list.forEach(function(o){
+      if(!o || typeof o !== "object") return;
+      try{
+        Object.defineProperty(o, "__storedCopy",
+          {value:o, enumerable:false, configurable:true, writable:true});
+      }catch(e){}
+    });
+    return list;
+  }
+  function carryUnknown(list){
+    if(!Array.isArray(list)) return list;
+    list.forEach(function(o){
+      if(!o || typeof o !== "object" || !o.__storedCopy) return;
+      var src = o.__storedCopy;
+      Object.keys(src).forEach(function(k){
+        if(!Object.prototype.hasOwnProperty.call(o, k)) o[k] = src[k];
+      });
+    });
+    return list;
+  }
+  function carryUnknownTop(state){
+    if(!storedTop || typeof storedTop !== "object") return state;
+    Object.keys(storedTop).forEach(function(k){
+      if(!Object.prototype.hasOwnProperty.call(state, k)) state[k] = storedTop[k];
+    });
+    return state;
+  }
 
   function collectState(){
     var inputs = {}, freeMeta = {};
@@ -11864,11 +11900,11 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
     });
     return {
       v:1, lang:lang,
-      records:records, ncrEntries:ncrEntries,
-      returnsList:returnsList, complaintsList:complaintsList,
-      auditsList:auditsList, calTools:calTools,
-      notifications:notifications, notificationsRead:notificationsRead,
-      forms:forms, activeForm:activeForm,
+      records:carryUnknown(records), ncrEntries:carryUnknown(ncrEntries),
+      returnsList:carryUnknown(returnsList), complaintsList:carryUnknown(complaintsList),
+      auditsList:carryUnknown(auditsList), calTools:carryUnknown(calTools),
+      notifications:carryUnknown(notifications), notificationsRead:notificationsRead,
+      forms:carryUnknown(forms), activeForm:activeForm,
       whys:WHYS, pendingNcrPhotos:pendingNcrPhotos,
       pendingNcrLink:pendingNcrLink, ncrCodeSeq:ncrCodeSeq,
       openedNcrNumber:openedNcrEntry ? (openedNcrEntry.number || "") : "",
@@ -11897,7 +11933,7 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
   function persistNow(){
     persistDirty = false;
     var payload;
-    try{ payload = JSON.stringify(collectState()); }
+    try{ payload = JSON.stringify(carryUnknownTop(collectState())); }
     catch(e){ return; }
     if(payload === persistHash) return;
     if(storeSet(DATA_STORE, payload)){
@@ -11949,11 +11985,12 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
     var s;
     try{ s = JSON.parse(raw); }catch(e){ return false; }
     if(!s || typeof s !== "object") return false;
+    storedTop = s;
     function arr(v){ return Array.isArray(v) ? v : []; }
     function objs(v){
       return arr(v).filter(function(x){ return x && typeof x === "object"; });
     }
-    records = objs(s.records);
+    records = tagStored(objs(s.records));
     records.forEach(function(r){
       if(!STATUS[r.status]) r.status = countOf(r.rejected) > 0 ? "rejected" : "accepted";
       r.product = String(r.product || "");
@@ -11974,7 +12011,7 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
         d.photo = typeof d.photo === "string" ? d.photo : "";
       });
     });
-    ncrEntries = objs(s.ncrEntries);
+    ncrEntries = tagStored(objs(s.ncrEntries));
     ncrEntries.forEach(function(e){
       e.dept = String(e.dept || "");
       e.defect = String(e.defect || "");
@@ -11986,21 +12023,33 @@ html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
       e.defects = objs(e.defects);
       e.photos = objs(e.photos);
     });
-    returnsList = objs(s.returnsList);
-    complaintsList = objs(s.complaintsList);
-    auditsList = objs(s.auditsList);
-    calTools = objs(s.calTools);
+    returnsList = tagStored(objs(s.returnsList));
+    complaintsList = tagStored(objs(s.complaintsList));
+    auditsList = tagStored(objs(s.auditsList));
+    calTools = tagStored(objs(s.calTools));
     customPages = normalizeCustomPages(s.customPages);
+    /* a section saved by a newer version keeps its extra fields */
+    if(Array.isArray(s.customPages)){
+      var rawPages = {};
+      s.customPages.forEach(function(o){ if(o && o.id) rawPages[o.id] = o; });
+      customPages.forEach(function(o){
+        var src = o && o.id ? rawPages[o.id] : null;
+        if(!src) return;
+        Object.keys(src).forEach(function(k){
+          if(!Object.prototype.hasOwnProperty.call(o, k)) o[k] = src[k];
+        });
+      });
+    }
     navOrder = normalizeNavOrder(s.navOrder);
-    notifications = arr(s.notifications).filter(function(n){
+    notifications = tagStored(arr(s.notifications).filter(function(n){
       return n && typeof n === "object";
-    }).slice(0, 50);
+    }).slice(0, 50));
     notificationsRead = s.notificationsRead !== false;
     if(notifications.length && !notificationsRead)
       document.getElementById("bellDot").style.display = "block";
-    forms = arr(s.forms).filter(function(f){
+    forms = tagStored(arr(s.forms).filter(function(f){
       return f && typeof f === "object";
-    });
+    }));
     forms.forEach(function(f){
       if(typeof f.dept !== "string") f.dept = "";
       if(typeof f.shift !== "string") f.shift = "";
