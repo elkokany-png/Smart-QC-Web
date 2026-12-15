@@ -2797,6 +2797,19 @@ html[data-theme="dark"] .more-row .ic{color:#8fb4dd}
   font-size:12.5px;display:flex;align-items:center;justify-content:center}
 html[data-theme="dark"] .applink-steps li{background:#17263a;color:#e8f0f8}
 </style>
+<style>
+/* the little line that says what is waiting to upload */
+.sync-pill{position:fixed;left:50%;transform:translateX(-50%) translateY(12px);
+  bottom:18px;z-index:120;max-width:min(92vw,420px);padding:9px 16px;border-radius:999px;
+  font-size:13px;font-weight:800;line-height:1.35;text-align:center;color:#fff;
+  background:#0f2b46;box-shadow:0 10px 24px rgba(6,20,35,.35);opacity:0;pointer-events:none;
+  transition:opacity .18s ease, transform .18s ease}
+.sync-pill.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sync-pill[data-kind="ok"]{background:#0f6b46}
+.sync-pill[data-kind="wait"]{background:#8a5a00}
+html[data-layout="phone"] .sync-pill{bottom:120px;font-size:12.5px;padding:8px 14px}
+html[data-theme="dark"] .sync-pill[data-kind="wait"]{background:#7a5200;color:#fff6e0}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -12991,39 +13004,113 @@ if('serviceWorker' in navigator){
 </script>
 <script>
 /* ================= cloud sync =================
-   Every device keeps its own copy on the device, exactly as before,
-   and the same copy also lives in the cloud under one row, so what
-   is saved on the phone shows up on the computer a second or two
-   later and the other way round.
+   The server holds the records; the device holds a short-lived copy so the
+   app still opens and works with no connection.
 
-   Identity is the app account the person already signs in with:
-   the same email and password are used to sign in to the cloud, so
-   nobody has to remember anything extra. No password is stored on
-   the device beyond the cloud session token.
+   - a record saved here is "pending" until the server confirms it: it stays
+     on the device only until then, with a small line on screen saying how
+     many are waiting
+   - as soon as the connection is back the pending records go up by
+     themselves; when the server confirms, the device drops them and takes
+     the server's copy as its cache
+   - opening the app reads the server's copy; with no connection the app
+     opens on the cached copy and shows what is still waiting to go up
 
-   Merging: the record lists are joined by a stable per-record id, so
-   two devices adding different records both keep theirs and nothing
-   is duplicated. Settings (menu order, custom sections, accounts)
-   come from whichever copy was written last. */
+   Identity is the app account the person already signs in with, so nobody
+   remembers anything extra. */
 (function(){
   var CLOUD = "https://obqsvapqwgzfbiydomht.supabase.co";
   var PUBKEY = "sb_publishable_Ggs0OGfyvL5UfBlFd8AdLA_nG6Eme1l";
   var ROW = "smartqc-main";
   var STORE = "smartqc-sync-v1";
+  var SNAP = "smartqc-sync-snap-v1";
   var LISTS = ["records","ncrEntries","returnsList","complaintsList","auditsList","calTools"];
   var DEVICE = "dev-" + Math.random().toString(36).slice(2, 10);
-  var sess = null, rev = 0, ticker = null, pushing = false, pushTimer = null;
-  var announced = false;
+  var sess = null, rev = 0, ticker = null, flushing = false, flushTimer = null, snap = {};
 
-  function readSess(){
-    try{ sess = JSON.parse(localStorage.getItem(STORE) || "null"); }
-    catch(e){ sess = null; }
-    return sess;
+  function readJson(key, fallback){
+    try{ var v = JSON.parse(localStorage.getItem(key) || "null"); return v === null ? fallback : v; }
+    catch(e){ return fallback; }
   }
-  function writeSess(s){
-    sess = s;
-    try{ localStorage.setItem(STORE, JSON.stringify(s)); }catch(e){}
+  function writeJson(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
   }
+  function readSess(){ sess = readJson(STORE, null); return sess; }
+  function writeSess(s){ sess = s; writeJson(STORE, s); }
+  function hash(text){
+    var h = 5381, i;
+    for(i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+  function signature(item){
+    var keys = ["product","code","dept","date","inspectorEmail","inspected","accepted",
+                "number","item","serial","customer","auditor","name","id","title"];
+    var parts = [];
+    keys.forEach(function(k){ if(item[k] !== undefined && item[k] !== "") parts.push(k + "=" + item[k]); });
+    if(!parts.length) parts.push(JSON.stringify(item).slice(0, 160));
+    return "s" + hash(parts.join("|"));
+  }
+  function sidOf(item){
+    if(!item || typeof item !== "object") return "";
+    if(!item.__sid) item.__sid = signature(item);
+    return item.__sid;
+  }
+  function stampOf(item){
+    try{ return hash(JSON.stringify(item)); }catch(e){ return ""; }
+  }
+  /* what this device has that the server has not confirmed yet */
+  function pendingFrom(state){
+    var out = [];
+    if(!state) return out;
+    LISTS.forEach(function(list){
+      (state[list] || []).forEach(function(item){
+        if(!item || typeof item !== "object") return;
+        var id = sidOf(item);
+        if(!id) return;
+        if(snap[id] !== stampOf(item)) out.push({ list: list, sid: id, item: item });
+      });
+    });
+    return out;
+  }
+  function pendingCount(state){
+    return pendingFrom(state).length;
+  }
+
+  /* ---------- the little line that says what is waiting ---------- */
+  var pill = null, pillTimer = null;
+  function pillEl(){
+    if(pill && document.body.contains(pill)) return pill;
+    pill = document.createElement("div");
+    pill.className = "sync-pill";
+    pill.setAttribute("role", "status");
+    document.body.appendChild(pill);
+    return pill;
+  }
+  function showPill(text, kind, sticky){
+    var el = pillEl();
+    el.textContent = text;
+    el.setAttribute("data-kind", kind || "wait");
+    el.classList.add("show");
+    clearTimeout(pillTimer);
+    if(!sticky) pillTimer = setTimeout(function(){ el.classList.remove("show"); }, 4000);
+  }
+  function hidePill(){ if(pill) pill.classList.remove("show"); }
+  function paintPending(state){
+    var n = pendingCount(state);
+    var en = document.documentElement.lang === "en";
+    if(n > 0){
+      showPill(en ? n + " record" + (n > 1 ? "s" : "") + " waiting to upload"
+                  : n + " " + (n === 1 ? "سجل" : "سجلات") + " في انتظار الرفع",
+               "wait", true);
+    } else if(navigator.onLine === false){
+      showPill(en ? "Offline - saved on this device" : "مفيش نت — محفوظ على الجهاز", "wait", true);
+    } else {
+      hidePill();
+    }
+    return n;
+  }
+
+  /* ---------- talking to the cloud ---------- */
   function request(path, opts){
     opts = opts || {};
     var headers = { "apikey": PUBKEY, "Content-Type": "application/json" };
@@ -13053,116 +13140,76 @@ if('serviceWorker' in navigator){
   }
   function keepSession(b){
     if(!b || !b.access_token) return false;
-    writeSess({
-      access_token: b.access_token,
-      refresh_token: b.refresh_token,
+    writeSess({ access_token: b.access_token, refresh_token: b.refresh_token,
       expires_at: Date.now() + ((b.expires_in || 3600) * 1000),
-      email: (b.user && b.user.email) || "",
-      uid: (b.user && b.user.id) || ""
-    });
+      email: (b.user && b.user.email) || "", uid: (b.user && b.user.id) || "" });
     return true;
-  }
-  function refreshSession(){
-    if(!sess || !sess.refresh_token) return Promise.reject(new Error("no refresh token"));
-    return authCall("token?grant_type=refresh_token", { refresh_token: sess.refresh_token })
-      .then(function(r){
-        if(r.ok && keepSession(r.body)) return true;
-        throw new Error("refresh failed");
-      });
   }
   function ensureAuth(){
     if(sess && sess.expires_at && sess.expires_at > Date.now() + 60000) return Promise.resolve(true);
-    if(sess && sess.refresh_token) return refreshSession().catch(function(){ return false; });
+    if(sess && sess.refresh_token){
+      return authCall("token?grant_type=refresh_token", { refresh_token: sess.refresh_token })
+        .then(function(r){ if(r.ok && keepSession(r.body)) return true; throw new Error("refresh"); })
+        .catch(function(){ return false; });
+    }
     return Promise.resolve(false);
   }
-  function hash(text){
-    var h = 5381, i;
-    for(i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
-    return (h >>> 0).toString(36);
+  function rememberSnap(state){
+    snap = {};
+    LISTS.forEach(function(list){
+      (state[list] || []).forEach(function(item){
+        var id = sidOf(item);
+        if(id) snap[id] = stampOf(item);
+      });
+    });
+    writeJson(SNAP, snap);
   }
-  function signature(item){
-    var keys = ["product","code","dept","date","inspectorEmail","inspected","accepted",
-                "number","item","serial","customer","auditor","name","id","title"];
-    var parts = [];
-    keys.forEach(function(k){ if(item[k] !== undefined && item[k] !== "") parts.push(k + "=" + item[k]); });
-    if(!parts.length) parts.push(JSON.stringify(item).slice(0, 160));
-    return "s" + hash(parts.join("|"));
-  }
-  function mergeLists(local, remote){
+  function mergeLists(server, local, keep){
     var out = [], seen = {};
-    function add(list){
+    function add(list, force){
       (list || []).forEach(function(it){
         if(!it || typeof it !== "object") return;
-        if(!it.__sid) it.__sid = signature(it);
-        if(seen[it.__sid]) return;
-        seen[it.__sid] = 1;
+        var id = sidOf(it);
+        if(!id) return;
+        if(seen[id]) return;
+        seen[id] = 1;
         out.push(it);
       });
     }
-    add(remote);   /* the copy already in the cloud first */
-    add(local);    /* then anything this device has that the cloud does not */
+    add(server);
+    /* anything this device has that the server has not confirmed goes on top */
+    add(local.filter ? local.filter(function(it){ return keep[sidOf(it)]; }) : []);
     return out;
   }
-  function mergeState(local, remote){
-    if(!remote) return local;
-    if(!local) return remote;
-    var out = JSON.parse(JSON.stringify(remote));
-    var localNewer = (local.savedAt || 0) > (remote.savedAt || 0);
-    Object.keys(local).forEach(function(k){
-      if(LISTS.indexOf(k) === -1 && localNewer) out[k] = local[k];
-    });
-    LISTS.forEach(function(k){ out[k] = mergeLists(local[k], remote[k]); });
-    out.savedAt = Math.max(local.savedAt || 0, remote.savedAt || 0);
-    return out;
-  }
-  function note(){
-    if(announced) return;
-    announced = true;
-    if(window.__qcToast)
-      window.__qcToast(document.documentElement.lang === "en"
-        ? "Synced with your other devices ✓"
-        : "متزامن مع أجهزتك التانية ✓");
-  }
-  function pull(thenPush){
+
+  /* ---------- push what is pending ---------- */
+  function flush(){
+    if(flushing) return Promise.resolve();
+    var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+    if(!local) return Promise.resolve();
+    var pending = pendingFrom(local);
+    if(!pending.length){ paintPending(local); return Promise.resolve(); }
+    if(navigator.onLine === false){ paintPending(local); return Promise.resolve(); }
+    flushing = true;
     return ensureAuth().then(function(ok){
-      if(!ok) return;
+      if(!ok){ flushing = false; paintPending(local); return; }
       return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
         var row = (r.body && r.body[0]) || null;
-        /* nothing in the cloud yet: this device puts its copy there */
-        if(!row){
-          var mine = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
-          if(mine) return pushPayload(mine);
-          return;
-        }
-        if(row.rev === rev && !thenPush) return;
-        rev = row.rev;
-        var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
-        var merged = mergeState(local, row.data);
-        if(window.__qcApplyRemote) window.__qcApplyRemote(merged);
-        if(window.__qcApplyRemoteUsers && merged.users) window.__qcApplyRemoteUsers(merged.users);
-        note();
-        if(thenPush) return pushPayload(merged);
-      });
-    }).catch(function(){});
-  }
-  function pushPayload(state){
-    if(!state) return Promise.resolve();
-    return ensureAuth().then(function(ok){
-      if(!ok) return;
-      state.savedAt = Date.now();
-      if(window.__qcUsersForSync) state.users = window.__qcUsersForSync();
-      return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
-        var row = (r.body && r.body[0]) || null;
-        var merged = row ? mergeState(state, row.data) : state;
+        var server = row ? (row.data || {}) : {};
+        var keep = {};
+        pending.forEach(function(x){ keep[x.sid] = 1; });
+        var merged = JSON.parse(JSON.stringify(server));
+        /* settings: this device's copy wins while it has something pending */
+        Object.keys(local).forEach(function(k){ if(LISTS.indexOf(k) === -1) merged[k] = local[k]; });
+        LISTS.forEach(function(list){ merged[list] = mergeLists(server[list], local[list], keep); });
         merged.savedAt = Date.now();
+        if(window.__qcUsersForSync) merged.users = window.__qcUsersForSync();
         var nextRev = row ? (row.rev + 1) : 1;
         var payload = { rev: nextRev, data: merged, device: DEVICE, updated_at: new Date().toISOString() };
         var write;
         if(row){
           write = request("/rest/v1/qc_sync?id=eq." + ROW + "&rev=eq." + row.rev, {
-            method: "PATCH",
-            headers: { "Prefer": "return=representation" },
-            body: JSON.stringify(payload)
+            method: "PATCH", headers: { "Prefer": "return=representation" }, body: JSON.stringify(payload)
           });
         } else {
           payload.id = ROW;
@@ -13173,57 +13220,94 @@ if('serviceWorker' in navigator){
           });
         }
         return write.then(function(w){
+          flushing = false;
           if(w.ok && Array.isArray(w.body) && w.body.length){
+            var saved = (w.body[0] && w.body[0].data) || merged;
             rev = nextRev;
-            note();
-          } else if(w.status === 409 || w.status === 400 || (w.ok && Array.isArray(w.body) && !w.body.length)){
-            /* somebody else wrote first: take their copy, merge, try once more */
+            /* the server confirmed it: the device keeps only the server's copy */
+            if(window.__qcApplyRemote) window.__qcApplyRemote(saved);
+            rememberSnap(saved);
+            var en = document.documentElement.lang === "en";
+            showPill(en ? "Uploaded - the server has it ✓" : "اترفع للسيرفر ✓", "ok", false);
+          } else {
+            /* somebody else wrote first: read again and retry once */
             rev = 0;
+            setTimeout(function(){ flush(); }, 1200);
           }
         });
       });
+    }).catch(function(){ flushing = false; });
+  }
+
+  /* ---------- read the server's copy ---------- */
+  function pull(force){
+    return ensureAuth().then(function(ok){
+      if(!ok) return;
+      return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
+        var row = (r.body && r.body[0]) || null;
+        if(!row){ return; }
+        if(row.rev === rev && !force) return;
+        rev = row.rev;
+        var server = row.data || {};
+        var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+        var pending = pendingFrom(local);
+        if(pending.length){
+          /* keep what has not been uploaded on top of the server's copy */
+          var keep = {};
+          pending.forEach(function(x){ keep[x.sid] = 1; });
+          LISTS.forEach(function(list){ server[list] = mergeLists(server[list], (local || {})[list], keep); });
+        }
+        if(window.__qcApplyRemote) window.__qcApplyRemote(server);
+        if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
+        rememberSnap(server);
+        paintPending(server);
+      });
     }).catch(function(){});
   }
+
   function start(){
     if(ticker) return;
-    if(navigator.onLine !== false)
-      pull(true);                   /* adopt the cloud copy and merge this device's in */
+    snap = readJson(SNAP, {}) || {};
+    if(navigator.onLine !== false){ flush(); pull(true); }
+    else { var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null; paintPending(st); }
     ticker = setInterval(function(){
       if(document.hidden) return;
-      if(pushing) return;
-      /* no connection: nothing to ask for, the save waits on the device */
       if(navigator.onLine === false) return;
+      var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+      if(st && pendingCount(st) > 0){ flush(); return; }
       pull(false);
     }, 2000);
     document.addEventListener("visibilitychange", function(){
-      if(!document.hidden) pull(false);
+      if(!document.hidden && navigator.onLine !== false) pull(false);
     });
-    window.addEventListener("online", function(){ pull(true); });
+    window.addEventListener("online", function(){ flush(); pull(true); });
+    window.addEventListener("offline", function(){
+      var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+      paintPending(st);
+    });
   }
   window.__qcSyncSignIn = function(email, password){
     if(!email || !password) return;
     readSess();
-    if(sess && sess.email === email && sess.expires_at && sess.expires_at > Date.now() + 60000){
-      start();
-      return;
-    }
+    if(sess && sess.email === email && sess.expires_at && sess.expires_at > Date.now() + 60000){ start(); return; }
     authCall("token?grant_type=password", { email: email, password: password }).then(function(r){
       if(r.ok && keepSession(r.body)){ start(); return; }
       return authCall("signup", { email: email, password: password }).then(function(r2){
-        if(r2.ok && keepSession(r2.body)){ start(); return; }
-        /* the cloud already knows this email with another password:
-           the app keeps working on this device only */
+        if(r2.ok && keepSession(r2.body)){ start(); }
       });
     }).catch(function(){});
   };
   window.__qcSyncLocalSaved = function(payload){
-    if(window.__qcRemoteApplying) return;
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(function(){
-      var state = null;
-      try{ state = JSON.parse(payload); }catch(e){ state = null; }
-      if(state) pushPayload(state);
-    }, 350);
+    var state = null;
+    try{ state = JSON.parse(payload); }catch(e){ state = null; }
+    if(!state) return;
+    paintPending(state);
+    clearTimeout(flushTimer);
+    flushTimer = setTimeout(function(){ flush(); }, 400);
+  };
+  window.__qcSyncPending = function(){
+    var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+    return pendingCount(st);
   };
   readSess();
   if(sess && sess.access_token) start();
