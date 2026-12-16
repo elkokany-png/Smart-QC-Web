@@ -3097,10 +3097,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span class="ub-name" id="userBarName"></span>
           <span class="ub-role" id="userBarRole"></span>
         </span>
-        <button type="button" class="ub-pass" id="passBtn">
-          <svg class="ic"><use href="#i-key"/></svg>
-          <span data-ar="تغيير كلمة السر" data-en="Change password">تغيير كلمة السر</span>
-        </button>
         <button type="button" class="ub-logout" id="logoutBtn">
           <svg class="ic"><use href="#i-logout"/></svg>
           <span data-ar="تسجيل الخروج" data-en="Log out">تسجيل الخروج</span>
@@ -11546,7 +11542,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       });
     });
   }
-  document.getElementById("passBtn").addEventListener("click", openChangePassword);
+  /* changing the password lives in الحسابات only, never on the home page */
+  var passHome = document.getElementById("passBtn");
+  if(passHome) passHome.addEventListener("click", openChangePassword);
   var passPage = document.getElementById("passBtnPage");
   if(passPage) passPage.addEventListener("click", openChangePassword);
 
