@@ -11418,7 +11418,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         b.addEventListener("click", function(){
           var email = b.getAttribute("data-aa-del");
           var target = document.querySelector('[data-acct-delete="' + email + '"]');
-          if(target){ target.click(); setTimeout(renderList, 800); }
+          if(target){
+            target.click();
+            /* the person is asked to confirm first, so the list is drawn again
+               after that, and the new list goes to the server so his email is
+               gone from the row as well */
+            setTimeout(function(){ renderList(); if(window.__qcPushUsers) window.__qcPushUsers(); }, 2200);
+            setTimeout(function(){ renderList(); }, 4500);
+          }
           else say(en ? "That account is not in the list below" : "مش لاقي الحساب ده في القائمة", false);
         });
       });
@@ -14627,7 +14634,10 @@ if('serviceWorker' in navigator){
     return ensureAuth(true).catch(function(){ return false; })
       .then(function(){ return put(); })
       .then(function(st){
-        if(st !== "fail") return st;
+        if(st === "ok") return "ok";
+        /* either the server refused the token (session ended) or the call did
+           not get through: a fresh sign-in with the password the person still
+           uses opens a new session, and then the new password goes in */
         return reopen().then(function(f){
           if(f !== "ok") return f;
           return put();
