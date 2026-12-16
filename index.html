@@ -2671,6 +2671,10 @@ html[data-layout="phone"] body > .bottom-nav .nav-item{flex-direction:column;jus
 html[data-layout="phone"] body > .bottom-nav .nav-item span{display:inline}
 html[data-layout="phone"] body > .bottom-nav .nav-item.active{background:#e9f1f8;color:#3d6c9e}
 html[data-layout="phone"] .ai-fab{left:auto;right:14px;bottom:calc(122px + var(--bottom-pad))}
+/* the export row is the last thing on its page: keep enough room
+   under it that it scrolls clear of the floating assistant and
+   the bottom bar instead of hiding behind them */
+html[data-layout="phone"] .export-row{margin-bottom:calc(150px + var(--bottom-pad))}
 html[data-layout="phone"] .ai-panel{left:auto;right:14px;transform-origin:bottom right}
 /* bell, theme and zoom live in the white bar next to the language switch */
 .main > header .topbar{gap:8px}
