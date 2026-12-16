@@ -3134,6 +3134,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
       <button type="button" class="sw-btn" id="swBtn">تسجيل الدخول من جديد</button>
     </div>
+    <!-- يظهر لما التطبيق يعرض نسخة السجلات القديمة -->
+    <div class="legacy-note" id="legacyNote" hidden></div>
     <!-- يظهر لو فيه نسخة أحدث على السيرفر، ويقفل لوحده لو مفيش -->
     <div class="update-card" id="updateCard" hidden>
       <svg class="ic up-ic"><use href="#i-download"/></svg>
@@ -13993,14 +13995,51 @@ if('serviceWorker' in navigator){
           pending.forEach(function(x){ keep[x.sid] = 1; });
           LISTS.forEach(function(list){ server[list] = mergeLists(server[list], (local || {})[list], keep); });
         }
+        var ownRecords = (server.records || []).length;
         if(window.__qcApplyRemote) window.__qcApplyRemote(server);
         if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
         rememberSnap(server);
         paintPending(server);
         if(window.__qcSyncOk) window.__qcSyncOk();
+        /* An account row that holds no records while the old shared row still
+           does: show the old row's records instead of an empty log, read-only,
+           and say on screen that this is the old copy. */
+        if(!ownRecords) fallbackToLegacy();
       });
     }).catch(function(){});
   }
+
+  /* ---------- the read-only fallback ---------- */
+  var fallbackShown = false;
+  function fallbackNote(on){
+    var el = document.getElementById("legacyNote");
+    if(!el) return;
+    if(on && !fallbackShown){
+      var en = document.documentElement.lang === "en";
+      el.textContent = en
+        ? "Showing the records from the old shared copy. Your own account's copy is empty."
+        : "\u0628\u062a\u0639\u0631\u0636 \u0627\u0644\u0633\u062c\u0644\u0627\u062a \u0645\u0646 \u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u0642\u062f\u064a\u0645\u0629 \u0627\u0644\u0645\u0634\u062a\u0631\u0643\u0629\u060c \u0644\u0623\u0646 \u0646\u0633\u062e\u0629 \u062d\u0633\u0627\u0628\u0643 \u0641\u0627\u0636\u064a\u0629.";
+      el.hidden = false;
+      fallbackShown = true;
+    } else if(!on && fallbackShown){
+      el.hidden = true;
+      fallbackShown = false;
+    }
+  }
+  function fallbackToLegacy(){
+    if(!ROW) return;
+    return request("/rest/v1/qc_sync?id=eq." + LEGACY + "&select=rev,data").then(function(r){
+      var old = (r.body && r.body[0]) || null;
+      var recs = old && old.data && old.data.records ? old.data.records : [];
+      if(!recs.length) return;
+      var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+      if(local && (local.records || []).length) return;  /* this device already has some */
+      var copy = { records: recs };
+      if(window.__qcApplyRemote) window.__qcApplyRemote(copy);
+      fallbackNote(true);
+    }).catch(function(){});
+  }
+  window.__qcLegacyFallback = fallbackToLegacy;
 
   /* First time this account signs in: copy the old shared row into the
      account's own row. Read from the legacy row, write only the new one. */
@@ -14711,6 +14750,15 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
 })();
 </script>
 <style>
+/* a plain line saying the app is showing the old shared copy */
+.legacy-note{
+  margin:8px 12px 0; padding:9px 13px; border-radius:12px;
+  background:#fff4d6; border:1px solid #f0d79a; color:#5c4410;
+  font-size:12.5px; font-weight:700; line-height:1.55;
+}
+.legacy-note[hidden]{display:none}
+html[data-theme="dark"] .legacy-note{background:#2c2412;border-color:#5a4520;color:#f0e2c8}
+
 /* ---------- "cannot reach the server" notice ----------
    A phone that cannot pull its account's records says so, and offers the one
    action that fixes it, instead of showing an empty log with no explanation. */
