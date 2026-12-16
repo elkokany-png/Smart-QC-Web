@@ -431,6 +431,10 @@ svg.chart text{font-family:"Cairo",sans-serif}
 .notif-item svg{width:23px;height:23px;color:var(--teal-700);flex:none;margin-top:2px}
 .notif-item .n-text{font-size:15px;font-weight:700;line-height:1.6}
 .notif-item .n-time{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.notif-item .n-act{display:block;width:fit-content;max-width:100%;margin-top:9px;
+  padding:9px 18px;border-radius:11px;background:#0b4fd6;color:#fff;font-weight:700;
+  font-size:13.5px;text-decoration:none;text-align:center}
+.notif-item .n-act:hover{background:#0a45bb}
 .report-table{width:100%;border-collapse:collapse;font-size:13.5px}
 .report-table th{background:var(--teal-800);color:#fff;font-weight:900;padding:9px 8px;text-align:start}
 .report-table td{border-bottom:1px solid var(--line);padding:8px;font-weight:600;vertical-align:top}
@@ -3121,6 +3125,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   </header>
 
   <main>
+    <!-- يظهر لو فيه نسخة أحدث على السيرفر، ويقفل لوحده لو مفيش -->
+    <div class="update-card" id="updateCard" hidden>
+      <svg class="ic up-ic"><use href="#i-download"/></svg>
+      <div class="up-body">
+        <div class="up-title" id="upTitle">فيه تحديث جديد</div>
+        <div class="up-sub" id="upSub"></div>
+      </div>
+      <a class="up-btn" id="upBtn" href="#" rel="noopener">نزّل التحديث</a>
+      <button type="button" class="up-close" id="upClose" aria-label="إغلاق" title="إغلاق">✕</button>
+    </div>
     <section class="page active" id="page-home">
       <div class="counters">
         <div class="counter c-inspected">
@@ -7576,12 +7590,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   });
 
   var notifications = [];
-  function addNotification(ar, en, icon){
-    notifications.unshift({icon:icon || "#i-bell", time:nowTime(), ar:ar, en:en});
+  function addNotification(ar, en, icon, href){
+    notifications.unshift({icon:icon || "#i-bell", time:nowTime(), ar:ar, en:en, href:href || ""});
     notifications = notifications.slice(0, 50);
     notificationsRead = false;
     document.getElementById("bellDot").style.display = "block";
   }
+  /* the update notice lives in this list too, so it waits in the bell until
+     the person opens it */
+  window.__qcNotify = addNotification;
   var notificationsRead = true;
   function openNotifications(){
     notificationsRead = true;
@@ -7589,6 +7606,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var html = notifications.length ? notifications.map(function(n){
       return '<div class="notif-item"><svg class="ic"><use href="' + n.icon + '"/></svg>'
         + '<div class="n-text">' + esc(term(lang === "en" ? n.en : n.ar))
+        + (n.href ? '<a class="n-act" href="' + esc(n.href) + '" rel="noopener">'
+            + esc(t("نزّل التحديث", "Download the update")) + '</a>' : '')
         + (n.time ? '<span class="n-time">' + esc(n.time) + '</span>' : '')
         + '</div></div>';
     }).join("") : '<div class="empty-note">' + esc(t("لا توجد إشعارات","No notifications")) + '</div>';
@@ -14597,6 +14616,196 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
       try{ el.setSelectionRange(at,at); }catch(err){}
     }
   },true);
+})();
+</script>
+<style>
+/* ---------- the update notice inside the app ----------
+   It only shows when the server has a newer version than the one running here.
+   Closing it hides it for that version only. */
+.update-card{
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  margin:10px 12px 4px; padding:12px 14px;
+  border:1px solid #cfe0ff; border-radius:16px;
+  background:linear-gradient(180deg,#f3f8ff,#e9f1ff);
+  box-shadow:0 2px 10px rgba(16,48,120,.07);
+  color:#12203c; text-align:start;
+}
+.update-card[hidden]{display:none}
+.update-card .up-ic{width:22px;height:22px;flex:0 0 auto;color:#0b4fd6}
+.up-body{flex:1 1 180px;min-width:0}
+.up-title{font-weight:700;font-size:15px;line-height:1.35}
+.up-sub{font-size:12.5px;line-height:1.5;opacity:.78;margin-top:2px}
+.up-btn{
+  flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;
+  padding:9px 16px; border-radius:12px; background:#0b4fd6; color:#fff;
+  font-weight:700; font-size:13.5px; text-decoration:none; white-space:nowrap;
+}
+.up-btn:hover{background:#0a45bb}
+.up-close{
+  flex:0 0 auto; width:30px; height:30px; border-radius:50%;
+  border:1px solid #cfe0ff; background:#fff; color:#41557a;
+  font-size:14px; line-height:1; cursor:pointer; padding:0;
+}
+.up-close:hover{background:#eef4ff}
+html[data-theme="dark"] .update-card{background:#16233a;border-color:#2b3f60;color:#e8eefb}
+html[data-theme="dark"] .up-btn{background:#3b82f6}
+html[data-theme="dark"] .up-btn:hover{background:#2f6fd6}
+html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:#cdd8ee}
+@media (max-width:520px){
+  .update-card{margin:8px 10px 2px;padding:11px 12px;gap:9px;border-radius:14px}
+  .up-ic{order:1}
+  .up-close{order:0;margin-inline-start:auto}
+  .up-body{order:2;flex:1 1 100%}
+  .up-btn{order:3;flex:1 1 auto}
+}
+</style>
+<script>/* ---------- telling everyone about a new version ----------
+   The page asks GitHub for the newest published release when it opens. If that
+   release is newer than the version running here, a card appears inside the
+   app with the version number and a button that downloads the app file from
+   that release. Closing the card remembers the version, so it does not come
+   back until a newer one is published. With no connection nothing is shown. */
+(function(){
+  "use strict";
+  /* the version of this build; the release that carries it uses the same tag */
+  var VERSION = "1.2.0";
+  var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
+  var SEEN_KEY = "smartqc-update-seen";
+  var NOTIFIED_KEY = "smartqc-update-notified";
+  var BELLED_KEY = "smartqc-update-belled";
+  var card, btn, subEl, titleEl, closeEl;
+  var shown = { tag: "", url: "" };
+
+  function en(){ return document.documentElement.lang === "en"; }
+  function L(a, b){ return en() ? b : a; }
+  function get(key){ try{ return localStorage.getItem(key) || ""; }catch(e){ return ""; } }
+  function set(key, v){ try{ localStorage.setItem(key, v); }catch(e){} }
+
+  function parts(v){
+    return String(v || "").replace(/^v/i, "").split(/[.\-+]/).map(function(x){
+      var n = parseInt(x, 10);
+      return isNaN(n) ? 0 : n;
+    });
+  }
+  function newer(a, b){
+    var x = parts(a), y = parts(b), i, n = Math.max(x.length, y.length);
+    for(i = 0; i < n; i++){
+      var p = x[i] || 0, q = y[i] || 0;
+      if(p !== q) return p > q;
+    }
+    return false;
+  }
+  /* Which version is running here?
+     - inside the installed app the shell says so in its user agent, and that
+       is the version that really matters: it is what the person has on the
+       phone, and it only changes when they install a new file
+     - in a browser there is nothing installed, so the build's own version
+       comes from version.json next to the page (and the constant is only a
+       last resort when that file cannot be read) */
+  function running(){
+    return new Promise(function(res){
+      var m = /SmartQCApp\/(\d+(?:\.\d+)*)/i.exec(navigator.userAgent || "");
+      if(m) return res(m[1]);
+      fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ res((j && j.version) ? String(j.version) : VERSION); })
+        .catch(function(){ res(VERSION); });
+    });
+  }
+
+  function paint(){
+    if(!card) return;
+    titleEl.textContent = L("فيه تحديث جديد", "There is a new update");
+    subEl.textContent = L("النسخة الجديدة " + shown.tag + " نزلت. دوس على الزرار وينزّلك ملف التطبيق.",
+                          "Version " + shown.tag + " is out. Tap the button and the app file downloads.");
+    btn.textContent = L("نزّل التحديث", "Download the update");
+    closeEl.setAttribute("aria-label", L("إغلاق", "Close"));
+    closeEl.setAttribute("title", L("إغلاق", "Close"));
+  }
+
+  function show(tag, url){
+    if(!card) return;
+    shown.tag = tag;
+    shown.url = url;
+    btn.setAttribute("href", url);
+    paint();
+    card.hidden = false;
+  }
+
+  function notify(tag, url){
+    try{
+      if(!("Notification" in window) || Notification.permission !== "granted") return;
+      if(get(NOTIFIED_KEY) === tag) return;
+      set(NOTIFIED_KEY, tag);
+      var n = new Notification(L("فيه تحديث جديد لسمارت كيو سي", "A new Smart QC update is out"), {
+        body: L("النسخة " + tag + " جاهزة. افتح التطبيق ونزّلها.", "Version " + tag + " is ready. Open the app to download it."),
+        tag: "smartqc-update-" + tag
+      });
+      n.onclick = function(){ try{ window.focus(); }catch(e){} try{ n.close(); }catch(e){} };
+    }catch(e){}
+  }
+
+  /* the same news waits in the bell until the person opens it */
+  function bell(tag, url){
+    try{
+      if(get(BELLED_KEY) === tag) return;
+      if(!window.__qcNotify) return;
+      set(BELLED_KEY, tag);
+      window.__qcNotify("\u0641\u064a\u0647 \u062a\u062d\u062f\u064a\u062b \u062c\u062f\u064a\u062f \u2014 \u0627\u0644\u0646\u0633\u062e\u0629 " + tag,
+                        "A new update is out \u2014 version " + tag, "#i-download", url);
+    }catch(e){}
+  }
+
+  function check(){
+    if(!card || navigator.onLine === false) return;
+    running().then(function(mine){
+    fetch(API, { cache: "no-store", headers: { "Accept": "application/vnd.github+json" } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || !j.tag_name) return;
+        var tag = String(j.tag_name).replace(/^v/i, "");
+        if(!newer(tag, mine)) return;
+        var url = "";
+        (j.assets || []).forEach(function(a){
+          if(!url && /\.apk$/i.test(String(a.name || ""))) url = a.browser_download_url;
+        });
+        if(!url) url = "https://github.com/elkokany-png/Smart-QC-Web/releases/download/" + j.tag_name + "/smart-qc.apk";
+        /* the bell keeps it until it is opened, even when the card is closed */
+        bell(tag, url);
+        if(get(SEEN_KEY) === tag) return;
+        show(tag, url);
+        notify(tag, url);
+      })
+      .catch(function(){});
+    }).catch(function(){});
+  }
+
+  function boot(){
+    card = document.getElementById("updateCard");
+    btn = document.getElementById("upBtn");
+    subEl = document.getElementById("upSub");
+    titleEl = document.getElementById("upTitle");
+    closeEl = document.getElementById("upClose");
+    if(!card) return;
+    closeEl.addEventListener("click", function(){
+      card.hidden = true;
+      if(shown.tag) set(SEEN_KEY, shown.tag);
+    });
+    /* the language switch redraws the card in the other language */
+    var langBtn = document.getElementById("langBtn");
+    if(langBtn) langBtn.addEventListener("click", function(){ setTimeout(paint, 30); });
+    check();
+    var last = Date.now();
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden) return;
+      if(Date.now() - last < 3600000) return;
+      last = Date.now();
+      check();
+    });
+    window.addEventListener("online", check);
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
 </script>
 </body>
