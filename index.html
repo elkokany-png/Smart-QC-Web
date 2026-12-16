@@ -236,6 +236,9 @@ html[data-theme="dark"] .rec-cube.rec-st-pending{background:#1d2634 !important;c
 .st-review{background:var(--amber-bg);color:var(--amber)}
 .rec-chev{color:#9aa7b4;width:20px;height:20px;flex:none}
 html[dir="rtl"] .rec-chev{transform:scaleX(-1)}
+.shift-block{border-top:1px dashed var(--line);margin-top:9px;padding-top:9px}
+.shift-block:first-of-type{border-top:0;margin-top:4px;padding-top:0}
+.shift-head{font-weight:800}
 .rec-detail{
   background:#f2f8f5;border:1px solid var(--line);border-radius:0 0 15px 15px;
   margin:-16px 6px 12px;padding:16px 15px 12px;font-size:14.5px;font-weight:600;line-height:1.9;display:none;
@@ -5374,6 +5377,26 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var owner = String((r && r.inspectorEmail) || "");
     return !owner || owner === currentUser.email;
   }
+  /* ---------- log grouping ----------
+     The log shows one card per item per day: the same product
+     inspected in the morning, evening and night shifts is one card,
+     and the shifts sit inside it. The stored records are untouched —
+     each shift keeps its own row, its own edit button and its own
+     line in the export. */
+  function shiftOrder(name){
+    var v = String(name || "").trim();
+    if(!v) return 9;
+    if(/صباح|morning/i.test(v)) return 1;
+    if(/مسائ|evening|afternoon/i.test(v)) return 2;
+    if(/ليل|night/i.test(v)) return 3;
+    return 5;
+  }
+  function recordGroupKey(r){
+    var item = String((r && (r.product || r.code)) || "").trim();
+    /* with no item name there is nothing to group by, so the shift
+       stays in the key and every record keeps its own card */
+    return [r && r.dept || "", item, r && r.date || "", item ? "" : (r && r.shift || "")].join("|");
+  }
   function renderRecords(){
     var sel = document.getElementById("deptSelect");
     var depts = [];
@@ -5411,73 +5434,117 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       list.innerHTML = '<div class="empty-note">'+esc(t("لا توجد فحوصات مطابقة","No matching inspections"))+'</div>';
       return;
     }
-    list.innerHTML = shown.map(function(x){
-      var r = x.r, st = STATUS[r.status];
-      var detail = '<div><b>'+esc(t("الحالة","Status"))+':</b> '+esc(lang==="en"?st.en:st.ar) + '</div>';
-      if(r.code){
-        detail += '<div><b>'+esc(t("كود المنتج","Product code"))+':</b> '+esc(r.code)+'</div>';
+    var groups = [], byKey = {};
+    shown.forEach(function(x){
+      var k = recordGroupKey(x.r);
+      if(!byKey[k]){
+        byKey[k] = {key:k, dept:x.r.dept, product:x.r.product, code:x.r.code,
+                    date:x.r.date, items:[]};
+        groups.push(byKey[k]);
       }
-      if(r.product){
-        detail += '<div><b>'+esc(t("الصنف","Item"))+':</b> '+esc(term(r.product))+'</div>';
-      }
+      byKey[k].items.push(x);
+    });
+    groups.forEach(function(g){
+      var ins = 0, acc = 0, rej = 0, any = false;
+      g.items.forEach(function(x){
+        if(x.r.inspected == null) return;
+        any = true;
+        ins += countOf(x.r.inspected);
+        acc += countOf(x.r.accepted);
+        rej += countOf(x.r.rejected);
+      });
+      g.ins = any ? ins : null;
+      g.acc = acc;
+      g.rej = rej;
+      g.status = any ? (rej > 0 ? "rejected" : "accepted") : (g.items[0].r.status || "pending");
+      g.items.sort(function(a, b){ return shiftOrder(a.r.shift) - shiftOrder(b.r.shift); });
+    });
+
+    function statusText(key){
+      var st = STATUS[key] || STATUS.pending;
+      return lang === "en" ? st.en : st.ar;
+    }
+    function shiftBlock(x){
+      var r = x.r;
+      var html = '<div class="shift-block">';
+      html += '<div class="shift-head"><b>' + esc(t("الوردية","Shift")) + ':</b> '
+        + esc(term(r.shift) || "—");
       if(r.inspected != null){
-        detail += '<div><b>'+esc(t("مفحوص","Inspected"))+':</b> '+r.inspected
-               + ' &nbsp; <b>'+esc(t("مقبول","Accepted"))+':</b> '+r.accepted
-               + ' &nbsp; <b>'+esc(t("مرفوض","Rejected"))+':</b> '+r.rejected+'</div>';
+        html += ' &nbsp; <b>' + esc(t("مفحوص","Inspected")) + ':</b> ' + r.inspected
+          + ' &nbsp; <b>' + esc(t("مقبول","Accepted")) + ':</b> ' + r.accepted
+          + ' &nbsp; <b>' + esc(t("مرفوض","Rejected")) + ':</b> ' + r.rejected;
       }
-      if(r.defects && r.defects.length){
-        detail += r.defects.filter(function(d){ return d.name; }).map(function(d){
-          var cls = CLASSIFICATIONS.filter(function(c){ return c.key===d.cls; })[0];
-          return '<div><b>'+esc(t("عيب","Defect"))+':</b> '+esc(term(d.name))
-               + ' — '+esc(t("المتأثرة","affected"))+' '+esc(d.affected)
-               + ' — '+esc(cls ? (lang==="en"?cls.en:cls.ar) : "")
-               + (d.treatment ? '<br><b>'+esc(t("طريقة المعالجة المقترحة","Proposed treatment"))+':</b> '+esc(term(d.treatment)) : '')
-               + '</div>';
-        }).join("");
+      html += '</div>';
+      if(r.inspector){
+        html += '<div><b>' + esc(t("المفتش","Inspector")) + ':</b> ' + esc(term(r.inspector))
+          + (r.inspectorRole ? ' (' + esc(term(r.inspectorRole)) + ')' : '') + '</div>';
       }
-      detail += '<div><b>'+esc(t("القسم","Department"))+':</b> '+esc(term(r.dept))
-             + ' &nbsp; <b>'+esc(t("الوردية","Shift"))+':</b> '+esc(term(r.shift))
-             + ' &nbsp; <b>'+esc(t("التاريخ","Date"))+':</b> '+esc(r.date)+'</div>'
-             + (r.inspector
-               ? '<div><b>'+esc(t("المفتش","Inspector"))+':</b> '+esc(term(r.inspector))
-                 + (r.inspectorRole ? ' ('+esc(term(r.inspectorRole))+')' : '')+'</div>'
-               : '')
-             + customRowsHTML(r.custom)
-             + ((canEditRecord(r))
-               ? '<div style="margin-top:9px"><button type="button" class="small-btn" data-edit-rec="'+x.i+'"><svg class="ic" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-pencil"/></svg> '
-                 + esc(t("تعديل","Edit"))+'</button></div>'
-               : '');
+      (r.defects || []).filter(function(d){ return d.name; }).forEach(function(d){
+        var cls = CLASSIFICATIONS.filter(function(c){ return c.key === d.cls; })[0];
+        html += '<div><b>' + esc(t("عيب","Defect")) + ':</b> ' + esc(term(d.name))
+          + ' — ' + esc(t("المتأثرة","affected")) + ' ' + esc(d.affected)
+          + ' — ' + esc(cls ? (lang === "en" ? cls.en : cls.ar) : "")
+          + (d.treatment ? '<br><b>' + esc(t("طريقة المعالجة المقترحة","Proposed treatment")) + ':</b> '
+              + esc(term(d.treatment)) : '')
+          + '</div>';
+      });
+      html += customRowsHTML(r.custom);
+      if(canEditRecord(r)){
+        html += '<div style="margin-top:9px"><button type="button" class="small-btn" data-edit-rec="' + x.i + '">'
+          + '<svg class="ic" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-pencil"/></svg> '
+          + esc(t("تعديل","Edit")) + '</button></div>';
+      }
+      return html + '</div>';
+    }
+
+    list.innerHTML = groups.map(function(g){
+      var title = g.product || g.code || g.dept || t("فحص","Inspection");
+      var face = [
+        (g.product && g.dept) ? esc(term(g.dept)) : '',
+        g.date ? esc(g.date) : '',
+        (g.ins != null
+          ? '<span dir="ltr" style="unicode-bidi:isolate" title="' + esc(t("مفحوص","Inspected") + ' ' + g.ins
+              + ' · ' + t("مقبول","Accepted") + ' ' + g.acc
+              + ' · ' + t("مرفوض","Rejected") + ' ' + g.rej) + '">'
+            + g.ins + ' · ' + g.acc + ' · ' + g.rej + '</span>'
+          : '')
+      ].filter(Boolean).join(' · ');
+      var detail = '<div><b>' + esc(t("الحالة","Status")) + ':</b> ' + esc(statusText(g.status)) + '</div>';
+      /* the product code belongs on the card only when every shift
+         carries the same one; otherwise it would speak for the first
+         shift alone and mislead */
+      var sameCode = g.items.every(function(x){ return (x.r.code || "") === (g.items[0].r.code || ""); });
+      if(sameCode && g.code){
+        detail += '<div><b>' + esc(t("كود المنتج","Product code")) + ':</b> ' + esc(g.code) + '</div>';
+      }
+      detail += '<div><b>' + esc(t("القسم","Department")) + ':</b> ' + esc(term(g.dept))
+        + ' &nbsp; <b>' + esc(t("التاريخ","Date")) + ':</b> ' + esc(g.date) + '</div>';
+      if(g.ins != null){
+        detail += '<div><b>' + esc(t("الإجمالي","Total")) + ':</b> '
+          + esc(t("مفحوص","Inspected")) + ' ' + g.ins
+          + ' &nbsp; ' + esc(t("مقبول","Accepted")) + ' ' + g.acc
+          + ' &nbsp; ' + esc(t("مرفوض","Rejected")) + ' ' + g.rej + '</div>';
+      }
+      detail += g.items.map(shiftBlock).join("");
+      var one = g.items.length === 1 ? g.items[0].i : -1;
       return '<div class="rec-item">'
-        + '<button type="button" class="rec-main" data-rec="'+x.i+'">'
-        + '<span class="rec-cube rec-st-' + esc(r.status) + '"><svg class="ic"><use href="#i-box"/></svg></span>'
+        + '<button type="button" class="rec-main" data-rec="' + esc(g.key) + '">'
+        + '<span class="rec-cube rec-st-' + esc(g.status) + '"><svg class="ic"><use href="#i-box"/></svg></span>'
         + '<span class="rec-body">'
-        + '<span class="rec-name">'
-        + esc(r.dept ? term(r.dept) : t("فحص","Inspection"))
-        + '</span>'
-        + '<span class="rec-meta">'
-        + [
-            r.inspector ? esc(term(r.inspector)) : '',
-            r.date ? esc(r.date) : '',
-            (r.inspected != null
-              ? '<span dir="ltr" style="unicode-bidi:isolate" title="' + esc(t("مفحوص","Inspected") + ' ' + r.inspected
-                  + ' · ' + t("مقبول","Accepted") + ' ' + r.accepted
-                  + ' · ' + t("مرفوض","Rejected") + ' ' + r.rejected) + '">'
-                + r.inspected + ' · ' + r.accepted + ' · ' + r.rejected + '</span>'
-              : '')
-          ].filter(Boolean).join(' · ')
-        + '</span>'
+        + '<span class="rec-name">' + esc(term(title)) + '</span>'
+        + '<span class="rec-meta">' + face + '</span>'
         + '</span>'
         + '<svg class="ic rec-chev"><use href="#i-chev"/></svg></button>'
-        + (canEditRecord(r)
-          ? '<button type="button" class="rec-edit" data-edit-rec="'+x.i+'" aria-label="'+esc(t("تعديل","Edit"))+'"><svg class="ic"><use href="#i-pencil"/></svg></button>'
+        + (one >= 0 && canEditRecord(records[one])
+          ? '<button type="button" class="rec-edit" data-edit-rec="' + one + '" aria-label="' + esc(t("تعديل","Edit")) + '"><svg class="ic"><use href="#i-pencil"/></svg></button>'
           : '')
         + '</div>'
-        + '<div class="rec-detail'+(openRecord===x.i?" open":"")+'">'+detail+'</div>';
+        + '<div class="rec-detail' + (openRecord === g.key ? " open" : "") + '">' + detail + '</div>';
     }).join("");
     list.querySelectorAll("[data-rec]").forEach(function(b){
       b.addEventListener("click", function(){
-        var i = +b.getAttribute("data-rec");
-        openRecord = (openRecord===i) ? -1 : i;
+        var k = b.getAttribute("data-rec");
+        openRecord = (openRecord === k) ? -1 : k;
         renderRecords();
       });
     });
@@ -5562,7 +5629,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     forms.splice(activeForm,1);
     if(!forms.length) forms = [blankForm()];
     if(activeForm >= forms.length) activeForm = forms.length - 1;
-    filterDept = dept; openRecord = firstIndex;
+    filterDept = dept;
+    openRecord = records[firstIndex] ? recordGroupKey(records[firstIndex]) : -1;
     renderInspect();
     renderRecords();
     renderHome();
