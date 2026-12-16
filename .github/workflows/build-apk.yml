@@ -77,8 +77,19 @@ jobs:
 
       - name: Build the release APK
         # arm64 + armv7 only: the x86 emulator libraries would double the size
-        # and no phone needs them
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        # and no phone needs them.
+        # Maven Central answers 429 when several builds resolve at once, so the
+        # build is retried with a pause instead of failing the whole run.
+        run: |
+          for i in 1 2 3 4; do
+            echo "gradle attempt $i"
+            if ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a; then
+              exit 0
+            fi
+            echo "attempt $i failed, waiting $((i * 45))s"
+            sleep $((i * 45))
+          done
+          exit 1
         working-directory: mobile/android
 
       - name: Check the APK is signed
