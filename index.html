@@ -1507,8 +1507,8 @@ html[dir="ltr"] .ai-voice-row[aria-checked="true"] .ai-switch::after{transform:t
 :root{--top-pad:max(env(safe-area-inset-top,0px), var(--top-padding,0px))}
 header{padding-top:calc(10px + var(--top-pad))}
 .brand-logo{width:36px;height:36px;border-radius:10px;flex:none;box-shadow:0 4px 12px rgba(11,79,214,.28)}
-.export-row{display:flex;gap:8px;margin:12px 0}
-.export-row .report-action-btn{box-shadow:var(--shadow)}
+.export-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.export-row .report-action-btn{box-shadow:var(--shadow);flex:1 1 30%;min-width:104px;font-size:12.5px;padding:8px 8px;gap:5px}
 .confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
 .confirm-actions button{min-height:48px;border-radius:13px;font-size:14.5px;font-weight:900}
 .confirm-actions .confirm-yes{background:var(--red);color:#fff}
