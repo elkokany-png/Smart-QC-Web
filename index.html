@@ -3125,6 +3125,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   </header>
 
   <main>
+    <!-- يظهر لو التليفون مش قادر يوصل لبيانات حسابه على السيرفر -->
+    <div class="sync-warn" id="syncWarn" hidden>
+      <svg class="ic"><use href="#i-bell"/></svg>
+      <div class="sw-body">
+        <div class="sw-title" id="swTitle">مش قادر أجيب سجلاتك من السيرفر</div>
+        <div class="sw-sub" id="swSub">سجّل دخولك تاني بنفس الإيميل وكلمة السر وهترجع زي ما هي.</div>
+      </div>
+      <button type="button" class="sw-btn" id="swBtn">تسجيل الدخول من جديد</button>
+    </div>
     <!-- يظهر لو فيه نسخة أحدث على السيرفر، ويقفل لوحده لو مفيش -->
     <div class="update-card" id="updateCard" hidden>
       <svg class="ic up-ic"><use href="#i-download"/></svg>
@@ -12973,7 +12982,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!brand || !nav) return;
     if(brand.parentNode !== topbar) topbar.insertBefore(brand, topbar.firstChild);
     if(nav.parentNode !== document.body) document.body.appendChild(nav);
-    if(userBar && mainEl && userBar.parentNode !== mainEl) mainEl.appendChild(userBar);
+    /* his name and «تسجيل الخروج» belong to the home page only. Put them at the
+       end of that page, never loose in the main area where every other page
+       would show them too. */
+    var homePage = document.getElementById('page-home');
+    if(userBar && homePage && userBar.parentNode !== homePage) homePage.appendChild(userBar);
     if(sideFoot) sideFoot.style.display='none';
     root.setAttribute('data-layout','phone');
   }
@@ -13968,8 +13981,8 @@ if('serviceWorker' in navigator){
       if(!ok) return;
       return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
         var row = (r.body && r.body[0]) || null;
-        if(!row){ return; }
-        if(row.rev === rev && !force) return;
+        if(!row){ if(window.__qcSyncOk) window.__qcSyncOk(); return; }
+        if(row.rev === rev && !force){ if(window.__qcSyncOk) window.__qcSyncOk(); return; }
         rev = row.rev;
         var server = row.data || {};
         var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
@@ -13984,6 +13997,7 @@ if('serviceWorker' in navigator){
         if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
         rememberSnap(server);
         paintPending(server);
+        if(window.__qcSyncOk) window.__qcSyncOk();
       });
     }).catch(function(){});
   }
@@ -14076,12 +14090,49 @@ if('serviceWorker' in navigator){
     clearTimeout(flushTimer);
     flushTimer = setTimeout(function(){ flush(); }, 400);
   };
+  window.__qcSyncOk = function(){ try{ warnHide(); }catch(e){} };
   window.__qcSyncPending = function(){
     var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
     return pendingCount(st);
   };
+  /* ---------- telling the person when the server cannot be reached ---------- */
+  function warnEl(){ return document.getElementById("syncWarn"); }
+  function warnShow(){
+    var el = warnEl();
+    if(!el || !el.hidden) return;
+    var en = document.documentElement.lang === "en";
+    document.getElementById("swTitle").textContent = en
+      ? "Your records cannot be reached from the server"
+      : "\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u062c\u064a\u0628 \u0633\u062c\u0644\u0627\u062a\u0643 \u0645\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631";
+    document.getElementById("swSub").textContent = en
+      ? "Sign in again with the same email and password and everything comes back as it was."
+      : "\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644\u0643 \u062a\u0627\u0646\u064a \u0628\u0646\u0641\u0633 \u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0648\u0647\u062a\u0631\u062c\u0639 \u0632\u064a \u0645\u0627 \u0647\u064a.";
+    document.getElementById("swBtn").textContent = en
+      ? "Sign in again"
+      : "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0645\u0646 \u062c\u062f\u064a\u062f";
+    el.hidden = false;
+  }
+  function warnHide(){
+    var el = warnEl();
+    if(el) el.hidden = true;
+  }
+  var swBtn = document.getElementById("swBtn");
+  if(swBtn) swBtn.addEventListener("click", function(){
+    var b = document.getElementById("logoutBtn");
+    if(b) b.click();
+  });
+
   readSess();
   if(sess && sess.access_token) start();
+  /* Signed in on this phone but with no link to the server: say it instead of
+     showing an empty log with no explanation. Only once the person is inside
+     the app, never on the login screen. */
+  (function watch(){
+    var ov = document.getElementById("authOverlay");
+    var inside = !(ov && ov.classList.contains("show"));
+    if(inside && !(sess && sess.access_token)){ warnShow(); return; }
+    setTimeout(watch, 5000);
+  })();
 })();
 </script>
 <script>
@@ -14660,6 +14711,34 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
 })();
 </script>
 <style>
+/* ---------- "cannot reach the server" notice ----------
+   A phone that cannot pull its account's records says so, and offers the one
+   action that fixes it, instead of showing an empty log with no explanation. */
+.sync-warn{
+  display:flex; align-items:center; gap:11px; flex-wrap:wrap;
+  margin:10px 12px 4px; padding:12px 14px;
+  border:1px solid #ffd9a8; border-radius:16px;
+  background:linear-gradient(180deg,#fff8ec,#fff1dc);
+  color:#4a3410; text-align:start;
+}
+.sync-warn[hidden]{display:none}
+.sync-warn .ic{width:20px;height:20px;flex:0 0 auto;color:#b26b00}
+.sw-body{flex:1 1 180px;min-width:0}
+.sw-title{font-weight:800;font-size:14.5px;line-height:1.35}
+.sw-sub{font-size:12.5px;line-height:1.5;opacity:.8;margin-top:2px}
+.sw-btn{
+  flex:0 0 auto; padding:9px 15px; border:0; border-radius:12px;
+  background:#b26b00; color:#fff; font-weight:800; font-size:13px; cursor:pointer;
+}
+.sw-btn:hover{background:#965a00}
+html[data-theme="dark"] .sync-warn{background:#2b2313;border-color:#5a4520;color:#f0e2c8}
+html[data-theme="dark"] .sw-btn{background:#c47f10}
+@media (max-width:520px){
+  .sync-warn{margin:8px 10px 2px;padding:11px 12px;gap:9px;border-radius:14px}
+  .sw-body{flex:1 1 100%;order:2}
+  .sw-btn{order:3;flex:1 1 auto}
+}
+
 /* ---------- the update notice inside the app ----------
    It only shows when the server has a newer version than the one running here.
    Closing it hides it for that version only. */
