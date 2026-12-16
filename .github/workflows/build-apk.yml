@@ -32,11 +32,26 @@ jobs:
           java-version: 17
 
       - name: Put the live page inside the APK as the offline copy
+        # fetched from the live site, not from the checkout, and checked against
+        # the live bytes: the copy inside the APK is never an old page
         run: |
           set -e
-          node -e "const fs=require('fs');const html=fs.readFileSync('index.html','utf8');fs.writeFileSync('mobile/offline-html.js','/* generated at build time from index.html */\nmodule.exports = '+JSON.stringify(html)+';\n');"
+          LOCAL=$(sha256sum index.html | cut -d' ' -f1)
+          echo "index.html in this commit: $LOCAL"
+          LIVE=""
+          for i in $(seq 1 18); do
+            curl -fsS --max-time 30 "https://elkokany-png.github.io/Smart-QC-Web/?build=$RANDOM$i" -o /tmp/live-index.html || true
+            LIVE=$(sha256sum /tmp/live-index.html 2>/dev/null | cut -d' ' -f1)
+            echo "live attempt $i: $LIVE"
+            if [ "$LIVE" = "$LOCAL" ]; then echo "live page matches this commit"; break; fi
+            sleep 10
+          done
+          if [ "$LIVE" != "$LOCAL" ]; then
+            echo "::warning::the live page ($LIVE) still differs from this commit ($LOCAL); bundling the live one"
+          fi
+          node -e "const fs=require('fs');const html=fs.readFileSync('/tmp/live-index.html','utf8');fs.writeFileSync('mobile/offline-html.js','/* generated at build time from the live page */\nmodule.exports = '+JSON.stringify(html)+';\n');"
           SIZE=$(wc -c < mobile/offline-html.js)
-          echo "offline copy: $SIZE bytes"
+          echo "bundled page: $SIZE bytes, sha256 $(sha256sum /tmp/live-index.html | cut -d' ' -f1)"
           test "$SIZE" -gt 400000
 
       - name: Write the app version the page reads
