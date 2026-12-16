@@ -5400,6 +5400,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       if(r.code){
         detail += '<div><b>'+esc(t("كود المنتج","Product code"))+':</b> '+esc(r.code)+'</div>';
       }
+      if(r.product){
+        detail += '<div><b>'+esc(t("الصنف","Item"))+':</b> '+esc(term(r.product))+'</div>';
+      }
       if(r.inspected != null){
         detail += '<div><b>'+esc(t("مفحوص","Inspected"))+':</b> '+r.inspected
                + ' &nbsp; <b>'+esc(t("مقبول","Accepted"))+':</b> '+r.accepted
@@ -5430,7 +5433,22 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return '<div class="rec-item">'
         + '<button type="button" class="rec-main" data-rec="'+x.i+'">'
         + '<span class="rec-cube" style="background:'+col[0]+';color:'+col[1]+'"><svg class="ic"><use href="#i-box"/></svg></span>'
-        + '<span class="rec-body"><span class="rec-name">'+esc(term(r.product))+'</span></span>'
+        + '<span class="rec-body">'
+        + '<span class="rec-name">'
+        + esc((r.dept ? term(r.dept) : t("فحص","Inspection")) + ' · ' + (lang === "en" ? st.en : st.ar))
+        + '</span>'
+        + '<span class="rec-meta">'
+        + [
+            r.inspector ? esc(term(r.inspector)) : '',
+            r.date ? esc(r.date) : '',
+            (r.inspected != null
+              ? t("مفحوص","Inspected") + ' ' + r.inspected
+                + ' — ' + t("مقبول","Accepted") + ' ' + r.accepted
+                + ' — ' + t("مرفوض","Rejected") + ' ' + r.rejected
+              : '')
+          ].filter(Boolean).join(' · ')
+        + '</span>'
+        + '</span>'
         + '<svg class="ic rec-chev"><use href="#i-chev"/></svg></button>'
         + (canEditRecord(r)
           ? '<button type="button" class="rec-edit" data-edit-rec="'+x.i+'" aria-label="'+esc(t("تعديل","Edit"))+'"><svg class="ic"><use href="#i-pencil"/></svg></button>'
