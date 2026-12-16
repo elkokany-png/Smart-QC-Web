@@ -1579,6 +1579,13 @@ html[dir="ltr"] .user-bar{padding:5px 12px 5px 6px}
 .user-bar .ub-body{flex:1;min-width:0;line-height:1.25}
 .user-bar .ub-name{display:block;font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-bar .ub-role{display:block;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-bar .ub-pass{
+  display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line);
+  background:#fff; color:var(--ink); border-radius:11px; padding:7px 12px;
+  font-family:inherit; font-weight:800; font-size:12.5px; cursor:pointer;
+}
+.user-bar .ub-pass svg{width:14px;height:14px}
+html[data-theme="dark"] .user-bar .ub-pass{background:#1e2c45;border-color:#2b3f60;color:#e8eefb}
 .user-bar .ub-logout{
   display:flex;align-items:center;gap:5px;flex:none;
   background:#fff1f0;color:var(--red);border:1px solid #f3c2bd;
@@ -3090,6 +3097,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span class="ub-name" id="userBarName"></span>
           <span class="ub-role" id="userBarRole"></span>
         </span>
+        <button type="button" class="ub-pass" id="passBtn">
+          <svg class="ic"><use href="#i-key"/></svg>
+          <span data-ar="تغيير كلمة السر" data-en="Change password">تغيير كلمة السر</span>
+        </button>
         <button type="button" class="ub-logout" id="logoutBtn">
           <svg class="ic"><use href="#i-logout"/></svg>
           <span data-ar="تسجيل الخروج" data-en="Log out">تسجيل الخروج</span>
@@ -11314,6 +11325,76 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       enterApp(existing, true);
     });
   });
+  /* ---------- changing the password inside the app ---------- */
+  document.getElementById("passBtn").addEventListener("click", function(){
+    if(!currentUser) return;
+    var en = document.documentElement.lang === "en";
+    openModal(en ? "Change the password" : "\u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",
+      "#i-key",
+      '<div class="pass-form">'
+      + '<label for="cpOld">' + (en ? "Current password" : "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062d\u0627\u0644\u064a\u0629") + '</label>'
+      + '<input id="cpOld" type="password" autocomplete="current-password">'
+      + '<label for="cpNew">' + (en ? "New password" : "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062c\u062f\u064a\u062f\u0629") + '</label>'
+      + '<input id="cpNew" type="password" autocomplete="new-password">'
+      + '<label for="cpNew2">' + (en ? "The new password again" : "\u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u062a\u0627\u0646\u064a") + '</label>'
+      + '<input id="cpNew2" type="password" autocomplete="new-password">'
+      + '<button type="button" class="cp-save" id="cpSave">' + (en ? "Save the new password" : "\u062d\u0641\u0638 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062c\u062f\u064a\u062f\u0629") + '</button>'
+      + '<div class="cp-msg" id="cpMsg"></div></div>');
+    document.getElementById("cpSave").addEventListener("click", function(){
+      var msgEl = document.getElementById("cpMsg");
+      function say(text, ok){
+        msgEl.textContent = text;
+        msgEl.className = "cp-msg " + (ok ? "ok" : "bad");
+      }
+      var oldPw = document.getElementById("cpOld").value;
+      var newPw = document.getElementById("cpNew").value;
+      var newPw2 = document.getElementById("cpNew2").value;
+      if(newPw.length < 6){
+        say(en ? "At least 6 characters" : "\u0644\u0627\u0632\u0645 6 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644", false);
+        return;
+      }
+      if(newPw !== newPw2){
+        say(en ? "The two passwords are not the same" : "\u0627\u0644\u0643\u0644\u0645\u062a\u064a\u0646 \u0645\u0634 \u0632\u064a \u0628\u0639\u0636", false);
+        return;
+      }
+      var users = loadUsers();
+      var me = users.filter(function(u){ return u.email === currentUser.email; })[0];
+      if(!me || !me.hash){
+        say(en ? "This account has no password here" : "\u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0645\u0644\u0648\u0634 \u0643\u0644\u0645\u0629 \u0633\u0631 \u0647\u0646\u0627", false);
+        return;
+      }
+      hashPassword(oldPw, me.salt, String(me.hash).charAt(0)).then(function(h){
+        if(h !== me.hash){
+          say(en ? "The current password is wrong" : "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062d\u0627\u0644\u064a\u0629 \u063a\u0644\u0637", false);
+          return;
+        }
+        var salt = randomSalt();
+        hashPassword(newPw, salt).then(function(fresh){
+          me.salt = salt;
+          me.hash = fresh;
+          saveUsers(users);
+          currentUser = me;
+          var okText = en ? "The password is changed" : "\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631";
+          var partlyText = en ? "Changed on this phone. The server takes it at your next sign in."
+                              : "\u0627\u062a\u063a\u064a\u0631\u062a \u0639\u0644\u0649 \u0627\u0644\u062a\u0644\u064a\u0641\u0648\u0646\u060c \u0648\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0647\u064a\u062e\u062f\u0647\u0627 \u0645\u0639 \u0623\u0648\u0644 \u062f\u062e\u0648\u0644 \u062c\u062f\u064a\u062f.";
+          function done(okServer){ say(okServer ? (okText + " \u2713") : partlyText, true); }
+          function attempt(tries){
+            if(!window.__qcChangeServerPassword){ done(false); return; }
+            window.__qcChangeServerPassword(newPw).then(function(ok){
+              if(ok){ done(true); return; }
+              if(tries > 0){ setTimeout(function(){ attempt(tries - 1); }, 2500); return; }
+              done(false);
+            }).catch(function(){
+              if(tries > 0){ setTimeout(function(){ attempt(tries - 1); }, 2500); return; }
+              done(false);
+            });
+          }
+          attempt(2);
+        });
+      });
+    });
+  });
+
   document.getElementById("logoutBtn").addEventListener("click", function(){
     var email = currentUser ? currentUser.email : "";
     var entrance = entranceForUser(currentUser);
@@ -14364,6 +14445,17 @@ if('serviceWorker' in navigator){
     clearTimeout(flushTimer);
     flushTimer = setTimeout(function(){ flush(); }, 400);
   };
+  window.__qcChangeServerPassword = function(newPassword){
+    return ensureAuth().then(function(ok){
+      if(!ok) return false;
+      return request("/auth/v1/user", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPassword })
+      }).then(function(r){ return !!r.ok; });
+    }).catch(function(){ return false; });
+  };
+
   window.__qcSyncOk = function(){ try{ warnHide(); }catch(e){} };
   window.__qcSyncPending = function(){
     var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
@@ -14985,6 +15077,13 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
 })();
 </script>
 <style>
+.pass-form label{display:block;font-weight:800;font-size:13px;margin:12px 0 6px}
+.pass-form input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font-family:inherit;font-size:15px}
+.pass-form .cp-save{width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#0b4fd6;color:#fff;font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer}
+.pass-form .cp-msg{margin-top:10px;font-weight:800;font-size:13.5px}
+.pass-form .cp-msg.bad{color:#e11d48}
+.pass-form .cp-msg.ok{color:#0f7a3d}
+
 .forgot-link{
   display:block; margin:10px auto 0; padding:6px 10px; border:0; background:none;
   color:#0b4fd6; font-weight:800; font-size:13px; font-family:inherit; cursor:pointer;
