@@ -4018,6 +4018,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <div class="auth-input-wrap">
             <input type="email" id="authEmail" autocomplete="username" autocomplete="email" dir="ltr" placeholder="name@example.com">
           </div>
+          <div class="email-mismatch" id="emailMismatch" hidden>غير مطابق</div>
         </div>
         <p class="auth-preset-note" id="authPresetNote" hidden><svg class="ic"><use href="#i-shield"/></svg><span id="authPresetTitle"></span></p>
         <div class="auth-field">
@@ -10836,14 +10837,108 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   document.getElementById("authLangBtn").addEventListener("click", function(){
     document.getElementById("langBtn").click();
   });
+  /* ---------- «غير مطابق» ----------
+     The app knows the emails of the accounts on this device. If what is typed is
+     the same address with a letter or two off (gmail.come, gmial.com), that is a
+     typo of an account we already have, and it says so under the field. */
+  function knownAccountEmails(){
+    try{
+      return loadUsers().map(function(u){ return String(u.email || "").toLowerCase().trim(); })
+                        .filter(Boolean);
+    }catch(e){ return []; }
+  }
+  function oneOrTwoApart(a, b){
+    if(!a || !b || a === b) return false;
+    var la = a.length, lb = b.length;
+    if(Math.abs(la - lb) > 2) return false;
+    var d = [], i, j;
+    for(i = 0; i <= la; i++) d[i] = [i];
+    for(j = 0; j <= lb; j++) d[0][j] = j;
+    for(i = 1; i <= la; i++){
+      for(j = 1; j <= lb; j++){
+        d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1,
+                           d[i-1][j-1] + (a.charAt(i-1) === b.charAt(j-1) ? 0 : 1));
+      }
+    }
+    return d[la][lb] <= 2;
+  }
+  function emailMismatch(){
+    var el = document.getElementById("authEmail");
+    var note = document.getElementById("emailMismatch");
+    if(!el) return false;
+    var wrap = el.closest ? el.closest(".auth-input-wrap") : null;
+    var v = String(el.value || "").trim().toLowerCase();
+    var known = knownAccountEmails();
+    var bad = !!v && known.length > 0 && known.indexOf(v) < 0
+              && known.some(function(k){ return oneOrTwoApart(v, k); });
+    if(note){
+      note.textContent = (document.documentElement.lang === "en") ? "Does not match" : "غير مطابق";
+      note.hidden = !bad;
+    }
+    if(wrap) wrap.classList.toggle("bad", bad);
+    return bad;
+  }
+  (function watchEmailField(){
+    var el = document.getElementById("authEmail");
+    if(!el) return;
+    ["input", "blur", "change"].forEach(function(ev){
+      el.addEventListener(ev, function(){ emailMismatch(); });
+    });
+    var lb = document.getElementById("langBtn");
+    if(lb) lb.addEventListener("click", function(){ setTimeout(emailMismatch, 40); });
+  })();
+
   document.getElementById("authForm").addEventListener("submit", function(ev){
     ev.preventDefault();
+    var COMMON_DOMAINS = ["gmail.com","googlemail.com","hotmail.com","outlook.com","live.com",
+      "yahoo.com","ymail.com","icloud.com","me.com","aol.com","proton.me","protonmail.com",
+      "gmx.com","zoho.com","mail.com"];
+    /* one letter away from a known domain: gmail.come, gmail.con, gmail.co */
+    function nearCommonDomain(dom){
+      if(COMMON_DOMAINS.indexOf(dom) >= 0) return "";   /* the real thing, not a typo */
+      var best = "";
+      COMMON_DOMAINS.forEach(function(c){
+        if(best) return;
+        if(c.length === dom.length){
+          var diff = 0, i, pos = [];
+          for(i = 0; i < c.length; i++) if(c[i] !== dom[i]){ diff++; pos.push(i); }
+          if(diff === 1) best = c;
+          /* two letters swapped: gmial.com, gmal.com */
+          else if(diff === 2 && pos[1] === pos[0] + 1
+                  && c[pos[0]] === dom[pos[1]] && c[pos[1]] === dom[pos[0]]) best = c;
+        } else if(Math.abs(c.length - dom.length) === 1){
+          var longer = c.length > dom.length ? c : dom;
+          var shorter = c.length > dom.length ? dom : c;
+          for(var k = 0; k < longer.length; k++){
+            if(longer.slice(0, k) + longer.slice(k + 1) === shorter){ best = c; break; }
+          }
+        }
+      });
+      return best;
+    }
+
+
     var email = document.getElementById("authEmail").value.trim().toLowerCase();
     var password = document.getElementById("authPassword").value;
     /* kept only until the cloud sign-in uses it, then dropped */
     window.__qcLoginPassword = password;
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-      authError(t("اكتب بريد إلكتروني صحيح", "Write a valid email address"));
+    if(emailMismatch()){
+      document.getElementById("authEmail").focus();
+      return;
+    }
+    /* an address has to look like an address before anything is created */
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || /\.\./.test(email)
+       || /^[.@]|[.@]$/.test(email) || email.indexOf("@") !== email.lastIndexOf("@")){
+      authError(t("اكتب بريد إلكتروني صحيح، زي name@gmail.com",
+                  "Write a valid email address, like name@gmail.com"));
+      document.getElementById("authEmail").focus();
+      return;
+    }
+    var domain = email.split("@")[1] || "";
+    var near = nearCommonDomain(domain);
+    if(near){
+      authError(t("الإيميل شكله غلط — هل تقصد " + email.split("@")[0] + "@" + near + "؟",
+                  "That email looks wrong — did you mean " + email.split("@")[0] + "@" + near + "?"));
       document.getElementById("authEmail").focus();
       return;
     }
@@ -10882,9 +10977,20 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
          && !window["__qcCloudTry:" + email]){
         window["__qcCloudTry:" + email] = 1;
         authInfo(t("بجيب حسابك وبياناتك من السيرفر…", "Fetching your account and your data from the server…"));
-        window.__qcSyncSignIn(email, password).then(function(res){
+        window.__qcSyncSignIn(email, password, "signin").then(function(res){
           window.__qcCloudRetry = 0;
           var now = loadUsers().filter(function(u){ return u.email === email; })[0];
+          if(res && res.unconfirmed){
+            authError(t("الإيميل ده لسه مش متأكد — بعتالك رسالة تأكيد على بريدك، افتحها الأول وبعدها سجّل دخولك.",
+                        "This email is not confirmed yet — a confirmation message was sent to it, open it first and then sign in."));
+            return;
+          }
+          if(res && res.ok && !res.hasRow){
+            setTimeout(function(){
+              if(window.__qcToast) window.__qcToast(t("الإيميل ده لسه مالوش سجلات على السيرفر — لو سجلاتك بإيميل تاني، سجّل دخولك بيه.",
+                                                      "This email has no records on the server yet — if your records belong to another email, sign in with that one."));
+            }, 2600);
+          }
           if(res && res.ok && now){
             window.__qcCloudVerified = email;
             setAuthMode("login");
@@ -10896,8 +11002,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             return;
           }
           if(res && !res.ok && res.exists){
-            authError(t("الإيميل ده عليه حساب على السيرفر بكلمة سر تانية — اكتب كلمة السر الصح",
-                        "This email already has an account on the server with a different password — write the right password"));
+            authError(t("الإيميل ده مسجل قبل كده — سجّل دخولك بكلمة سرك",
+                        "This email is already registered — sign in with your password"));
             document.getElementById("authPassword").focus();
             return;
           }
@@ -11012,6 +11118,17 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         window.__qcSyncSignIn(email, password).then(function(res){
           window.__qcCloudRetry = 0;
           var now = loadUsers().filter(function(u){ return u.email === email; })[0];
+          if(res && res.unconfirmed){
+            authError(t("الإيميل ده لسه مش متأكد — بعتالك رسالة تأكيد على بريدك، افتحها الأول وبعدها سجّل دخولك.",
+                        "This email is not confirmed yet — a confirmation message was sent to it, open it first and then sign in."));
+            return;
+          }
+          if(res && res.ok && !res.hasRow){
+            setTimeout(function(){
+              if(window.__qcToast) window.__qcToast(t("الإيميل ده لسه مالوش سجلات على السيرفر — لو سجلاتك بإيميل تاني، سجّل دخولك بيه.",
+                                                      "This email has no records on the server yet — if your records belong to another email, sign in with that one."));
+            }, 2600);
+          }
           if(res && res.ok && now){
             window.__qcCloudVerified = email;
             var f3 = document.getElementById("authForm");
@@ -11034,8 +11151,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             });
             return;
           }
-          authError(t("البريد ده مش مسجل في الحسابات — مدير التطبيق لازم يدخّله الأول من صفحة الحسابات",
-                      "This email is not entered in Accounts — the App Manager must enter it first from the Accounts page"));
+          authError(t("الإيميل ده مش مسجل أو كلمة السر غلط",
+                      "This email is not registered, or the password is wrong"));
         }).catch(function(){ window.__qcCloudRetry = 0; });
         return;
       }
@@ -14098,7 +14215,9 @@ if('serviceWorker' in navigator){
   }
   /* signs in, then brings the account's row down, and answers when both are
      done so the login screen can carry on with what actually arrived */
-  window.__qcSyncSignIn = function(email, password){
+  /* mode "signin" never creates an account; "signup" may create one */
+  window.__qcSyncSignIn = function(email, password, mode){
+    var canCreate = mode !== "signin";
     if(!email || !password) return Promise.resolve({ ok:false, exists:false });
     ACCT = String(email || "").toLowerCase().trim();
     ROW = rowOf(email);
@@ -14106,8 +14225,10 @@ if('serviceWorker' in navigator){
     function settle(){
       start();
       return seedOwnRow().then(function(){ return pull(true); }).then(function(){
-        return { ok:true, exists:true, users:localUsers() };
-      }).catch(function(){ return { ok:true, exists:true, users:localUsers() }; });
+        return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=id").then(function(r){
+          return { ok:true, exists:true, hasRow:!!(r.body && r.body.length), users:localUsers() };
+        });
+      }).catch(function(){ return { ok:true, exists:true, hasRow:true, users:localUsers() }; });
     }
     if(sess && String(sess.email || "").toLowerCase() === ACCT
        && sess.expires_at && sess.expires_at > Date.now() + 60000){
@@ -14115,8 +14236,10 @@ if('serviceWorker' in navigator){
     }
     return authCall("token?grant_type=password", { email: email, password: password }).then(function(r){
       if(r.ok && keepSession(r.body)) return settle();
+      if(!canCreate) return { ok:false, exists:false, noSignIn:true };
       return authCall("signup", { email: email, password: password }).then(function(r2){
         if(r2.ok && keepSession(r2.body)) return settle();
+        if(r2.ok && r2.body && !r2.body.access_token) return { ok:false, unconfirmed:true };
         var msg = "";
         try{ msg = JSON.stringify(r2.body || "").toLowerCase(); }catch(e){ msg = ""; }
         var exists = r2.status === 422 || /already|registered|exists/.test(msg);
@@ -14753,6 +14876,33 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
 })();
 </script>
 <style>
+/* «غير مطابق» — the typed email is a typo of the account the app knows */
+.email-mismatch{
+  margin:6px 2px 0; color:#e11d48; font-size:13px; font-weight:800;
+}
+.email-mismatch[hidden]{display:none}
+html[data-theme="dark"] .email-mismatch{color:#ff6b81}
+.auth-input-wrap.bad{border-color:#e11d48 !important;box-shadow:0 0 0 2px rgba(225,29,72,.12)}
+
+/* «متأكد من الإيميل؟» — a short check before an address is accepted */
+.email-ask{
+  margin:10px 0 0; padding:12px 13px; border-radius:14px;
+  background:#fff6e5; border:1px solid #f0d79a; color:#4a3410;
+}
+.email-ask[hidden]{display:none}
+.email-ask .ea-t{font-weight:800;font-size:14px}
+.email-ask .ea-a{font-weight:800;font-size:13.5px;margin-top:4px;direction:ltr;text-align:start;word-break:break-all}
+.email-ask .ea-h{font-size:12.5px;margin-top:3px;opacity:.85}
+.email-ask .ea-b{display:flex;gap:8px;margin-top:10px}
+.email-ask .ea-b button{
+  flex:1; padding:9px 10px; border-radius:11px; border:0; cursor:pointer;
+  font-weight:800; font-size:13px;
+}
+.email-ask .ea-yes{background:#0b4fd6;color:#fff}
+.email-ask .ea-no{background:#fff;color:#41557a;border:1px solid #d8e2f5}
+html[data-theme="dark"] .email-ask{background:#2b2313;border-color:#5a4520;color:#f0e2c8}
+html[data-theme="dark"] .email-ask .ea-no{background:#1e2c45;color:#cdd8ee;border-color:#2b3f60}
+
 /* a plain line saying the app is showing the old shared copy */
 .legacy-note{
   margin:8px 12px 0; padding:9px 13px; border-radius:12px;
