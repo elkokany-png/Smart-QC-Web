@@ -787,6 +787,14 @@ main{padding:10px 12px 104px}
 [hidden]{display:none !important}
 .seg.view-seg .chip svg{display:inline-block;width:17px;height:17px}
 .chart-sub{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+svg.totals-chart{max-height:210px}
+svg.totals-chart .tt-bar.tt-insp{fill:#0b63e5}
+svg.totals-chart .tt-bar.tt-acc{fill:#12805c}
+svg.totals-chart .tt-bar.tt-rej{fill:#c62828}
+svg.totals-chart .tt-val{font-size:15px;font-weight:900;fill:#111c33}
+svg.totals-chart .tt-lab{font-size:12.5px;font-weight:800;fill:#5a6b86}
+html[data-theme="dark"] svg.totals-chart .tt-val{fill:#e8eef7}
+html[data-theme="dark"] svg.totals-chart .tt-lab{fill:#a3b4c7}
 .chart-head .ch-name-wrap{flex:1;min-width:0}
 .ncr-note{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 2px 10px;line-height:1.7}
 .dept-select-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:900;color:var(--ink);margin:2px 2px 8px}
@@ -3181,8 +3189,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <h2 class="section-title"><svg class="ic"><use href="#i-layers"/></svg><span data-ar="وصول سريع" data-en="Quick access">وصول سريع</span></h2>
       <div class="quick-grid" id="quickGrid"></div>
 
-      <h2 class="section-title"><svg class="ic"><use href="#i-alert"/></svg><span data-ar="ملخص العيوب" data-en="Defect summary">ملخص العيوب</span></h2>
-      <div class="card" id="homeDefects"></div>
+      <h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="إجمالي الفحوصات" data-en="Inspection totals">إجمالي الفحوصات</span></h2>
+      <div class="card" id="homeTotals"></div>
 
       <h2 class="section-title"><svg class="ic"><use href="#i-history"/></svg><span data-ar="آخر الفحوصات" data-en="Latest inspections">آخر الفحوصات</span></h2>
       <div id="homeRecent"></div>
@@ -7762,19 +7770,36 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var aiEntry = document.getElementById("aiHomeEntry");
     if(aiEntry) aiEntry.addEventListener("click", summonAi);
 
-    var agg = defectAggregate(homeRecords);
-    var hd = document.getElementById("homeDefects");
-    if(!agg.length){
-      hd.innerHTML = '<div class="empty-note">' + esc(t("لا توجد عيوب مسجلة بعد","No defects recorded yet")) + '</div>';
-    } else {
-      var max = agg[0].total || 1;
-      hd.innerHTML = agg.map(function(a){
-        return '<div class="defect-bar-row">'
-          + '<span class="db-name">' + esc(term(a.name)) + '</span>'
-          + '<span class="defect-bar-track"><span class="defect-bar-fill" style="display:block;width:'
-          + Math.round(a.total / max * 100) + '%"></span></span>'
-          + '<span class="db-num">' + a.total + '</span></div>';
-      }).join("");
+    /* the chart on the first page is the same three numbers printed in the
+       counters above it: إجمالي المفحوص، المقبول، المرفوض — one source, so the
+       bars and the numbers can never disagree */
+    var ht = document.getElementById("homeTotals");
+    if(ht){
+      if(!o.inspected){
+        ht.innerHTML = '<div class="empty-note">' + esc(t("لا توجد فحوصات مسجلة بعد","No inspections recorded yet")) + '</div>';
+      } else {
+        var tb = [
+          {name: t("إجمالي المفحوص","Total inspected"), v: o.inspected, cls: "tt-insp"},
+          {name: t("إجمالي المقبول","Total accepted"), v: o.accepted, cls: "tt-acc"},
+          {name: t("إجمالي المرفوض","Total rejected"), v: o.rejected, cls: "tt-rej"}
+        ];
+        var maxV = Math.max(tb[0].v, tb[1].v, tb[2].v, 1);
+        var CW = 320, CH = 168, cpad = 18, cgap = 26;
+        var bw = (CW - cpad * 2 - cgap * 2) / 3;
+        ht.innerHTML = '<svg class="chart totals-chart" viewBox="0 0 ' + CW + ' ' + CH + '"'
+          + ' role="img" aria-label="' + esc(t("إجمالي الفحوصات","Inspection totals")) + '">'
+          + tb.map(function(b, bi){
+              var bh = Math.round((b.v / maxV) * (CH - 76));
+              if(b.v > 0 && bh < 3) bh = 3;
+              var x = cpad + bi * (bw + cgap), y = CH - 34 - bh;
+              return '<rect class="tt-bar ' + b.cls + '" x="' + x + '" y="' + y + '" width="' + bw
+                + '" height="' + bh + '" rx="8"></rect>'
+                + '<text class="tt-val" x="' + (x + bw / 2) + '" y="' + (y - 9) + '" text-anchor="middle">' + b.v + '</text>'
+                + '<text class="tt-lab" x="' + (x + bw / 2) + '" y="' + (CH - 12) + '" text-anchor="middle">'
+                + esc(bi === 0 ? t("مفحوص","Inspected") : bi === 1 ? t("مقبول","Accepted") : t("مرفوض","Rejected")) + '</text>';
+            }).join("")
+          + '</svg>';
+      }
     }
 
     var hr = document.getElementById("homeRecent");
