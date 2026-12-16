@@ -10536,6 +10536,78 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      hash of it. The session stays signed in on this device
      until تسجيل الخروج. Accounts live on this device for
      now; the shared server database comes later. */
+  /* ---------- one silent repair of a stored address ----------
+     A stored email whose domain is one letter off a real one (gmail.come,
+     gmial.com, gmail.co) is corrected once, everywhere it is kept on this
+     device: the account list, the signed-in session, and the server session.
+     It runs before the login screen is drawn, so the reference the field
+     compares against is the real address. */
+  (function repairStoredEmails(){
+    var CANON = ["gmail.com","googlemail.com","hotmail.com","outlook.com","live.com",
+      "yahoo.com","ymail.com","icloud.com","me.com","aol.com","proton.me","protonmail.com",
+      "gmx.com","zoho.com","mail.com"];
+    function nearDomain(dom){
+      if(!dom || CANON.indexOf(dom) >= 0) return "";
+      var best = "";
+      CANON.forEach(function(c){
+        if(best) return;
+        if(c.length === dom.length){
+          var diff = 0, pos = [], i;
+          for(i = 0; i < c.length; i++) if(c.charAt(i) !== dom.charAt(i)){ diff++; pos.push(i); }
+          if(diff === 1) best = c;
+          else if(diff === 2 && pos[1] === pos[0] + 1
+                  && c.charAt(pos[0]) === dom.charAt(pos[1])
+                  && c.charAt(pos[1]) === dom.charAt(pos[0])) best = c;
+        } else if(Math.abs(c.length - dom.length) === 1){
+          var longer = c.length > dom.length ? c : dom;
+          var shorter = c.length > dom.length ? dom : c;
+          for(var k = 0; k < longer.length; k++){
+            if(longer.slice(0, k) + longer.slice(k + 1) === shorter){ best = c; break; }
+          }
+        }
+      });
+      return best;
+    }
+    function fixEmail(value){
+      var v = String(value || "").trim();
+      if(!v || v.indexOf("@") < 0) return v;
+      var at = v.lastIndexOf("@");
+      var local = v.slice(0, at), dom = v.slice(at + 1).toLowerCase();
+      var better = nearDomain(dom);
+      return better ? (local + "@" + better) : v;
+    }
+    window.__qcFixEmail = fixEmail;
+    try{
+      var users = JSON.parse(localStorage.getItem("smartqc-users-v1") || "[]");
+      if(Object.prototype.toString.call(users) !== "[object Array]") users = [];
+      var changed = false;
+      users.forEach(function(u){
+        if(u && u.email){
+          var fixed = fixEmail(u.email);
+          if(fixed !== u.email){ u.email = fixed; changed = true; }
+        }
+      });
+      if(changed) localStorage.setItem("smartqc-users-v1", JSON.stringify(users));
+    }catch(e){}
+    try{
+      var sess = localStorage.getItem("smartqc-session-v1");
+      if(sess){
+        var fixedSess = fixEmail(sess);
+        if(fixedSess !== sess) localStorage.setItem("smartqc-session-v1", fixedSess);
+      }
+    }catch(e){}
+    try{
+      var sync = JSON.parse(localStorage.getItem("smartqc-sync-v1") || "null");
+      if(sync && sync.email){
+        var fixedSync = fixEmail(sync.email);
+        if(fixedSync !== sync.email){
+          sync.email = fixedSync;
+          localStorage.setItem("smartqc-sync-v1", JSON.stringify(sync));
+        }
+      }
+    }catch(e){}
+  })();
+
   var USERS_STORE = "smartqc-users-v1";
   var SESSION_STORE = "smartqc-session-v1";
   var MANAGER_ROLE = "مدير الجودة";
@@ -10842,10 +10914,17 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      the same address with a letter or two off (gmail.come, gmial.com), that is a
      typo of an account we already have, and it says so under the field. */
   function knownAccountEmails(){
+    var out = [];
     try{
-      return loadUsers().map(function(u){ return String(u.email || "").toLowerCase().trim(); })
-                        .filter(Boolean);
-    }catch(e){ return []; }
+      out = loadUsers().map(function(u){ return String(u.email || "").toLowerCase().trim(); });
+    }catch(e){ out = []; }
+    try{
+      var s = localStorage.getItem("smartqc-session-v1");
+      if(s) out.push(String(s).toLowerCase().trim());
+      var y = JSON.parse(localStorage.getItem("smartqc-sync-v1") || "null");
+      if(y && y.email) out.push(String(y.email).toLowerCase().trim());
+    }catch(e){}
+    return out.filter(Boolean);
   }
   function oneOrTwoApart(a, b){
     if(!a || !b || a === b) return false;
