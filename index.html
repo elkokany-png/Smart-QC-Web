@@ -15503,7 +15503,6 @@ if('serviceWorker' in navigator){
     }).join("");
     overlay.querySelector(".fle-body").innerHTML =
         '<div class="fle-tabs">' + tabs + '</div>'
-      + '<div class="fle-list">' + rows + (customs ? '<div class="fle-sub">خانات ضفتها بنفسك</div>' + customs : '') + '</div>'
       + '<div class="fle-sub">ضيف خانة من عندك</div>'
       + '<div class="fle-add">'
       + '<input id="fleNewLabel" type="text" placeholder="اسم الخانة الجديدة" aria-label="اسم الخانة الجديدة">'
@@ -15521,6 +15520,7 @@ if('serviceWorker' in navigator){
       + '</select>'
       + '<button type="button" class="fle-addbtn" id="fleAdd">إضافة خانة</button>'
       + '</div>'
+      + '<div class="fle-list">' + rows + (customs ? '<div class="fle-sub">خانات ضفتها بنفسك</div>' + customs : '') + '</div>'
       + '<div class="fle-foot"><button type="button" class="fle-reset" id="fleReset">رجّع النموذج زي الأصل</button></div>';
     wire();
   }
