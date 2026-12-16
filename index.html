@@ -11451,6 +11451,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         var box = document.getElementById("aaEmail");
         if(box) box.value = "";
         renderList();
+        /* send the account list to the server now, so the person can sign in
+           on his own phone straight away */
+        if(window.__qcPushUsers) window.__qcPushUsers();
       }, 800);
     });
     renderList();
@@ -14594,6 +14597,29 @@ if('serviceWorker' in navigator){
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: newPassword })
       }).then(function(r){ return !!r.ok; });
+    }).catch(function(){ return false; });
+  };
+
+  /* adding a person has to reach the server at once, otherwise his email only
+     exists on the manager's phone and the person cannot create his account */
+  window.__qcPushUsers = function(){
+    if(!ROW) return Promise.resolve(false);
+    return ensureAuth().then(function(ok){
+      if(!ok) return false;
+      return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
+        var row = (r.body && r.body[0]) || null;
+        if(!row) return false;
+        var data = row.data || {};
+        if(window.__qcUsersForSync) data.users = window.__qcUsersForSync();
+        return request("/rest/v1/qc_sync?id=eq." + ROW + "&rev=eq." + row.rev, {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({ rev: row.rev + 1, data: data, device: DEVICE, updated_at: new Date().toISOString() })
+        }).then(function(w){
+          if(w.ok) rev = row.rev + 1;
+          return !!w.ok;
+        });
+      });
     }).catch(function(){ return false; });
   };
 
