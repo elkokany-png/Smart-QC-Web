@@ -11306,6 +11306,28 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           });
           return;
         }
+        /* The copy of the password kept on this phone may be the old one while
+           the server has a newer one. Ask the server once: if it accepts the
+           password, this is the right person and the copy here is corrected. */
+        if(window.__qcSyncSignIn && window.__qcCloudChecked !== email){
+          window.__qcCloudChecked = email;
+          authInfo(t("بنتأكد من كلمة السر مع السيرفر…", "Checking the password with the server…"));
+          window.__qcSyncSignIn(email, password, "signin").then(function(res){
+            window.__qcCloudChecked = "";
+            if(res && res.ok){
+              window.__qcCloudVerified = email;
+              var f7 = document.getElementById("authForm");
+              if(f7) f7.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+              return;
+            }
+            authError(t("كلمة السر غلط، جرّب تاني", "Wrong password, try again"));
+            document.getElementById("authPassword").focus();
+          }).catch(function(){
+            window.__qcCloudChecked = "";
+            authError(t("كلمة السر غلط، جرّب تاني", "Wrong password, try again"));
+          });
+          return;
+        }
         authError(t("كلمة السر غلط، جرّب تاني",
                     "Wrong password, try again"));
         document.getElementById("authPassword").focus();
@@ -14342,6 +14364,12 @@ if('serviceWorker' in navigator){
       var old = (r.body && r.body[0]) || null;
       var recs = old && old.data && old.data.records ? old.data.records : [];
       if(!recs.length) return;
+      /* only an account that belongs to that copy may see it: a stranger who
+         signs in must never be shown somebody else's records */
+      var known = ((old.data && old.data.users) || []).some(function(u){
+        return u && String(u.email || "").toLowerCase().trim() === ACCT;
+      });
+      if(!known) return;
       var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
       if(local && (local.records || []).length) return;  /* this device already has some */
       var copy = { records: recs };
