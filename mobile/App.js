@@ -45,6 +45,42 @@ const SNAP_KEY = 'smartqc_offline_page';     // the last page pulled from the si
 const SNAP_AT = 'smartqc_offline_page_at';   // when it was pulled
 const SNAP_MAX = 1800000;                    // do not store more than this
 
+/* The page hands over a finished report as base64. expo-file-system 19 (SDK 54)
+   moved the old writeAsStringAsync API to expo-file-system/legacy, and calling
+   it on the main entry threw silently - which is why nothing was saved. Both
+   paths are tried: the legacy writer when it exists, the new File API otherwise.
+   The file lands in the app cache and the phone's share sheet opens on it, so it
+   can be saved to Files, Drive, WhatsApp or anywhere else. */
+async function saveAndShare(base64, filename, mime) {
+  const SH = require('expo-sharing');
+  let uri = null;
+  try {
+    const L = require('expo-file-system/legacy');
+    if (L && typeof L.writeAsStringAsync === 'function' && L.cacheDirectory) {
+      const target = L.cacheDirectory + filename;
+      await L.writeAsStringAsync(target, base64, {encoding: 'base64'});
+      uri = target;
+    }
+  } catch (e) { uri = null; }
+  if (!uri) {
+    const {File, Paths} = require('expo-file-system');
+    const bin = global.atob ? global.atob(base64) : '';
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const file = new File(Paths.cache, filename);
+    try { if (file.exists) file.delete(); } catch (e) {}
+    file.create();
+    file.write(bytes);
+    uri = file.uri;
+  }
+  const opts = {dialogTitle: filename};
+  if (mime) opts.mimeType = String(mime).split(';')[0];
+  /* no share sheet means the file cannot be handed to him, so this counts as
+     a failure rather than a silent success */
+  if (!(await SH.isAvailableAsync())) throw new Error('sharing is not available on this device');
+  await SH.shareAsync(uri, opts);
+}
+
 export default function App() {
   const ref = useRef(null);
   const [mode, setMode] = useState('live'); // live | offline | fatal
@@ -132,11 +168,14 @@ export default function App() {
       if (m.type === 'micStop') { try { ExpoSpeechRecognitionModule.stop(); } catch (e) {} }
       if (m.type === 'stopSpeaking') { Speech.stop(); }
       if (m.type === 'downloadFile' && m.content) {
-        const FS = require('expo-file-system');
-        const SH = require('expo-sharing');
-        const uri = FS.cacheDirectory + (m.filename || 'file.pdf');
-        await FS.writeAsStringAsync(uri, m.content, {encoding: FS.EncodingType.Base64});
-        if (await SH.isAvailableAsync()) await SH.shareAsync(uri);
+        /* the page shows its success message straight away, so it is told what
+           actually happened: window.__dlResult("ok") or ("err") */
+        try {
+          await saveAndShare(m.content, m.filename || 'report.csv', m.mime);
+          inject('window.__dlResult&&window.__dlResult("ok")');
+        } catch (e) {
+          inject('window.__dlResult&&window.__dlResult("err")');
+        }
       }
       if (m.type === 'speak' && m.text) {
         Speech.stop();
