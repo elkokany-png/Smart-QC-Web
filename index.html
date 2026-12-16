@@ -3744,38 +3744,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     </section>
 
     <section class="page" id="page-accounts">
-      <div class="card add-acct-card" id="addAcctCard">
-        <div class="aa-head">
-          <span class="aa-ic"><svg class="ic"><use href="#i-users"/></svg></span>
-          <div>
-            <div class="aa-title" data-ar="إضافة حساب" data-en="Add an account">إضافة حساب</div>
-            <div class="aa-note" data-ar="اكتب إيميل الشخص واختار مسماه. هو بعد كده بيدخل بنفس الإيميل ويعمل كلمة السر بتاعته." data-en="Write the person's email and pick his title. He then signs in with that email and sets his own password.">اكتب إيميل الشخص واختار مسماه. هو بعد كده بيدخل بنفس الإيميل ويعمل كلمة السر بتاعته.</div>
-          </div>
-        </div>
-        <div class="aa-form">
-          <div class="aa-field">
-            <label for="aaEmail" data-ar="الإيميل" data-en="Email">الإيميل</label>
-            <input id="aaEmail" type="email" dir="ltr" autocomplete="off" placeholder="name@example.com">
-          </div>
-          <div class="aa-field">
-            <label for="aaRole" data-ar="المسمى" data-en="Title">المسمى</label>
-            <select id="aaRole">
-              <option value="مفتش الجودة" data-ar="مفتش" data-en="Inspector">مفتش</option>
-              <option value="مشرف الجودة" data-ar="مشرف" data-en="Supervisor">مشرف</option>
-              <option value="مدير الجودة" data-ar="مدير" data-en="Manager">مدير</option>
-              <option value="إداري" data-ar="إداري" data-en="Admin">إداري</option>
-              <option value="مدير التطبيق ومدير الجودة" data-ar="مدير التطبيق" data-en="App manager">مدير التطبيق</option>
-            </select>
-          </div>
-          <button type="button" class="aa-btn" id="aaAdd">
-            <svg class="ic"><use href="#i-plus"/></svg>
-            <span data-ar="إضافة" data-en="Add">إضافة</span>
-          </button>
-        </div>
-        <div class="aa-msg" id="aaMsg"></div>
-        <div class="aa-list" id="aaList"></div>
-      </div>
-
       <div class="card pass-card">
         <span class="pc-ic"><svg class="ic"><use href="#i-key"/></svg></span>
         <div class="pc-body">
@@ -3803,7 +3771,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
 
       <div class="card" id="acctFormCard">
-        <div class="acct-form-title"><svg class="ic"><use href="#i-users"/></svg><span id="acctFormTitle" data-ar="إضافة إيميل جديد" data-en="Add a new email">إضافة إيميل جديد</span></div>
+        <div class="acct-form-title"><svg class="ic"><use href="#i-users"/></svg><span id="acctFormTitle" data-ar="إضافة حساب" data-en="Add an account">إضافة حساب</span></div>
         <div class="acct-field">
           <label for="acctEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="الإيميل" data-en="Email">الإيميل</span></label>
           <input type="email" id="acctEmail" dir="ltr" autocomplete="off" placeholder="name@example.com">
@@ -10335,7 +10303,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       "A department not recorded yet? Write it here");
     document.getElementById("acctFormTitle").textContent = acctDraft.editingEmail
       ? t("تعديل حساب ", "Editing the account of ") + acctDraft.editingEmail
-      : t("إضافة إيميل جديد", "Add a new email");
+      : t("إضافة حساب", "Add an account");
     document.getElementById("acctSaveLabel").textContent = acctDraft.editingEmail
       ? t("حفظ التعديل", "Save changes")
       : t("إضافة الإيميل", "Add the email");
@@ -11420,81 +11388,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
   });
   /* ---------- changing the password inside the app ---------- */
-  /* ---------- the simple «إضافة حساب» card ---------- */
-  (function addAccountCard(){
-    var addBtn = document.getElementById("aaAdd");
-    if(!addBtn) return;
-    function say(text, ok){
-      var m = document.getElementById("aaMsg");
-      if(!m) return;
-      m.textContent = text || "";
-      m.className = "aa-msg " + (ok ? "ok" : "bad");
-    }
-    function renderList(){
-      var box = document.getElementById("aaList");
-      if(!box) return;
-      var users = loadUsers();
-      var en = document.documentElement.lang === "en";
-      box.innerHTML = users.map(function(u){
-        var title = u.title || u.role || "";
-        return '<div class="aa-row"><span class="r-mail">' + esc(u.email) + '</span>'
-          + '<span class="r-role">' + esc(title) + '</span>'
-          + '<button type="button" class="r-del" data-aa-del="' + esc(u.email) + '">'
-          + (en ? "Remove" : "مسح") + '</button></div>';
-      }).join("");
-      [].forEach.call(box.querySelectorAll("[data-aa-del]"), function(b){
-        b.addEventListener("click", function(){
-          var email = b.getAttribute("data-aa-del");
-          var target = document.querySelector('[data-acct-delete="' + email + '"]');
-          if(target){
-            target.click();
-            /* the person is asked to confirm first, so the list is drawn again
-               after that, and the new list goes to the server so his email is
-               gone from the row as well */
-            setTimeout(function(){ renderList(); if(window.__qcPushUsers) window.__qcPushUsers(); }, 2200);
-            setTimeout(function(){ renderList(); }, 4500);
-          }
-          else say(en ? "That account is not in the list below" : "مش لاقي الحساب ده في القائمة", false);
-        });
-      });
-    }
-    addBtn.addEventListener("click", function(){
-      var email = String((document.getElementById("aaEmail") || {}).value || "").trim().toLowerCase();
-      var roleEl = document.getElementById("aaRole");
-      var role = roleEl ? roleEl.value : "";
-      var en = document.documentElement.lang === "en";
-      if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)){
-        say(en ? "Write a valid email" : "اكتب إيميل صح", false);
-        return;
-      }
-      if(loadUsers().some(function(u){ return u.email === email; })){
-        say(en ? "This email is already added" : "الإيميل ده مضاف قبل كده", false);
-        return;
-      }
-      var e1 = document.getElementById("acctEmail"), t1 = document.getElementById("acctTitle");
-      if(!e1 || !t1){ say(en ? "The accounts form is missing" : "مش لاقي نموذج الحسابات", false); return; }
-      e1.value = email;
-      e1.dispatchEvent(new Event("input", { bubbles:true }));
-      t1.value = role;
-      t1.dispatchEvent(new Event("input", { bubbles:true }));
-      var save = document.getElementById("acctSaveBtn");
-      if(save) save.click();
-      setTimeout(function(){
-        var err = ((document.getElementById("acctError") || {}).textContent || "").trim();
-        if(err){ say(err, false); return; }
-        say(en ? "Added \u2713 " + email : "تمت الإضافة \u2713 — " + email, true);
-        var box = document.getElementById("aaEmail");
-        if(box) box.value = "";
-        renderList();
-        /* send the account list to the server now, so the person can sign in
-           on his own phone straight away */
-        if(window.__qcPushUsers) window.__qcPushUsers();
-      }, 800);
-    });
-    renderList();
-    var nav = document.querySelector('[data-page="accounts"]');
-    if(nav) nav.addEventListener("click", function(){ setTimeout(renderList, 500); });
-  })();
 
   function openChangePassword(){
     if(!currentUser) return;
@@ -11574,6 +11467,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       });
     });
   }
+  /* a person added here has to reach the server at once, so he can make his
+     account on his own phone straight away */
+  (function(){
+    var b = document.getElementById("acctSaveBtn");
+    if(!b) return;
+    b.addEventListener("click", function(){
+      setTimeout(function(){ if(window.__qcPushUsers) window.__qcPushUsers(); }, 1200);
+    });
+  })();
+
   /* changing the password lives in الحسابات only, never on the home page */
   var passHome = document.getElementById("passBtn");
   if(passHome) passHome.addEventListener("click", openChangePassword);
