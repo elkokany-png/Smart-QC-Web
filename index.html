@@ -9079,16 +9079,33 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(/^[=+\-@\t\r]/.test(text)) text = "'" + text;
     return '"' + text.replace(/"/g, '""') + '"';
   }
+  /* the app shell saves the file from `content`, a base64 string
+     (it writes it with base64 encoding and opens the phone share
+     sheet). `text` stays for anything that still reads the raw
+     text, so both shapes of shell work. */
+  function base64Utf8(text){
+    try{
+      var bytes = new TextEncoder().encode(text), bin = "";
+      for(var i = 0; i < bytes.length; i += 8192){
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      }
+      return btoa(bin);
+    }catch(e){
+      return btoa(unescape(encodeURIComponent(text)));
+    }
+  }
   function downloadCSV(filename, headers, rows){
     var lines = [headers.map(csvCell).join(",")].concat(
       rows.map(function(r){ return r.map(csvCell).join(","); }));
+    var payload = "\ufeff" + lines.join("\r\n");
     var bridge = nativeBridge();
     if(bridge){
       try{
         bridge.postMessage(JSON.stringify({
           type:"downloadFile", filename:filename,
           mime:"text/csv;charset=utf-8",
-          text:"\ufeff" + lines.join("\r\n")}));
+          content:base64Utf8(payload),
+          text:payload}));
         toast(t("تم تنزيل ملف Excel ✓","Excel file downloaded ✓"));
         return;
       }catch(e){ /* fall through to the browser download */ }
@@ -9948,9 +9965,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           var reader = new FileReader();
           reader.onload = function(){
             try{
+              var durl = String(reader.result);
+              var cut = durl.indexOf(",");
               bridge.postMessage(JSON.stringify({
                 type:"downloadFile", filename:filename,
-                mime:"application/pdf", dataUrl:String(reader.result)}));
+                mime:"application/pdf",
+                content: cut >= 0 ? durl.slice(cut + 1) : durl,
+                dataUrl:durl}));
             }catch(e){ downloadFile(currentPdfUrl, filename); }
           };
           reader.onerror = function(){ downloadFile(currentPdfUrl, filename); };
