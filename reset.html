@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كلمة سر جديدة — Smart QC</title>
+<style>
+  :root{ --blue:#0b4fd6; --ink:#12203c; --muted:#5b6b86; --line:#d8e2f5; }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:22px;
+    font-family:"Segoe UI",Tahoma,system-ui,sans-serif;
+    background:linear-gradient(160deg,#3f7fb5,#2c6ea6 45%,#eef3fb 45%,#eef3fb);
+    color:var(--ink);
+  }
+  .card{
+    width:100%; max-width:420px; background:#fff; border-radius:20px; padding:22px 20px 24px;
+    box-shadow:0 12px 30px rgba(16,40,90,.18);
+  }
+  .brand{display:flex; align-items:center; gap:10px; justify-content:flex-start; margin-bottom:14px}
+  .brand b{font-size:17px}
+  .brand span{display:block; font-size:11.5px; color:var(--muted)}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800}
+  h1{font-size:19px; margin:6px 0 4px}
+  p.sub{margin:0 0 16px; color:var(--muted); font-size:13px; line-height:1.6}
+  label{display:block; font-weight:700; font-size:13px; margin:12px 0 6px}
+  input{
+    width:100%; padding:12px 13px; border:1px solid var(--line); border-radius:12px;
+    font-size:15px; font-family:inherit;
+  }
+  input:focus{outline:2px solid rgba(11,79,214,.25); border-color:var(--blue)}
+  button{
+    width:100%; margin-top:16px; padding:13px; border:0; border-radius:13px;
+    background:var(--blue); color:#fff; font-weight:800; font-size:15px; font-family:inherit; cursor:pointer;
+  }
+  button:disabled{opacity:.6}
+  .msg{margin-top:12px; font-size:13.5px; font-weight:700; line-height:1.6}
+  .msg.bad{color:#e11d48}
+  .msg.ok{color:#0f7a3d}
+  .back{display:block; margin-top:16px; text-align:center; font-size:13px; color:var(--blue); text-decoration:none; font-weight:700}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <div class="logo">QC</div>
+      <div><b>Smart QC</b><span>نظام ضبط الجودة</span></div>
+    </div>
+    <h1>كلمة سر جديدة</h1>
+    <p class="sub">اكتب كلمة السر الجديدة مرتين، وبعدها افتح التطبيق وسجّل دخولك بها.</p>
+    <form id="f">
+      <label for="p1">كلمة السر الجديدة</label>
+      <input id="p1" type="password" autocomplete="new-password" minlength="6">
+      <label for="p2">تأكيد كلمة السر</label>
+      <input id="p2" type="password" autocomplete="new-password" minlength="6">
+      <button id="btn" type="submit">حفظ كلمة السر</button>
+      <div class="msg" id="msg"></div>
+    </form>
+    <a class="back" href="https://elkokany-png.github.io/Smart-QC-Web/">رجوع للتطبيق</a>
+  </div>
+<script>
+(function(){
+  "use strict";
+  var CLOUD = "https://obqsvapqwgzfbiydomht.supabase.co";
+  var KEY = "sb_publishable_Ggs0OGfyvL5UfBlFd8AdLA_nG6Eme1l";
+  var msg = document.getElementById("msg");
+  function say(text, kind){ msg.textContent = text; msg.className = "msg " + (kind || ""); }
+  function tokenFromUrl(){
+    var h = location.hash.replace(/^#/, "");
+    var q = location.search.replace(/^\?/, "");
+    function pick(s){
+      var out = "";
+      s.split("&").forEach(function(kv){
+        var p = kv.split("=");
+        if(p[0] === "access_token") out = decodeURIComponent(p[1] || "");
+      });
+      return out;
+    }
+    return pick(h) || pick(q);
+  }
+  var token = tokenFromUrl();
+  if(!token) say("الرابط ده مش صالح أو انتهت صلاحيته. اطلب رابط جديد من التطبيق.", "bad");
+  document.getElementById("f").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var p1 = document.getElementById("p1").value;
+    var p2 = document.getElementById("p2").value;
+    if(!token){ say("الرابط ده مش صالح. اطلب رابط جديد من التطبيق.", "bad"); return; }
+    if(p1.length < 6){ say("كلمة السر لازم تكون 6 حروف أو أرقام على الأقل", "bad"); return; }
+    if(p1 !== p2){ say("كلمتين السر مش زي بعض", "bad"); return; }
+    var btn = document.getElementById("btn");
+    btn.disabled = true;
+    say("بنسجّل كلمة السر…");
+    fetch(CLOUD + "/auth/v1/user", {
+      method: "PUT",
+      headers: { "apikey": KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ password: p1 })
+    }).then(function(r){ return r.json().then(function(b){ return { ok:r.ok, body:b }; }); })
+      .then(function(res){
+        btn.disabled = false;
+        if(res.ok){ say("تم حفظ كلمة السر ✓ — افتح التطبيق وسجّل دخولك بها.", "ok"); }
+        else { say("مش عرفنا نحفظ كلمة السر. اطلب رابط جديد من التطبيق وجرّب تاني.", "bad"); }
+      })
+      .catch(function(){
+        btn.disabled = false;
+        say("مفيش اتصال. جرّب تاني لما النت يرجع.", "bad");
+      });
+  });
+})();
+</script>
+</body>
+</html>
