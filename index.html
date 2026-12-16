@@ -13983,7 +13983,10 @@ if('serviceWorker' in navigator){
       if(!ok) return;
       return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
         var row = (r.body && r.body[0]) || null;
-        if(!row){ if(window.__qcSyncOk) window.__qcSyncOk(); return; }
+        /* no row for this account at all: show the old shared copy rather than
+           an empty log (this happens when the account's email on this phone is
+           not exactly the one the old shared copy knows) */
+        if(!row){ if(window.__qcSyncOk) window.__qcSyncOk(); fallbackToLegacy(); return; }
         if(row.rev === rev && !force){ if(window.__qcSyncOk) window.__qcSyncOk(); return; }
         rev = row.rev;
         var server = row.data || {};
