@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تنزيل الملف</title>
+<style>
+  :root{--ink:#0e2a3f;--muted:#5a6b86;--bg:#eef3f8;--card:#fff;--line:#d7e3ef}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+       min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{background:var(--card);border-radius:18px;box-shadow:0 8px 30px rgba(14,42,63,.12);padding:22px;max-width:420px;width:100%;text-align:center}
+  h1{font-size:19px;margin:0 0 8px}
+  p{font-size:14px;color:var(--muted);margin:0 0 16px;line-height:1.6}
+  .btn{display:inline-block;background:#0e2a3f;color:#fff;border:none;border-radius:12px;padding:14px 22px;
+       font-size:16px;font-weight:800;width:100%;cursor:pointer}
+  .name{font-size:13px;color:var(--muted);word-break:break-all;margin-top:12px}
+  .err{color:#c62828;font-weight:700}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="ttl">تنزيل الملف</h1>
+  <p id="msg">الملف بيتم تجهيزه، لو مجاش لوحده دوس الزرار.</p>
+  <button class="btn" id="go" type="button">تنزيل الملف</button>
+  <div class="name" id="nm"></div>
+</div>
+<script>
+(function(){
+  function b64ToBytes(b64){
+    var bin = atob(b64.replace(/-/g,'+').replace(/_/g,'/'));
+    var out = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function parse(){
+    var h = String(location.hash || '').replace(/^#/,'');
+    var name = 'file.csv', data = '', mime = 'text/csv;charset=utf-8';
+    h.split('&').forEach(function(kv){
+      var i = kv.indexOf('='); if(i < 0) return;
+      var k = kv.slice(0,i), v = kv.slice(i+1);
+      if(k === 'n') name = decodeURIComponent(v);
+      if(k === 'm') mime = decodeURIComponent(v);
+      if(k === 'd') data = decodeURIComponent(v);
+    });
+    return {name:name, data:data, mime:mime};
+  }
+  var p = parse();
+  document.getElementById('nm').textContent = p.name;
+  if(!p.data){
+    document.getElementById('msg').innerHTML = '<span class="err">مفيش ملف في الرابط.</span>';
+    return;
+  }
+  var blob;
+  try{
+    blob = new Blob([b64ToBytes(p.data)], {type:p.mime});
+  }catch(e){
+    document.getElementById('msg').innerHTML = '<span class="err">الملف مش مقروء.</span>';
+    return;
+  }
+  var url = URL.createObjectURL(blob);
+  function save(){
+    var a = document.createElement('a');
+    a.href = url; a.download = p.name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  document.getElementById('go').addEventListener('click', save);
+  setTimeout(save, 350);
+})();
+</script>
+</body>
+</html>

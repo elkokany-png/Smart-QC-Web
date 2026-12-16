@@ -9094,6 +9094,63 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return btoa(unescape(encodeURIComponent(text)));
     }
   }
+  /* Shells up to 1.2.5 save a download with the old expo-file-system
+     API, which no longer exists in SDK 54, so the shell throws and
+     nothing arrives. For those shells the page hands the file to the
+     phone browser instead, which downloads it normally. 1.2.6 and
+     later get the file straight through the shell. */
+  function shellVersionCode(){
+    var m = /SmartQCApp\/(\d+(?:\.\d+)*)/i.exec(navigator.userAgent || "");
+    if(!m) return null;
+    var v = m[1].split(".");
+    return (+v[0] || 0) * 10000 + (+v[1] || 0) * 100 + (+v[2] || 0);
+  }
+  function shellExportNeedsBrowser(){
+    var c = shellVersionCode();
+    return c !== null && c <= 10205;
+  }
+  function browserDownloadUrlB64(filename, mime, b64){
+    var base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
+    var safe = String(b64).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return base + "download.html#n=" + encodeURIComponent(filename)
+         + "&m=" + encodeURIComponent(mime) + "&d=" + encodeURIComponent(safe);
+  }
+  /* The app shell answers with window.__dlResult("ok") when the file
+     was written and shared, or ("err") when it failed. Nothing is
+     said to the user until that answer arrives, so the page can no
+     longer claim a download that did not happen. */
+  var dlPending = null;
+  window.__dlResult = function(state){
+    var job = dlPending;
+    if(!job) return;
+    dlPending = null;
+    clearTimeout(job.timer);
+    if(state === "ok") job.ok(); else job.err(state || "err");
+  };
+  function waitShellSave(ok, err){
+    if(dlPending){ try{ clearTimeout(dlPending.timer); }catch(e){} }
+    var job = {ok:ok, err:err, timer:null};
+    job.timer = setTimeout(function(){
+      if(dlPending === job){
+        dlPending = null;
+        err("timeout");
+      }
+    }, 12000);
+    dlPending = job;
+  }
+  function browserDownloadUrl(filename, mime, text){
+    return browserDownloadUrlB64(filename, mime, base64Utf8(text));
+  }
+  function openInBrowserB64(filename, mime, b64){
+    var bridge = nativeBridge();
+    if(!bridge) return false;
+    var url = browserDownloadUrlB64(filename, mime, b64);
+    if(url.length > 200000) return false;
+    try{
+      bridge.postMessage(JSON.stringify({type:"openUrl", url:url}));
+      return true;
+    }catch(e){ return false; }
+  }
   function downloadCSV(filename, headers, rows){
     var lines = [headers.map(csvCell).join(",")].concat(
       rows.map(function(r){ return r.map(csvCell).join(","); }));
@@ -9101,12 +9158,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var bridge = nativeBridge();
     if(bridge){
       try{
+        if(shellExportNeedsBrowser() && openInBrowserB64(filename, "text/csv;charset=utf-8", base64Utf8(payload))){
+          toast(t("الملف بيتنزّل من المتصفح ✓","The file downloads in the browser ✓"));
+          return;
+        }
+        waitShellSave(
+          function(){ toast(t("تم تنزيل ملف Excel ✓","Excel file downloaded ✓")); },
+          function(){ toast(t("الملف ما اتحفظش — جرب تاني","The file was not saved — try again")); });
         bridge.postMessage(JSON.stringify({
           type:"downloadFile", filename:filename,
           mime:"text/csv;charset=utf-8",
           content:base64Utf8(payload),
           text:payload}));
-        toast(t("تم تنزيل ملف Excel ✓","Excel file downloaded ✓"));
         return;
       }catch(e){ /* fall through to the browser download */ }
     }
@@ -9967,17 +10030,23 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             try{
               var durl = String(reader.result);
               var cut = durl.indexOf(",");
+              var b64 = cut >= 0 ? durl.slice(cut + 1) : durl;
+              if(shellExportNeedsBrowser() && openInBrowserB64(filename, "application/pdf", b64)){
+                return;
+              }
+              waitShellSave(
+                function(){ setStatus(t("بدأ تنزيل PDF على الجهاز ✓ هتلاقيه في التنزيلات، وبعدها ابعته زي ما تحب.",
+                                        "PDF download started \u2713 You will find it in Downloads, then send it however you like.")); },
+                function(){ setStatus(t("الملف ما اتحفظش — جرب تاني","The file was not saved — try again")); });
               bridge.postMessage(JSON.stringify({
                 type:"downloadFile", filename:filename,
                 mime:"application/pdf",
-                content: cut >= 0 ? durl.slice(cut + 1) : durl,
+                content:b64,
                 dataUrl:durl}));
             }catch(e){ downloadFile(currentPdfUrl, filename); }
           };
           reader.onerror = function(){ downloadFile(currentPdfUrl, filename); };
           reader.readAsDataURL(file);
-          setStatus(t("بدأ تنزيل PDF على الجهاز ✓ هتلاقيه في التنزيلات، وبعدها ابعته زي ما تحب.",
-                      "PDF download started \u2713 You will find it in Downloads, then send it however you like."));
           return;
         }catch(e){ /* fall through to the browser download */ }
       }
