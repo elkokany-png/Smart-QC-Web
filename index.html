@@ -787,6 +787,9 @@ main{padding:10px 12px 104px}
 [hidden]{display:none !important}
 .seg.view-seg .chip svg{display:inline-block;width:17px;height:17px}
 .chart-sub{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:5px 14px;margin:8px 2px 2px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.chart-legend .cl-item{white-space:nowrap}
+.chart-legend .cl-item b{color:var(--ink,#111c33);font-weight:900}
 .chart-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:4px 2px 12px}
 .chart-pick .cp-lbl{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--muted);margin-inline-end:2px}
 .chart-pick .cp-lbl svg{width:18px;height:18px}
@@ -7934,11 +7937,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
        carries, so nothing in the legend is a slice that is not drawn */
     var shown = [];
     values.forEach(function(v, i){ if(v) shown.push({l: labels[i], v: v}); });
-    out += shown.map(function(o, i){
-      return '<text x="' + (10 + i * 62) + '" y="' + (H - 8) + '" font-size="10.5" font-weight="700" fill="#6b7684">'
-        + esc(o.l) + ' ' + o.v + '</text>';
+    /* the labels live in a normal wrapped row under the chart, not inside the
+       drawing: an Arabic label can then take the width it needs instead of
+       being clipped at the edge of a phone */
+    var legend = shown.map(function(o){
+      return '<span class="cl-item">' + esc(o.l) + ' <b>' + o.v + '</b></span>';
     }).join("");
-    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + out + '</svg>';
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + out + '</svg>'
+      + '<div class="chart-legend">' + legend + '</div>';
   }
   function barsSVG(values, labels){
     var W = 340, H = 196, padL = 34, padR = 14, padT = 22, padB = 32;
