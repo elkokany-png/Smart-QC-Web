@@ -3746,6 +3746,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </div>
       </div>
 
+      <div class="card pass-card">
+        <span class="pc-ic"><svg class="ic"><use href="#i-key"/></svg></span>
+        <div class="pc-body">
+          <div class="pc-title" data-ar="كلمة السر بتاعتك" data-en="Your password">كلمة السر بتاعتك</div>
+          <div class="pc-note" data-ar="غيّرها لأي حاجة تحبها — بتتغير على التليفون وعلى السيرفر مع بعض." data-en="Change it to anything you like. It changes on the phone and on the server together.">غيّرها لأي حاجة تحبها — بتتغير على التليفون وعلى السيرفر مع بعض.</div>
+        </div>
+        <button type="button" class="pc-btn" id="passBtnPage">
+          <svg class="ic"><use href="#i-key"/></svg>
+          <span data-ar="تغيير كلمة السر" data-en="Change password">تغيير كلمة السر</span>
+        </button>
+      </div>
+
       <div class="card" id="navOrderCard" hidden>
         <div class="acct-form-title"><svg class="ic"><use href="#i-sort"/></svg><span data-ar="ترتيب القائمة اللي تحت" data-en="Bottom menu order">ترتيب القائمة اللي تحت</span></div>
         <p class="perm-note" data-ar="رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. الحسابات بتفضل لمدير التطبيق بس مهما كان مكانها." data-en="Reorder the menu sections from scratch with the arrows: move a section up or down and the order is saved and shows for everyone. A new section can sit beside NCR or any other section from the Add section button in the menu. Accounts stays for the App Manager only wherever it sits.">رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. الحسابات بتفضل لمدير التطبيق بس مهما كان مكانها.</p>
@@ -11348,7 +11360,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
   });
   /* ---------- changing the password inside the app ---------- */
-  document.getElementById("passBtn").addEventListener("click", function(){
+  function openChangePassword(){
     if(!currentUser) return;
     var en = document.documentElement.lang === "en";
     openModal(en ? "Change the password" : "\u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",
@@ -11415,7 +11427,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         });
       });
     });
-  });
+  }
+  document.getElementById("passBtn").addEventListener("click", openChangePassword);
+  var passPage = document.getElementById("passBtnPage");
+  if(passPage) passPage.addEventListener("click", openChangePassword);
 
   document.getElementById("logoutBtn").addEventListener("click", function(){
     var email = currentUser ? currentUser.email : "";
@@ -15105,6 +15120,26 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
 })();
 </script>
 <style>
+.pass-card{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.pass-card .pc-ic{
+  width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;
+  background:#e8f0ff;color:#0b4fd6;
+}
+.pass-card .pc-ic svg{width:20px;height:20px}
+.pass-card .pc-body{flex:1 1 160px;min-width:0}
+.pass-card .pc-title{font-weight:900;font-size:14.5px}
+.pass-card .pc-note{font-size:12.5px;opacity:.75;margin-top:2px;line-height:1.5}
+.pass-card .pc-btn{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:7px;
+  padding:11px 16px; border:0; border-radius:13px; background:#0b4fd6; color:#fff;
+  font-family:inherit; font-weight:800; font-size:13.5px; cursor:pointer;
+}
+.pass-card .pc-btn svg{width:15px;height:15px}
+html[data-theme="dark"] .pass-card .pc-ic{background:#1e2c45;color:#7fb0ff}
+@media (max-width:520px){
+  .pass-card .pc-btn{flex:1 1 100%}
+}
+
 .pass-form label{display:block;font-weight:800;font-size:13px;margin:12px 0 6px}
 .pass-form input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font-family:inherit;font-size:15px}
 .pass-form .cp-save{width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#0b4fd6;color:#fff;font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer}
