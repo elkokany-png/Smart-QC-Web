@@ -10827,6 +10827,37 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var existing = users.filter(function(u){ return u.email === email; })[0];
 
     if(authMode === "register"){
+      /* A device that has never seen this account has no account list, so it
+         opens on "create account". Ask the server first: if this email already
+         has an account there, this is a sign-in and not a new account. */
+      if(!existing && !hasAppManager(users) && window.__qcSyncSignIn
+         && !window["__qcCloudTry:" + email]){
+        window["__qcCloudTry:" + email] = 1;
+        authInfo(t("بجيب حسابك وبياناتك من السيرفر…", "Fetching your account and your data from the server…"));
+        window.__qcSyncSignIn(email, password).then(function(res){
+          window.__qcCloudRetry = 0;
+          var now = loadUsers().filter(function(u){ return u.email === email; })[0];
+          if(res && res.ok && now){
+            window.__qcCloudVerified = email;
+            setAuthMode("login");
+            setAuthEntrance(entranceForUser(now));
+            document.getElementById("authEmail").value = email;
+            document.getElementById("authPassword").value = password;
+            var f1 = document.getElementById("authForm");
+            if(f1) f1.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+            return;
+          }
+          if(res && !res.ok && res.exists){
+            authError(t("الإيميل ده عليه حساب على السيرفر بكلمة سر تانية — اكتب كلمة السر الصح",
+                        "This email already has an account on the server with a different password — write the right password"));
+            document.getElementById("authPassword").focus();
+            return;
+          }
+          var f2 = document.getElementById("authForm");
+          if(f2) f2.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+        }).catch(function(){ window.__qcCloudRetry = 0; });
+        return;
+      }
       var name = document.getElementById("authName").value.trim();
       if(name.length < 2){
         authError(t("اكتب اسمك أولاً", "Write your name first"));
@@ -10912,6 +10943,32 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
     /* تسجيل الدخول من الدخلة الصح */
     if(!existing){
+      /* A device that has never seen this account has no account list yet.
+         Ask the server first: signing in there brings the account list and the
+         records down, and then the same login runs again and finds it. */
+      if(window.__qcSyncSignIn && !window["__qcCloudTry:" + email]){
+        window["__qcCloudTry:" + email] = 1;
+        authInfo(t("بجيب حسابك وبياناتك من السيرفر…", "Fetching your account and your data from the server…"));
+        window.__qcSyncSignIn(email, password).then(function(res){
+          window.__qcCloudRetry = 0;
+          var now = loadUsers().filter(function(u){ return u.email === email; })[0];
+          if(res && res.ok && now){
+            window.__qcCloudVerified = email;
+            var f3 = document.getElementById("authForm");
+            if(f3) f3.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+            return;
+          }
+          if(res && !res.ok && res.exists){
+            authError(t("كلمة السر غلط، جرّب تاني", "Wrong password, try again"));
+            document.getElementById("authPassword").focus();
+            return;
+          }
+          authError(t("البريد ده مش مسجل في الحسابات — مدير التطبيق لازم يدخّله الأول من صفحة الحسابات",
+                      "This email is not entered in Accounts — the App Manager must enter it first from the Accounts page"));
+        }).catch(function(){ window.__qcCloudRetry = 0; });
+        return;
+      }
+      window.__qcCloudRetry = 0;
       authError(t("البريد ده مش مسجل في الحسابات — مدير التطبيق لازم يدخّله الأول من صفحة الحسابات",
                   "This email is not entered in Accounts — the App Manager must enter it first from the Accounts page"));
       return;
@@ -10929,6 +10986,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     hashPassword(password, existing.salt,
       String(existing.hash).charAt(0)).then(function(hash){
       if(hash !== existing.hash){
+        /* the server just verified this password for this email: the account's
+           password is right and the copy kept on this device was the old one */
+        if(window.__qcCloudVerified === email){
+          window.__qcCloudVerified = "";
+          hashPassword(password, existing.salt).then(function(fresh){
+            existing.hash = fresh;
+            saveUsers(users);
+            var f4 = document.getElementById("authForm");
+            if(f4) f4.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+          });
+          return;
+        }
         authError(t("كلمة السر غلط، جرّب تاني",
                     "Wrong password, try again"));
         document.getElementById("authPassword").focus();
@@ -12215,6 +12284,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
     return {
       v:1, lang:lang,
+      /* the account list travels with the account's own row, so a device that
+         has never seen the account can recognise it and sign in */
+      users:loadUsers(),
       records:carryUnknown(records), ncrEntries:carryUnknown(ncrEntries),
       returnsList:carryUnknown(returnsList), complaintsList:carryUnknown(complaintsList),
       auditsList:carryUnknown(auditsList), calTools:carryUnknown(calTools),
@@ -13592,7 +13664,19 @@ if('serviceWorker' in navigator){
 (function(){
   var CLOUD = "https://obqsvapqwgzfbiydomht.supabase.co";
   var PUBKEY = "sb_publishable_Ggs0OGfyvL5UfBlFd8AdLA_nG6Eme1l";
-  var ROW = "smartqc-main";
+  /* The old shared row. It is READ ONLY from now on: only ever read, to seed an
+     account's own row the first time. Nothing writes to it. */
+  var LEGACY = "smartqc-main";
+  /* every account has its own row, so no account can read or overwrite
+     another account's data */
+  function rowOf(email){
+    var e = String(email || "").toLowerCase().trim();
+    if(!e) return "";
+    var h = 0;
+    for(var i = 0; i < e.length; i++){ h = (h * 31 + e.charCodeAt(i)) >>> 0; }
+    return "acct-" + e.replace(/[^a-z0-9]+/g, "-").slice(0, 40) + "-" + h.toString(36);
+  }
+  var ROW = "", ACCT = "";
   var STORE = "smartqc-sync-v1";
   var SNAP = "smartqc-sync-snap-v1";
   var LISTS = ["records","ncrEntries","returnsList","complaintsList","auditsList","calTools"];
@@ -13606,7 +13690,13 @@ if('serviceWorker' in navigator){
   function writeJson(key, value){
     try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
   }
-  function readSess(){ sess = readJson(STORE, null); return sess; }
+  function readSess(){
+    sess = readJson(STORE, null);
+    /* the row belongs to the signed-in account, also when the session comes
+       back from the device instead of a fresh sign-in */
+    if(sess && sess.email && !ROW){ ACCT = String(sess.email).toLowerCase().trim(); ROW = rowOf(sess.email); }
+    return sess;
+  }
   function writeSess(s){ sess = s; writeJson(STORE, s); }
   function hash(text){
     var h = 5381, i;
@@ -13755,6 +13845,7 @@ if('serviceWorker' in navigator){
 
   /* ---------- push what is pending ---------- */
   function flush(){
+    if(!ROW) return Promise.resolve();
     if(flushing) return Promise.resolve();
     var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
     if(!local) return Promise.resolve();
@@ -13812,6 +13903,7 @@ if('serviceWorker' in navigator){
 
   /* ---------- read the server's copy ---------- */
   function pull(force){
+    if(!ROW) return Promise.resolve();
     return ensureAuth().then(function(ok){
       if(!ok) return;
       return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
@@ -13836,10 +13928,37 @@ if('serviceWorker' in navigator){
     }).catch(function(){});
   }
 
+  /* First time this account signs in: copy the old shared row into the
+     account's own row. Read from the legacy row, write only the new one. */
+  function seedOwnRow(){
+    if(!ROW) return Promise.resolve();
+    return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
+      var own = (r.body && r.body[0]) || null;
+      if(own) return;
+      return request("/rest/v1/qc_sync?id=eq." + LEGACY + "&select=rev,data").then(function(r2){
+        var old = (r2.body && r2.body[0]) || null;
+        if(!old) return;
+        /* only an account that already exists in the old shared row takes a
+           copy of it: a brand new account starts empty */
+        var known = ((old.data && old.data.users) || []).some(function(u){
+          return u && String(u.email || "").toLowerCase().trim() === ACCT;
+        });
+        if(!known) return;
+        var payload = { id: ROW, rev: 1, data: old.data || {}, device: DEVICE, updated_at: new Date().toISOString() };
+        return request("/rest/v1/qc_sync", {
+          method: "POST",
+          headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+          body: JSON.stringify([payload])
+        });
+      });
+    }).catch(function(){});
+  }
   function start(){
     if(ticker) return;
     snap = readJson(SNAP, {}) || {};
-    if(navigator.onLine !== false){ flush(); pull(true); }
+    if(navigator.onLine !== false){
+      seedOwnRow().then(function(){ flush(); pull(true); });
+    }
     else { var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null; paintPending(st); }
     ticker = setInterval(function(){
       if(document.hidden) return;
@@ -13857,16 +13976,37 @@ if('serviceWorker' in navigator){
       paintPending(st);
     });
   }
+  function localUsers(){
+    try{ return JSON.parse(localStorage.getItem("smartqc-users-v1") || "[]") || []; }
+    catch(e){ return []; }
+  }
+  /* signs in, then brings the account's row down, and answers when both are
+     done so the login screen can carry on with what actually arrived */
   window.__qcSyncSignIn = function(email, password){
-    if(!email || !password) return;
+    if(!email || !password) return Promise.resolve({ ok:false, exists:false });
+    ACCT = String(email || "").toLowerCase().trim();
+    ROW = rowOf(email);
     readSess();
-    if(sess && sess.email === email && sess.expires_at && sess.expires_at > Date.now() + 60000){ start(); return; }
-    authCall("token?grant_type=password", { email: email, password: password }).then(function(r){
-      if(r.ok && keepSession(r.body)){ start(); return; }
+    function settle(){
+      start();
+      return seedOwnRow().then(function(){ return pull(true); }).then(function(){
+        return { ok:true, exists:true, users:localUsers() };
+      }).catch(function(){ return { ok:true, exists:true, users:localUsers() }; });
+    }
+    if(sess && String(sess.email || "").toLowerCase() === ACCT
+       && sess.expires_at && sess.expires_at > Date.now() + 60000){
+      return settle();
+    }
+    return authCall("token?grant_type=password", { email: email, password: password }).then(function(r){
+      if(r.ok && keepSession(r.body)) return settle();
       return authCall("signup", { email: email, password: password }).then(function(r2){
-        if(r2.ok && keepSession(r2.body)){ start(); }
+        if(r2.ok && keepSession(r2.body)) return settle();
+        var msg = "";
+        try{ msg = JSON.stringify(r2.body || "").toLowerCase(); }catch(e){ msg = ""; }
+        var exists = r2.status === 422 || /already|registered|exists/.test(msg);
+        return { ok:false, exists:exists };
       });
-    }).catch(function(){});
+    }).catch(function(){ return { ok:false, exists:false }; });
   };
   window.__qcSyncLocalSaved = function(payload){
     var state = null;
