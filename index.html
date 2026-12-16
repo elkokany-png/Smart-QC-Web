@@ -787,6 +787,15 @@ main{padding:10px 12px 104px}
 [hidden]{display:none !important}
 .seg.view-seg .chip svg{display:inline-block;width:17px;height:17px}
 .chart-sub{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+.ch-shape{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#41557a;flex:none;margin-inline-start:6px}
+.ch-shape .ic{width:18px;height:18px}
+.ch-shape-menu{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 8px}
+.ch-shape-menu[hidden]{display:none}
+.cs-opt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 7px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:10.5px;font-weight:800;color:#41557a}
+.cs-opt.sel{border-color:#0b63e5;background:#eaf2ff;color:#0b4fd6}
+.cs-thumb{width:34px;height:24px}
+html[data-theme="dark"] .ch-shape,html[data-theme="dark"] .cs-opt{background:#1e2c45;border-color:#2b3f60;color:#cdd8ee}
+html[data-theme="dark"] .cs-opt.sel{background:#20355a;border-color:#3f6fbf;color:#cfe0f7}
 .chart-legend{display:flex;flex-wrap:wrap;gap:5px 14px;margin:8px 2px 2px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .chart-legend .cl-item{white-space:nowrap}
 .chart-legend .cl-item b{color:var(--ink,#111c33);font-weight:900}
@@ -3253,15 +3262,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div class="sc-note" id="anTotalsNote" data-ar="الأرقام اللي فوق لكل الأقسام مع بعض؛ كل قسم تحت بيبان رقمه لوحده." data-en="The numbers above are every department together; each department below shows its own number.">الأرقام اللي فوق لكل الأقسام مع بعض؛ كل قسم تحت بيبان رقمه لوحده.</div>
       </div>
       <h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="كل قسم وتحليل عيوبه تحته" data-en="Each department with its defect charts under it">كل قسم وتحليل عيوبه تحته</span></h2>
-      <div class="chart-pick" id="chartPick" role="group" aria-label="شكل الرسم البياني">
-        <span class="cp-lbl"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="شكل الرسم" data-en="Chart shape">شكل الرسم</span></span>
-        <button type="button" class="chip" data-chart="wave" data-ar="موجة" data-en="Wave">موجة</button>
-        <button type="button" class="chip" data-chart="line" data-ar="خط" data-en="Line">خط</button>
-        <button type="button" class="chip" data-chart="area" data-ar="منطقة" data-en="Area">منطقة</button>
-        <button type="button" class="chip" data-chart="bars" data-ar="أعمدة" data-en="Bars">أعمدة</button>
-        <button type="button" class="chip" data-chart="pie" data-ar="دائري" data-en="Pie">دائري</button>
-        <button type="button" class="chip" data-chart="doughnut" data-ar="دونات" data-en="Doughnut">دونات</button>
-      </div>
       <div id="analysisCharts"></div>
       <div id="customAnalysisWrap"></div>
       </div>
@@ -7780,8 +7780,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           {name: t("إجمالي المقبول","Total accepted"), v: o.accepted, cls: "tt-acc"},
           {name: t("إجمالي المرفوض","Total rejected"), v: o.rejected, cls: "tt-rej"}
         ];
-        ht.innerHTML = chartSVG([tb[0].v, tb[1].v, tb[2].v],
-          [t("مفحوص","Inspected"), t("مقبول","Accepted"), t("مرفوض","Rejected")]);
+        ht.innerHTML = shapeButton("home-totals") + shapeMenu("home-totals")
+          + chartSVG([tb[0].v, tb[1].v, tb[2].v],
+              [t("مفحوص","Inspected"), t("مقبول","Accepted"), t("مرفوض","Rejected")], "home-totals");
       }
     }
 
@@ -7892,6 +7893,52 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     try{ renderAnalysis(); }catch(e){}
     markChartPick();
   }
+  var CHART_MAP_KEY = "smartqc-chart-shapes-v1";
+  function chartMap(){
+    try{ return JSON.parse(localStorage.getItem(CHART_MAP_KEY) || "{}") || {}; }catch(e){ return {}; }
+  }
+  function chartShapeFor(key){
+    if(!key) return chartStyle();
+    var m = chartMap();
+    return m[key] || chartStyle();
+  }
+  function setChartShape(key, shape){
+    var m = chartMap();
+    if(key) m[key] = shape; else { try{ localStorage.setItem(CHART_STYLE_KEY, shape); }catch(e){} }
+    try{ localStorage.setItem(CHART_MAP_KEY, JSON.stringify(m)); }catch(e){}
+    try{ renderAnalysis(); }catch(e){}
+    try{ renderHome(); }catch(e){}
+  }
+  function shapeThumb(shape){
+    var w = 34, h = 24, o = '';
+    if(shape === "bars"){
+      o = '<rect x="4" y="12" width="5" height="8" rx="1.5"/><rect x="12" y="7" width="5" height="13" rx="1.5"/><rect x="20" y="4" width="5" height="16" rx="1.5"/><rect x="28" y="14" width="3" height="6" rx="1.5"/>';
+    } else if(shape === "pie"){
+      o = '<circle cx="17" cy="12" r="8.5" fill="#cfe0f7"/><path d="M17 12 L17 3.5 A8.5 8.5 0 0 1 25 14 Z" fill="#4378ae"/>';
+    } else if(shape === "doughnut"){
+      o = '<circle cx="17" cy="12" r="8.5" fill="none" stroke="#cfe0f7" stroke-width="4"/><path d="M17 3.5 A8.5 8.5 0 0 1 25 14" fill="none" stroke="#4378ae" stroke-width="4"/>';
+    } else if(shape === "line"){
+      o = '<path d="M4 18 L11 10 L18 14 L25 6 L30 9" fill="none" stroke="#4378ae" stroke-width="2.4" stroke-linecap="round"/>';
+    } else if(shape === "area"){
+      o = '<path d="M4 18 L11 10 L18 14 L25 6 L30 9 L30 21 L4 21 Z" fill="#cfe0f7"/><path d="M4 18 L11 10 L18 14 L25 6 L30 9" fill="none" stroke="#4378ae" stroke-width="2.2"/>';
+    } else {
+      o = '<path d="M4 18 C9 18 10 8 15 10 C20 12 21 16 26 12 C29 10 30 9 31 8" fill="none" stroke="#4378ae" stroke-width="2.4" stroke-linecap="round"/>';
+    }
+    return '<svg class="cs-thumb" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + o + '</svg>';
+  }
+  function shapeMenu(key){
+    var cur = chartShapeFor(key);
+    return '<div class="ch-shape-menu" data-shape-menu="' + esc(key) + '" hidden>'
+      + CHART_SHAPES.map(function(c){
+          return '<button type="button" class="cs-opt' + (cur === c[0] ? ' sel' : '') + '" data-shape-set="' + c[0] + '" data-shape-key="' + esc(key) + '">'
+            + shapeThumb(c[0]) + '<span>' + esc(t(c[1], c[2])) + '</span></button>';
+        }).join("")
+      + '</div>';
+  }
+  function shapeButton(key){
+    return '<button type="button" class="ch-shape" data-shape-btn="' + esc(key) + '" aria-label="' + esc(t("شكل الرسم", "Chart shape")) + '">'
+      + '<svg class="ic"><use href="#i-chart"/></svg></button>';
+  }
   function markChartPick(){
     var box = document.getElementById("chartPick");
     if(!box) return;
@@ -8000,8 +8047,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
     return s + '</svg>';
   }
-  function chartSVG(values, labels){
-    var shape = chartStyle();
+  function chartSVG(values, labels, key){
+    var shape = key ? chartShapeFor(key) : chartStyle();
     if(shape === "bars") return barsSVG(values, labels);
     if(shape === "pie") return pieSVG(values, labels, false);
     if(shape === "doughnut") return pieSVG(values, labels, true);
@@ -8096,7 +8143,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + '<span class="dg-name">' + esc(deptLabel(name)) + '</span>'
       + '<span class="dg-meta">' + esc(meta) + '</span></div>';
   }
-  function defectChartCard(name, values, labels, extraTrend){
+  function defectChartCard(name, values, labels, extraTrend, key){
     var total = values.reduce(function(x,y){ return x + y; }, 0);
     var peak = Math.max.apply(null, values);
     var recorded = values.filter(function(v){ return v > 0; });
@@ -8106,13 +8153,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     return '<div class="chart-card">'
       + '<div class="chart-head"><svg class="ic"><use href="#i-alert"/></svg>'
       + '<span class="ch-name">' + esc(term(name)) + '</span>'
-      + '<span class="ch-total">' + esc(t("الإجمالي","Total")) + ' ' + total + '</span></div>'
+      + '<span class="ch-total">' + esc(t("الإجمالي","Total")) + ' ' + total + '</span>'
+      + (key ? shapeButton(key) : '')
+      + '</div>'
+      + (key ? shapeMenu(key) : '')
       + '<p class="chart-trend"><svg class="ic" style="width:16px;height:16px;vertical-align:-3px;color:var(--teal-700)"><use href="' + trendIcon + '"/></svg> '
       + (extraTrend || '')
       + esc(t("أول تسجيل كان","First recorded")) + ' <b>' + first + '</b> '
       + esc(t("وآخر تسجيل بقى","latest recorded")) + ' <b>' + last + '</b> '
       + esc(t("· أعلى قيمة","· peak")) + ' <b>' + peak + '</b></p>'
-      + chartSVG(values, labels)
+      + chartSVG(values, labels, key)
       + '</div>';
   }
 
@@ -8210,8 +8260,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var body = shareMode
         ? defectChartCard(t("عيوب القسم", "Department defects"),
             cards.map(function(c){ return c.total; }),
-            cards.map(function(c){ return c.name; }))
-        : cards.map(function(c){ return defectChartCard(c.name, c.values, labels); }).join("");
+            cards.map(function(c){ return c.name; }), "", key + "|*")
+        : cards.map(function(c){ return defectChartCard(c.name, c.values, labels, "", key + "|" + c.name); }).join("");
       return '<div class="dept-group">' + deptGroupHead(g.dept, meta) + body + '</div>';
     }).join("");
     if(!sections){
@@ -11638,10 +11688,27 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
   /* changing the password lives in الحسابات only, never on the home page */
   (function(){
-    var box = document.getElementById("chartPick");
-    if(!box) return;
-    [].forEach.call(box.querySelectorAll("[data-chart]"), function(b){
-      b.addEventListener("click", function(){ setChartStyle(b.getAttribute("data-chart")); });
+    function menuFor(k){
+      var all = document.querySelectorAll("[data-shape-menu]");
+      for(var i = 0; i < all.length; i++){
+        if(all[i].getAttribute("data-shape-menu") === k) return all[i];
+      }
+      return null;
+    }
+    document.addEventListener("click", function(e){
+      var tgt = e.target;
+      while(tgt && tgt !== document.body && !tgt.getAttribute) tgt = tgt.parentNode;
+      var b = tgt && tgt.closest ? tgt.closest("[data-shape-btn]") : null;
+      if(b){
+        var k = b.getAttribute("data-shape-btn");
+        var m = menuFor(k);
+        if(m){ m.hidden = !m.hidden; }
+        return;
+      }
+      var o = tgt && tgt.closest ? tgt.closest("[data-shape-set]") : null;
+      if(o){
+        setChartShape(o.getAttribute("data-shape-key"), o.getAttribute("data-shape-set"));
+      }
     });
   })();
   var passHome = document.getElementById("passBtn");
