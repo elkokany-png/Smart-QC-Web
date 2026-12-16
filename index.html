@@ -15600,7 +15600,19 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
     }catch(e){}
   }
 
+  /* the update notice belongs to the installed app only: a browser always
+     loads the newest page, so there is nothing there to update */
+  function inShell(){
+    return /SmartQCApp/i.test(navigator.userAgent || "");
+  }
+
   function check(){
+    if(!inShell()){
+      if(card) card.hidden = true;
+      var dot = document.getElementById("bellDot");
+      if(dot) dot.style.display = "none";
+      return;
+    }
     if(!card || navigator.onLine === false) return;
     running().then(function(mine){
     fetch(API, { cache: "no-store", headers: { "Accept": "application/vnd.github+json" } })
