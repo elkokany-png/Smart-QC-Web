@@ -39,6 +39,14 @@ jobs:
           echo "offline copy: $SIZE bytes"
           test "$SIZE" -gt 400000
 
+      - name: Write the app version the page reads
+        run: |
+          set -e
+          VER=$(node -p "require('./mobile/app.json').expo.version")
+          printf '/* generated at build time from mobile/app.json */\nmodule.exports = {userAgent: "SmartQCApp/%s", version: "%s"};\n' "$VER" "$VER" > mobile/build-info.js
+          cat mobile/build-info.js
+          grep -q "SmartQCApp/$VER" mobile/build-info.js
+
       - name: Decode the icons
         run: for f in mobile/assets/*.b64; do base64 -d "$f" > "${f%.b64}.png"; done
 

@@ -33,7 +33,9 @@ const OFFLINE_HTML = require('./offline-html');
 const LIVE_URL = 'https://elkokany-png.github.io/Smart-QC-Web/?layout=phone';
 const LIVE_ORIGIN = 'https://elkokany-png.github.io/';
 const LIVE_HOST = 'elkokany-png.github.io';
-const UA_TAG = 'SmartQCApp/1.1';
+/* the version the web page reads to know which build it is running in;
+   written at build time from mobile/app.json so it can never drift */
+const UA_TAG = require('./build-info').userAgent;
 const LOADED_KEY = 'smartqc_shell_loaded';
 
 export default function App() {
