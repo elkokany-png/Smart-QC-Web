@@ -225,12 +225,12 @@ select{cursor:pointer}
 }
 .status-chip svg{width:15px;height:15px}
 .rec-cube.neutral{background:#eef2f7;color:#5a6b86}
-.rec-name.rec-st-accepted{color:#12805c}
-.rec-name.rec-st-rejected{color:#c62828}
-.rec-name.rec-st-pending{color:#5a6b86}
-html[data-theme="dark"] .rec-name.rec-st-accepted{color:#4ade80}
-html[data-theme="dark"] .rec-name.rec-st-rejected{color:#ff8a80}
-html[data-theme="dark"] .rec-name.rec-st-pending{color:#9fb0c4}
+.rec-cube.rec-st-accepted{background:#e8f5ef;color:#12805c}
+.rec-cube.rec-st-rejected{background:#fdecec;color:#c62828}
+.rec-cube.rec-st-pending{background:#eef2f7;color:#5a6b86}
+html[data-theme="dark"] .rec-cube.rec-st-accepted{background:#12352a !important;color:#4ade80 !important}
+html[data-theme="dark"] .rec-cube.rec-st-rejected{background:#3a1a1a !important;color:#ff8a80 !important}
+html[data-theme="dark"] .rec-cube.rec-st-pending{background:#1d2634 !important;color:#9fb0c4 !important}
 .st-accepted{background:var(--green-bg);color:var(--green-ink)}
 .st-rejected{background:var(--red-bg);color:var(--red)}
 .st-review{background:var(--amber-bg);color:var(--amber)}
@@ -5445,9 +5445,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
                : '');
       return '<div class="rec-item">'
         + '<button type="button" class="rec-main" data-rec="'+x.i+'">'
-        + '<span class="rec-cube neutral"><svg class="ic"><use href="#i-box"/></svg></span>'
+        + '<span class="rec-cube rec-st-' + esc(r.status) + '"><svg class="ic"><use href="#i-box"/></svg></span>'
         + '<span class="rec-body">'
-        + '<span class="rec-name rec-st-' + esc(r.status) + '">'
+        + '<span class="rec-name">'
         + esc(r.dept ? term(r.dept) : t("فحص","Inspection"))
         + '</span>'
         + '<span class="rec-meta">'
