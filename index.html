@@ -4020,6 +4020,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           </div>
           <div class="email-mismatch" id="emailMismatch" hidden>غير مطابق</div>
         </div>
+        <button type="button" class="forgot-link" id="forgotBtn">نسيت كلمة السر؟</button>
         <p class="auth-preset-note" id="authPresetNote" hidden><svg class="ic"><use href="#i-shield"/></svg><span id="authPresetTitle"></span></p>
         <div class="auth-field">
           <label for="authPassword"><svg class="ic"><use href="#i-key"/></svg><span data-ar="كلمة السر" data-en="Password">كلمة السر</span></label>
@@ -10900,6 +10901,35 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   document.getElementById("authEmail").addEventListener("input", function(){
     if(authMode === "register") updateAuthPreset();
   });
+  /* «نسيت كلمة السر؟»: one tap sends the reset message to the address typed above */
+  document.getElementById("forgotBtn").addEventListener("click", function(){
+    var email = String(document.getElementById("authEmail").value || "").trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)){
+      authError(t("اكتب بريدك الإلكتروني فوق الأول، وبعدها اضغط «نسيت كلمة السر؟»",
+                  "Write your email above first, then tap «Forgot the password?»"));
+      document.getElementById("authEmail").focus();
+      return;
+    }
+    authInfo(t("بنبعتلك رسالة على بريدك فيها رابط تكتب منه كلمة سر جديدة…",
+                "Sending a message to your email with a link to set a new password…"));
+    fetch("https://obqsvapqwgzfbiydomht.supabase.co/auth/v1/recover?redirect_to=" +
+          encodeURIComponent("https://elkokany-png.github.io/Smart-QC-Web/reset.html"), {
+      method: "POST",
+      headers: { "apikey": "sb_publishable_Ggs0OGfyvL5UfBlFd8AdLA_nG6Eme1l", "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email })
+    }).then(function(r){
+      if(r.ok || r.status === 429){
+        authInfo(t("بعتنا رسالة على بريدك — افتحها ودوس على الرابط واكتب كلمة السر الجديدة. لو مش لاقيها، بص في الـ spam.",
+                    "A message is on its way — open it, tap the link and set a new password. Check spam if you cannot find it."));
+      } else {
+        authError(t("مش عرفنا نبعت الرسالة دلوقتي — جرّب تاني بعد شوية",
+                    "The message could not be sent now — try again in a moment"));
+      }
+    }).catch(function(){
+      authError(t("مفيش اتصال — جرّب تاني لما النت يرجع",
+                  "No connection — try again when the network is back"));
+    });
+  });
   document.getElementById("authPassToggle").addEventListener("click", function(){
     var pw = document.getElementById("authPassword");
     pw.type = pw.type === "password" ? "text" : "password";
@@ -14955,6 +14985,13 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
 })();
 </script>
 <style>
+.forgot-link{
+  display:block; margin:10px auto 0; padding:6px 10px; border:0; background:none;
+  color:#0b4fd6; font-weight:800; font-size:13px; font-family:inherit; cursor:pointer;
+  text-decoration:underline;
+}
+html[data-theme="dark"] .forgot-link{color:#7fb0ff}
+
 /* «غير مطابق» — the typed email is a typo of the account the app knows */
 .email-mismatch{
   margin:6px 2px 0; color:#e11d48; font-size:13px; font-weight:800;
