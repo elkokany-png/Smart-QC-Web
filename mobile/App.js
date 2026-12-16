@@ -29,13 +29,17 @@ import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speec
 
 const OFFLINE_HTML = require('./offline-html');
 
-const LIVE_URL = 'https://elkokany-png.github.io/Smart-QC-Web/?layout=phone';
+const APP_VERSION = require('./build-info').version;
+/* the address carries the shell version, so a phone that still holds an older
+   copy of the page under the plain address cannot be served it */
+const LIVE_URL = 'https://elkokany-png.github.io/Smart-QC-Web/?layout=phone&v=' + APP_VERSION;
 const LIVE_ORIGIN = 'https://elkokany-png.github.io/';
 const LIVE_HOST = 'elkokany-png.github.io';
 /* the version the web page reads to know which build it is running in;
    written at build time from mobile/app.json so it can never drift */
 const UA_TAG = require('./build-info').userAgent;
 
+const SHELL_VER = 'smartqc_shell_version';   // the shell version that wrote this phone's cache
 const LOADED_KEY = 'smartqc_shell_loaded';   // the page has opened at least once
 const SNAP_KEY = 'smartqc_offline_page';     // the last page pulled from the site
 const SNAP_AT = 'smartqc_offline_page_at';   // when it was pulled
@@ -44,6 +48,8 @@ const SNAP_MAX = 1800000;                    // do not store more than this
 export default function App() {
   const ref = useRef(null);
   const [mode, setMode] = useState('live'); // live | offline | fatal
+  const [ready, setReady] = useState(false);        // the version check has finished
+  const [liveUrl, setLiveUrl] = useState(LIVE_URL); // the address this launch opens
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [savedHtml, setSavedHtml] = useState(null); // null => use the bundled copy
@@ -51,13 +57,37 @@ export default function App() {
   const modeRef = useRef('live');
   const snapBusy = useRef(false);
   const snapDone = useRef(false);
+  const freshRef = useRef(false);                   // first launch after a new APK
 
   useEffect(() => { modeRef.current = mode; }, [mode]);
 
+  /* A new APK can land on a phone that still holds the old page: the copy kept
+     for offline use, the WebView cache, anything the browser stored for the
+     address. On the first launch after an update all of it is dropped and the
+     page is asked for from a fresh address, so an old copy cannot come back. */
   useEffect(() => {
-    AsyncStorage.getItem(LOADED_KEY)
-      .then((v) => { if (v === '1') everLoaded.current = true; })
-      .catch(() => {});
+    let alive = true;
+    const boot = async () => {
+      let fresh = false;
+      try {
+        const prev = await AsyncStorage.getItem(SHELL_VER);
+        if (prev !== APP_VERSION) {
+          fresh = true;
+          await AsyncStorage.multiRemove([SNAP_KEY, SNAP_AT]);
+          await AsyncStorage.setItem(SHELL_VER, APP_VERSION);
+        }
+      } catch (e) {}
+      try {
+        const v = await AsyncStorage.getItem(LOADED_KEY);
+        if (v === '1') everLoaded.current = true;
+      } catch (e) {}
+      freshRef.current = fresh;
+      if (!alive) return;
+      if (fresh) setLiveUrl(LIVE_URL + '&fresh=' + Date.now());
+      setReady(true);
+    };
+    boot();
+    return () => { alive = false; };
   }, []);
 
   const inject = (js) => ref.current && ref.current.injectJavaScript(js + ';true;');
@@ -138,6 +168,10 @@ export default function App() {
 
   const loaded = useCallback(() => {
     setLoading(false);
+    if (freshRef.current) {
+      freshRef.current = false;
+      try { ref.current && ref.current.clearCache(true); } catch (e) {}
+    }
     if (modeRef.current === 'live') {
       everLoaded.current = true;
       AsyncStorage.setItem(LOADED_KEY, '1').catch(() => {});
@@ -153,7 +187,7 @@ export default function App() {
 
   const source = mode === 'offline'
     ? {html: savedHtml || OFFLINE_HTML, baseUrl: LIVE_ORIGIN}
-    : {uri: LIVE_URL};
+    : {uri: liveUrl};
 
   return (
     <View style={styles.c}>
@@ -171,6 +205,11 @@ export default function App() {
         </View>
       ) : (
         <View style={styles.flex}>
+          {!ready ? (
+            <View style={styles.spinWrap}>
+              <ActivityIndicator size="large" color="#0b63e5" />
+            </View>
+          ) : null}
           {mode === 'offline' ? (
             <View style={styles.banner}>
               <Text style={styles.bannerText}>
@@ -181,7 +220,7 @@ export default function App() {
               </Pressable>
             </View>
           ) : null}
-          <WebView
+          {ready ? <WebView
             key={mode + ':' + reloadKey}
             ref={ref}
             source={source}
@@ -214,7 +253,7 @@ export default function App() {
               return true;
             }}
             style={styles.web}
-          />
+          /> : null}
           {loading && mode === 'live' ? (
             <View style={styles.spinWrap} pointerEvents="none">
               <ActivityIndicator size="large" color="#0b63e5" />

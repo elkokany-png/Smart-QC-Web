@@ -2,7 +2,7 @@
   "expo": {
     "name": "Smart QC",
     "slug": "smart-qc-web",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "orientation": "portrait",
     "scheme": "smartqc",
     "userInterfaceStyle": "light",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.elkokany.smartqc",
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0b4fd6"
