@@ -5455,9 +5455,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             r.inspector ? esc(term(r.inspector)) : '',
             r.date ? esc(r.date) : '',
             (r.inspected != null
-              ? t("مفحوص","Inspected") + ' ' + r.inspected
-                + ' — ' + t("مقبول","Accepted") + ' ' + r.accepted
-                + ' — ' + t("مرفوض","Rejected") + ' ' + r.rejected
+              ? '<span dir="ltr" style="unicode-bidi:isolate" title="' + esc(t("مفحوص","Inspected") + ' ' + r.inspected
+                  + ' · ' + t("مقبول","Accepted") + ' ' + r.accepted
+                  + ' · ' + t("مرفوض","Rejected") + ' ' + r.rejected) + '">'
+                + r.inspected + ' · ' + r.accepted + ' · ' + r.rejected + '</span>'
               : '')
           ].filter(Boolean).join(' · ')
         + '</span>'
