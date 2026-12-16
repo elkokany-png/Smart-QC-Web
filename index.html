@@ -3568,7 +3568,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div id="recordsList"></div>
       <div class="export-row">
         <button type="button" class="report-action-btn primary" data-export-pdf="inspections"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="طباعة / PDF" data-en="Print / PDF">طباعة / PDF</span></button>
-        <button type="button" class="report-action-btn" data-export-excel="inspections"><svg class="ic"><use href="#i-download"/></svg><span>Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-xlsx="inspections"><svg class="ic"><use href="#i-download"/></svg><span data-ar="Excel" data-en="Excel">Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-excel="inspections"><svg class="ic"><use href="#i-download"/></svg><span data-ar="CSV" data-en="CSV">CSV</span></button>
       </div>
     </section>
 
@@ -3626,7 +3627,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div id="returnsList"></div>
       <div class="export-row">
         <button type="button" class="report-action-btn primary" data-export-pdf="returns"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="طباعة / PDF" data-en="Print / PDF">طباعة / PDF</span></button>
-        <button type="button" class="report-action-btn" data-export-excel="returns"><svg class="ic"><use href="#i-download"/></svg><span>Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-xlsx="returns"><svg class="ic"><use href="#i-download"/></svg><span data-ar="Excel" data-en="Excel">Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-excel="returns"><svg class="ic"><use href="#i-download"/></svg><span data-ar="CSV" data-en="CSV">CSV</span></button>
       </div>
     </section>
 
@@ -3674,7 +3676,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div id="complaintsList"></div>
       <div class="export-row">
         <button type="button" class="report-action-btn primary" data-export-pdf="complaints"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="طباعة / PDF" data-en="Print / PDF">طباعة / PDF</span></button>
-        <button type="button" class="report-action-btn" data-export-excel="complaints"><svg class="ic"><use href="#i-download"/></svg><span>Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-xlsx="complaints"><svg class="ic"><use href="#i-download"/></svg><span data-ar="Excel" data-en="Excel">Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-excel="complaints"><svg class="ic"><use href="#i-download"/></svg><span data-ar="CSV" data-en="CSV">CSV</span></button>
       </div>
     </section>
 
@@ -3735,11 +3738,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div id="calList" style="margin-top:14px"></div>
       <div class="export-row">
         <button type="button" class="report-action-btn primary" data-export-pdf="audits"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="تدقيق PDF" data-en="Audit PDF">تدقيق PDF</span></button>
-        <button type="button" class="report-action-btn" data-export-excel="audits"><svg class="ic"><use href="#i-download"/></svg><span data-ar="تدقيق Excel" data-en="Audit Excel">تدقيق Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-xlsx="audits"><svg class="ic"><use href="#i-download"/></svg><span data-ar="تدقيق Excel" data-en="Audit Excel">تدقيق Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-excel="audits"><svg class="ic"><use href="#i-download"/></svg><span data-ar="تدقيق CSV" data-en="Audit CSV">تدقيق CSV</span></button>
       </div>
       <div class="export-row">
         <button type="button" class="report-action-btn primary" data-export-pdf="calibration"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="معايرة PDF" data-en="Calibration PDF">معايرة PDF</span></button>
-        <button type="button" class="report-action-btn" data-export-excel="calibration"><svg class="ic"><use href="#i-download"/></svg><span data-ar="معايرة Excel" data-en="Calibration Excel">معايرة Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-xlsx="calibration"><svg class="ic"><use href="#i-download"/></svg><span data-ar="معايرة Excel" data-en="Calibration Excel">معايرة Excel</span></button>
+        <button type="button" class="report-action-btn" data-export-excel="calibration"><svg class="ic"><use href="#i-download"/></svg><span data-ar="معايرة CSV" data-en="Calibration CSV">معايرة CSV</span></button>
       </div>
     </section>
 
@@ -9151,6 +9156,200 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return true;
     }catch(e){ return false; }
   }
+  /* ---------- real .xlsx export ----------
+     A spreadsheet is a zip of small XML files, so the page can write
+     one itself: no library, no CDN, works offline. The header row is
+     bold, the first row is frozen, the sheet runs right to left for
+     Arabic, numbers stay numbers so Excel can total them. */
+  var CRC_TABLE = (function(){
+    var t = new Uint32Array(256);
+    for(var n = 0; n < 256; n++){
+      var c = n;
+      for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes){
+    var c = 0xFFFFFFFF;
+    for(var i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function utf8(text){
+    if(window.TextEncoder) return new TextEncoder().encode(text);
+    var s = unescape(encodeURIComponent(text)), out = new Uint8Array(s.length);
+    for(var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  /* zip with stored (uncompressed) entries: every spreadsheet app
+     reads it, and it needs no deflate code */
+  function zipStore(files){
+    var parts = [], central = [], offset = 0, enc = utf8;
+    var d = new Date();
+    var dosTime = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
+    var dosDate = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    function u16(v){ return [v & 0xFF, (v >>> 8) & 0xFF]; }
+    function u32(v){ return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; }
+    files.forEach(function(f){
+      var nameBytes = enc(f.name), dataBytes = enc(f.data);
+      var crc = crc32(dataBytes);
+      var head = [].concat([0x50,0x4b,0x03,0x04], u16(20), u16(0), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(dataBytes.length), u32(dataBytes.length), u16(nameBytes.length), u16(0));
+      parts.push(new Uint8Array(head), nameBytes, dataBytes);
+      central.push({name:nameBytes, crc:crc, size:dataBytes.length, offset:offset});
+      offset += head.length + nameBytes.length + dataBytes.length;
+    });
+    var cdParts = [], cdSize = 0;
+    central.forEach(function(c){
+      var rec = [].concat([0x50,0x4b,0x01,0x02], u16(20), u16(20), u16(0), u16(0), u16(dosTime), u16(dosDate),
+        u32(c.crc), u32(c.size), u32(c.size), u16(c.name.length), u16(0), u16(0), u16(0), u16(0),
+        u32(0), u32(c.offset));
+      var recBytes = new Uint8Array(rec);
+      cdParts.push(recBytes, c.name);
+      cdSize += recBytes.length + c.name.length;
+    });
+    var end = new Uint8Array([].concat([0x50,0x4b,0x05,0x06], u16(0), u16(0), u16(central.length), u16(central.length),
+      u32(cdSize), u32(offset), u16(0)));
+    var total = offset + cdSize + end.length;
+    var out = new Uint8Array(total), pos = 0;
+    parts.concat(cdParts, [end]).forEach(function(chunk){
+      out.set(chunk, pos); pos += chunk.length;
+    });
+    return out;
+  }
+  function xmlEsc(v){
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  }
+  function colName(n){
+    var s = "";
+    n = n + 1;
+    while(n > 0){
+      var r = (n - 1) % 26;
+      s = String.fromCharCode(65 + r) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+  function sheetXml(headers, rows){
+    var widths = headers.map(function(h){ return Math.min(46, Math.max(10, String(h).length + 4)); });
+    rows.forEach(function(r){
+      r.forEach(function(v, i){
+        if(i >= widths.length) return;
+        widths[i] = Math.min(46, Math.max(widths[i], String(v == null ? "" : v).length + 3));
+      });
+    });
+    var cols = widths.map(function(w, i){
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+    }).join("");
+    function cell(ref, value, style){
+      var num = typeof value === "number" ? value
+        : (/^-?\d+(\.\d+)?$/.test(String(value)) && !/^-?0\d/.test(String(value)) ? Number(value) : null);
+      if(num !== null && isFinite(num)){
+        return '<c r="' + ref + '"' + (style ? ' s="' + style + '"' : '') + '><v>' + num + '</v></c>';
+      }
+      return '<c r="' + ref + '"' + (style ? ' s="' + style + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">'
+        + xmlEsc(value) + '</t></is></c>';
+    }
+    var headRow = '<row r="1">' + headers.map(function(h, i){
+      return cell(colName(i) + '1', h, 1);
+    }).join("") + '</row>';
+    var body = rows.map(function(r, ri){
+      var n = ri + 2;
+      return '<row r="' + n + '">' + r.map(function(v, ci){
+        return cell(colName(ci) + n, v, 0);
+      }).join("") + '</row>';
+    }).join("");
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + '<sheetViews><sheetView rightToLeft="1" tabSelected="1" workbookViewId="0">'
+      + '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+      + '</sheetView></sheetViews>'
+      + '<sheetFormatPr defaultRowHeight="15"/>'
+      + '<cols>' + cols + '</cols>'
+      + '<sheetData>' + headRow + body + '</sheetData>'
+      + '<autoFilter ref="A1:' + colName(Math.max(0, headers.length - 1)) + (rows.length + 1) + '"/>'
+      + '</worksheet>';
+  }
+  function xlsxBytes(headers, rows){
+    var sheetName = "Sheet1";
+    var files = [
+      {name: "[Content_Types].xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        + '<Default Extension="xml" ContentType="application/xml"/>'
+        + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        + '</Types>'},
+      {name: "_rels/.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        + '</Relationships>'},
+      {name: "xl/workbook.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+        + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        + '<sheets><sheet name="' + sheetName + '" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+      {name: "xl/_rels/workbook.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        + '</Relationships>'},
+      {name: "xl/styles.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+        + '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+        + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+        + '<borders count="1"><border/></borders>'
+        + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        + '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+        + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+        + '</styleSheet>'},
+      {name: "xl/worksheets/sheet1.xml", data: sheetXml(headers, rows)}
+    ];
+    return zipStore(files);
+  }
+  function bytesToB64(bytes){
+    var bin = "";
+    for(var i = 0; i < bytes.length; i += 8192){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(bin);
+  }
+  /* one save path for any file the page builds itself */
+  function saveBytes(filename, mime, bytes, okAr, okEn){
+    var ok = function(){ toast(t(okAr, okEn)); };
+    var err = function(){ toast(t("الملف ما اتحفظش — جرب تاني","The file was not saved — try again")); };
+    var b64 = bytesToB64(bytes);
+    var bridge = nativeBridge();
+    if(bridge){
+      try{
+        if(shellExportNeedsBrowser() && openInBrowserB64(filename, mime, b64)){
+          toast(t("الملف بيتنزّل من المتصفح ✓","The file downloads in the browser ✓"));
+          return;
+        }
+        waitShellSave(ok, err);
+        bridge.postMessage(JSON.stringify({type:"downloadFile", filename:filename, mime:mime, content:b64}));
+        return;
+      }catch(e){ /* fall through */ }
+    }
+    var blob = new Blob([bytes], {type:mime});
+    if(window.qcShareBlob && window.qcShareBlob(blob, filename)){ ok(); return; }
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    ok();
+  }
+  function downloadXlsx(filename, headers, rows){
+    saveBytes(filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      xlsxBytes(headers, rows), "تم تنزيل ملف Excel ✓", "Excel file downloaded ✓");
+  }
   function downloadCSV(filename, headers, rows){
     var lines = [headers.map(csvCell).join(",")].concat(
       rows.map(function(r){ return r.map(csvCell).join(","); }));
@@ -9725,6 +9924,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* Same as NCR / returns: really convert to PDF first, then
        طباعة / إرسال / تنزيل — not just a table preview. */
     openPdfChoices(d, "smart-qc-report.pdf");
+  });
+  document.querySelectorAll("[data-export-xlsx]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var d = reportData(b.getAttribute("data-export-xlsx"));
+      if(!d.rows.length){
+        toast(t("لا توجد بيانات لتنزيلها بعد","No data to download yet"));
+        return;
+      }
+      downloadXlsx(String(d.filename || "smart-qc.xlsx").replace(/\.csv$/i, "") + ".xlsx", d.headers, d.rows);
+    });
   });
   document.querySelectorAll("[data-export-excel]").forEach(function(b){
     b.addEventListener("click", function(){
