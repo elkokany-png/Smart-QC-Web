@@ -3738,6 +3738,38 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     </section>
 
     <section class="page" id="page-accounts">
+      <div class="card add-acct-card" id="addAcctCard">
+        <div class="aa-head">
+          <span class="aa-ic"><svg class="ic"><use href="#i-users"/></svg></span>
+          <div>
+            <div class="aa-title" data-ar="إضافة حساب" data-en="Add an account">إضافة حساب</div>
+            <div class="aa-note" data-ar="اكتب إيميل الشخص واختار مسماه. هو بعد كده بيدخل بنفس الإيميل ويعمل كلمة السر بتاعته." data-en="Write the person's email and pick his title. He then signs in with that email and sets his own password.">اكتب إيميل الشخص واختار مسماه. هو بعد كده بيدخل بنفس الإيميل ويعمل كلمة السر بتاعته.</div>
+          </div>
+        </div>
+        <div class="aa-form">
+          <div class="aa-field">
+            <label for="aaEmail" data-ar="الإيميل" data-en="Email">الإيميل</label>
+            <input id="aaEmail" type="email" dir="ltr" autocomplete="off" placeholder="name@example.com">
+          </div>
+          <div class="aa-field">
+            <label for="aaRole" data-ar="المسمى" data-en="Title">المسمى</label>
+            <select id="aaRole">
+              <option value="مفتش الجودة" data-ar="مفتش" data-en="Inspector">مفتش</option>
+              <option value="مشرف الجودة" data-ar="مشرف" data-en="Supervisor">مشرف</option>
+              <option value="مدير الجودة" data-ar="مدير" data-en="Manager">مدير</option>
+              <option value="إداري" data-ar="إداري" data-en="Admin">إداري</option>
+              <option value="مدير التطبيق ومدير الجودة" data-ar="مدير التطبيق" data-en="App manager">مدير التطبيق</option>
+            </select>
+          </div>
+          <button type="button" class="aa-btn" id="aaAdd">
+            <svg class="ic"><use href="#i-plus"/></svg>
+            <span data-ar="إضافة" data-en="Add">إضافة</span>
+          </button>
+        </div>
+        <div class="aa-msg" id="aaMsg"></div>
+        <div class="aa-list" id="aaList"></div>
+      </div>
+
       <div class="card pass-card">
         <span class="pc-ic"><svg class="ic"><use href="#i-key"/></svg></span>
         <div class="pc-body">
@@ -11360,6 +11392,72 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
   });
   /* ---------- changing the password inside the app ---------- */
+  /* ---------- the simple «إضافة حساب» card ---------- */
+  (function addAccountCard(){
+    var addBtn = document.getElementById("aaAdd");
+    if(!addBtn) return;
+    function say(text, ok){
+      var m = document.getElementById("aaMsg");
+      if(!m) return;
+      m.textContent = text || "";
+      m.className = "aa-msg " + (ok ? "ok" : "bad");
+    }
+    function renderList(){
+      var box = document.getElementById("aaList");
+      if(!box) return;
+      var users = loadUsers();
+      var en = document.documentElement.lang === "en";
+      box.innerHTML = users.map(function(u){
+        var title = u.title || u.role || "";
+        return '<div class="aa-row"><span class="r-mail">' + esc(u.email) + '</span>'
+          + '<span class="r-role">' + esc(title) + '</span>'
+          + '<button type="button" class="r-del" data-aa-del="' + esc(u.email) + '">'
+          + (en ? "Remove" : "مسح") + '</button></div>';
+      }).join("");
+      [].forEach.call(box.querySelectorAll("[data-aa-del]"), function(b){
+        b.addEventListener("click", function(){
+          var email = b.getAttribute("data-aa-del");
+          var target = document.querySelector('[data-acct-delete="' + email + '"]');
+          if(target){ target.click(); setTimeout(renderList, 800); }
+          else say(en ? "That account is not in the list below" : "مش لاقي الحساب ده في القائمة", false);
+        });
+      });
+    }
+    addBtn.addEventListener("click", function(){
+      var email = String((document.getElementById("aaEmail") || {}).value || "").trim().toLowerCase();
+      var roleEl = document.getElementById("aaRole");
+      var role = roleEl ? roleEl.value : "";
+      var en = document.documentElement.lang === "en";
+      if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)){
+        say(en ? "Write a valid email" : "اكتب إيميل صح", false);
+        return;
+      }
+      if(loadUsers().some(function(u){ return u.email === email; })){
+        say(en ? "This email is already added" : "الإيميل ده مضاف قبل كده", false);
+        return;
+      }
+      var e1 = document.getElementById("acctEmail"), t1 = document.getElementById("acctTitle");
+      if(!e1 || !t1){ say(en ? "The accounts form is missing" : "مش لاقي نموذج الحسابات", false); return; }
+      e1.value = email;
+      e1.dispatchEvent(new Event("input", { bubbles:true }));
+      t1.value = role;
+      t1.dispatchEvent(new Event("input", { bubbles:true }));
+      var save = document.getElementById("acctSaveBtn");
+      if(save) save.click();
+      setTimeout(function(){
+        var err = ((document.getElementById("acctError") || {}).textContent || "").trim();
+        if(err){ say(err, false); return; }
+        say(en ? "Added \u2713 " + email : "تمت الإضافة \u2713 — " + email, true);
+        var box = document.getElementById("aaEmail");
+        if(box) box.value = "";
+        renderList();
+      }, 800);
+    });
+    renderList();
+    var nav = document.querySelector('[data-page="accounts"]');
+    if(nav) nav.addEventListener("click", function(){ setTimeout(renderList, 500); });
+  })();
+
   function openChangePassword(){
     if(!currentUser) return;
     var en = document.documentElement.lang === "en";
@@ -15120,6 +15218,40 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
 })();
 </script>
 <style>
+.add-acct-card .aa-head{display:flex;gap:11px;align-items:flex-start}
+.add-acct-card .aa-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:#e8f0ff;color:#0b4fd6}
+.add-acct-card .aa-ic svg{width:19px;height:19px}
+.add-acct-card .aa-title{font-weight:900;font-size:15px}
+.add-acct-card .aa-note{font-size:12.5px;opacity:.75;margin-top:2px;line-height:1.55}
+.add-acct-card .aa-form{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:flex-end}
+.add-acct-card .aa-field{flex:1 1 150px;min-width:0}
+.add-acct-card .aa-field label{display:block;font-weight:800;font-size:12.5px;margin-bottom:5px}
+.add-acct-card .aa-field input,.add-acct-card .aa-field select{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;
+  font-family:inherit;font-size:14.5px;background:#fff;color:var(--ink);
+}
+.add-acct-card .aa-btn{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:12px 18px;border:0;
+  border-radius:12px;background:#0b4fd6;color:#fff;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;
+}
+.add-acct-card .aa-btn svg{width:15px;height:15px}
+.add-acct-card .aa-msg{margin-top:10px;font-weight:800;font-size:13px}
+.add-acct-card .aa-msg.bad{color:#e11d48}
+.add-acct-card .aa-msg.ok{color:#0f7a3d}
+.add-acct-card .aa-list{margin-top:12px}
+.add-acct-card .aa-row{
+  display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line);
+}
+.add-acct-card .aa-row .r-mail{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;direction:ltr;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.add-acct-card .aa-row .r-role{flex:0 0 auto;font-size:12px;font-weight:800;color:#0b4fd6;background:#e8f0ff;border-radius:999px;padding:4px 10px}
+.add-acct-card .aa-row .r-del{flex:0 0 auto;border:1px solid #f3c2cc;background:#fff;color:#e11d48;border-radius:10px;padding:7px 11px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer}
+html[data-theme="dark"] .add-acct-card .aa-field input,html[data-theme="dark"] .add-acct-card .aa-field select{background:#1e2c45;border-color:#2b3f60;color:#e8eefb}
+html[data-theme="dark"] .add-acct-card .aa-row .r-role{background:#1e2c45;color:#7fb0ff}
+html[data-theme="dark"] .add-acct-card .aa-row .r-del{background:#2a1a20;border-color:#5a2b38}
+@media (max-width:520px){
+  .add-acct-card .aa-btn{flex:1 1 100%}
+}
+
 .pass-card{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
 .pass-card .pc-ic{
   width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;
