@@ -3,9 +3,10 @@
    https://elkokany-png.github.io/Smart-QC-Web/?layout=phone in a WebView, so
    every update on the web page shows up here without reinstalling anything.
 
+   Online: the page is always fetched from the site - network first, no cached
+   copy - so anything that changes on the web page is in the app on the next
+   open or reload, without a new APK.
    Offline:
-   - the WebView prefers the cache, so a page that was opened before still
-     opens with no network;
    - if the live page cannot be fetched and this app has been opened before,
      the copy of the page that ships inside the APK is loaded instead, with the
      live site as its base address, so it sees the same saved records and the
@@ -148,7 +149,7 @@ export default function App() {
             originWhitelist={['*']}
             applicationNameForUserAgent={UA_TAG}
             cacheEnabled
-            cacheMode="LOAD_CACHE_ELSE_NETWORK"
+            cacheMode="LOAD_NO_CACHE"
             javaScriptEnabled
             domStorageEnabled
             allowFileAccess
