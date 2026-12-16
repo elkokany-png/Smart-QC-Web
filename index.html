@@ -224,6 +224,11 @@ select{cursor:pointer}
   padding:5px 11px;border-radius:9px;flex:none;white-space:nowrap;
 }
 .status-chip svg{width:15px;height:15px}
+.rec-cube.neutral{background:#eef2f7;color:#5a6b86}
+.st-text{font-weight:900}
+.st-text.st-accepted{color:#12805c}
+.st-text.st-rejected{color:#c62828}
+.st-text.st-pending{color:#5a6b86}
 .st-accepted{background:var(--green-bg);color:var(--green-ink)}
 .st-rejected{background:var(--red-bg);color:var(--red)}
 .st-review{background:var(--amber-bg);color:var(--amber)}
@@ -2606,8 +2611,9 @@ html[data-layout="phone"] body{background:#e9ebef}
 html[data-layout="phone"] .app{display:block;background:transparent}
 html[data-layout="phone"] .main{max-width:520px;margin:0 auto;padding:0 0 104px;display:block;background:#f5f6f8;
   min-height:100dvh;box-shadow:0 0 40px rgba(15,42,63,.14)}
+html[data-layout="phone"] main > .page{padding-top:10px}
 html[data-layout="phone"] .main > header{background:linear-gradient(135deg,#0e2a3f 0%,#386da6 55%,#4378ae 100%);
-  color:#fff;border:0;border-radius:0 0 18px 18px;box-shadow:none;padding:8px 14px 10px;position:sticky;top:0;z-index:20}
+  color:#fff;border:0;border-radius:0 0 18px 18px;box-shadow:none;padding:calc(8px + var(--top-pad)) 14px 10px;position:sticky;top:0;z-index:20}
 html[data-layout="phone"] .main > header .title-row h1{color:#fff;font-size:19px}
 html[data-layout="phone"] .main > header .title-row .t-icon{color:#bfd6ec}
 html[data-layout="phone"] .main > header .page-sub{color:#cfe0f0}
@@ -5400,7 +5406,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return;
     }
     list.innerHTML = shown.map(function(x){
-      var r = x.r, st = STATUS[r.status], col = CUBE_COLORS[x.i % CUBE_COLORS.length];
+      var r = x.r, st = STATUS[r.status];
       var detail = '<div><b>'+esc(t("الحالة","Status"))+':</b> '+esc(lang==="en"?st.en:st.ar) + '</div>';
       if(r.code){
         detail += '<div><b>'+esc(t("كود المنتج","Product code"))+':</b> '+esc(r.code)+'</div>';
@@ -5437,10 +5443,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
                : '');
       return '<div class="rec-item">'
         + '<button type="button" class="rec-main" data-rec="'+x.i+'">'
-        + '<span class="rec-cube" style="background:'+col[0]+';color:'+col[1]+'"><svg class="ic"><use href="#i-box"/></svg></span>'
+        + '<span class="rec-cube neutral"><svg class="ic"><use href="#i-box"/></svg></span>'
         + '<span class="rec-body">'
         + '<span class="rec-name">'
-        + esc((r.dept ? term(r.dept) : t("فحص","Inspection")) + ' · ' + (lang === "en" ? st.en : st.ar))
+        + esc(r.dept ? term(r.dept) : t("فحص","Inspection"))
+        + ' · <span class="st-text st-' + esc(r.status) + '">' + esc(lang === "en" ? st.en : st.ar) + '</span>'
         + '</span>'
         + '<span class="rec-meta">'
         + [
@@ -11794,6 +11801,20 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           });
           made++;
         }
+        records.unshift({
+          demo: true,
+          product: "\u0639\u064a\u0646\u0629 " + (i + 1) + " \u2014 " + d,
+          code: "DEMO-" + (i + 1) + "-OK",
+          dept: d, shift: "\u0635\u0628\u0627\u062d\u064a",
+          date: todaySlash(),
+          inspector: "\u062a\u062c\u0631\u0628\u0629",
+          inspectorRole: (currentUser ? currentUser.role : ""),
+          inspectorEmail: (currentUser ? currentUser.email : ""),
+          status: "accepted",
+          inspected: 20, accepted: 20, rejected: 0,
+          defects: []
+        });
+        made++;
       });
       try{ persistNow(); }catch(e){}
       try{ renderHome(); }catch(e){}
