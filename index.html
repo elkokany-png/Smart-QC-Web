@@ -787,6 +787,10 @@ main{padding:10px 12px 104px}
 [hidden]{display:none !important}
 .seg.view-seg .chip svg{display:inline-block;width:17px;height:17px}
 .chart-sub{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+.chart-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:4px 2px 12px}
+.chart-pick .cp-lbl{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--muted);margin-inline-end:2px}
+.chart-pick .cp-lbl svg{width:18px;height:18px}
+.chart-pick .chip{padding:7px 12px;min-height:0;font-size:13px;font-weight:800;border-radius:11px}
 svg.totals-chart{max-height:210px}
 svg.totals-chart .tt-bar.tt-insp{fill:#0b63e5}
 svg.totals-chart .tt-bar.tt-acc{fill:#12805c}
@@ -3245,6 +3249,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div class="sc-note" id="anComplianceNote"></div>
       </div>
       <h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="كل قسم وتحليل عيوبه تحته" data-en="Each department with its defect charts under it">كل قسم وتحليل عيوبه تحته</span></h2>
+      <div class="chart-pick" id="chartPick" role="group" aria-label="شكل الرسم البياني">
+        <span class="cp-lbl"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="شكل الرسم" data-en="Chart shape">شكل الرسم</span></span>
+        <button type="button" class="chip" data-chart="wave" data-ar="موجة" data-en="Wave">موجة</button>
+        <button type="button" class="chip" data-chart="line" data-ar="خط" data-en="Line">خط</button>
+        <button type="button" class="chip" data-chart="area" data-ar="منطقة" data-en="Area">منطقة</button>
+        <button type="button" class="chip" data-chart="bars" data-ar="أعمدة" data-en="Bars">أعمدة</button>
+        <button type="button" class="chip" data-chart="pie" data-ar="دائري" data-en="Pie">دائري</button>
+        <button type="button" class="chip" data-chart="doughnut" data-ar="دونات" data-en="Doughnut">دونات</button>
+      </div>
       <div id="analysisCharts"></div>
       <div id="customAnalysisWrap"></div>
       </div>
@@ -7866,6 +7879,54 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function chartStyle(){
     try{ return localStorage.getItem(CHART_STYLE_KEY) || "wave"; }catch(e){ return "wave"; }
   }
+  var CHART_SHAPES = [["wave","\u0645\u0648\u062c\u0629","Wave"],["line","\u062e\u0637","Line"],
+                      ["area","\u0645\u0646\u0637\u0642\u0629","Area"],["bars","\u0623\u0639\u0645\u062f\u0629","Bars"],
+                      ["pie","\u062f\u0627\u0626\u0631\u064a","Pie"],["doughnut","\u062f\u0648\u0646\u0627\u062a","Doughnut"]];
+  function setChartStyle(v){
+    try{ localStorage.setItem(CHART_STYLE_KEY, v); }catch(e){}
+    try{ renderHome(); }catch(e){}
+    try{ renderAnalysis(); }catch(e){}
+    markChartPick();
+  }
+  function markChartPick(){
+    var box = document.getElementById("chartPick");
+    if(!box) return;
+    var cur = chartStyle();
+    [].forEach.call(box.querySelectorAll("[data-chart]"), function(b){
+      b.classList.toggle("sel", b.getAttribute("data-chart") === cur);
+    });
+  }
+  function pieSVG(values, labels, doughnut){
+    var W = 340, H = 196, cx = W / 2, cy = H / 2 - 8, R = 78, r0 = doughnut ? R * 0.55 : 0;
+    var total = values.reduce(function(a, b){ return a + b; }, 0);
+    if(!total) return '<div class="empty-note">' + esc(t("\u0645\u0641\u064a\u0634 \u0623\u0631\u0642\u0627\u0645 \u0628\u0639\u062f","No numbers yet")) + '</div>';
+    var colors = ["#0b63e5", "#12805c", "#c62828", "#b26b00", "#6b3fa0", "#00838f"];
+    var ang = -Math.PI / 2, out = "";
+    values.forEach(function(v, i){
+      if(!v) return;
+      var a2 = ang + (v / total) * Math.PI * 2;
+      var large = (a2 - ang) > Math.PI ? 1 : 0;
+      var x1 = cx + R * Math.cos(ang), y1 = cy + R * Math.sin(ang);
+      var x2 = cx + R * Math.cos(a2), y2 = cy + R * Math.sin(a2);
+      var d;
+      if(r0){
+        var i1x = cx + r0 * Math.cos(a2), i1y = cy + r0 * Math.sin(a2);
+        var i2x = cx + r0 * Math.cos(ang), i2y = cy + r0 * Math.sin(ang);
+        d = 'M' + x1 + ',' + y1 + ' A' + R + ',' + R + ' 0 ' + large + ' 1 ' + x2 + ',' + y2
+          + ' L' + i1x + ',' + i1y + ' A' + r0 + ',' + r0 + ' 0 ' + large + ' 0 ' + i2x + ',' + i2y + ' Z';
+      } else {
+        d = 'M' + cx + ',' + cy + ' L' + x1 + ',' + y1 + ' A' + R + ',' + R + ' 0 ' + large + ' 1 ' + x2 + ',' + y2 + ' Z';
+      }
+      out += '<path d="' + d + '" fill="' + colors[i % colors.length] + '" opacity=".92"/>';
+      ang = a2;
+    });
+    out += '<text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle" font-size="17" font-weight="900" fill="#111c33">' + total + '</text>';
+    out += labels.map(function(l, i){
+      return '<text x="' + (10 + i * 64) + '" y="' + (H - 8) + '" font-size="10.5" font-weight="700" fill="#6b7684">'
+        + esc(l) + ' ' + values[i] + '</text>';
+    }).join("");
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + out + '</svg>';
+  }
   function barsSVG(values, labels){
     var W = 340, H = 196, padL = 34, padR = 14, padT = 22, padB = 32;
     var iw = W - padL - padR, ih = H - padT - padB;
@@ -7883,8 +7944,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
     return s + '</svg>';
   }
-  function chartSVG(values, labels){
-    if(chartStyle() === "bars") return barsSVG(values, labels);
+  function waveSVG(values, labels, mode){
     var W = 340, H = 196, padL = 34, padR = 14, padT = 22, padB = 32;
     var iw = W - padL - padR, ih = H - padT - padB;
     var max = Math.max.apply(null, values.concat([1]));
@@ -7907,8 +7967,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
          + tv + '</text>';
     });
     var line = smoothPath(pts);
-    s += '<path d="' + line + ' L' + pts[pts.length-1].x + ',' + (padT + ih)
-       + ' L' + pts[0].x + ',' + (padT + ih) + ' Z" fill="rgba(82,127,174,.14)"/>';
+    if(mode !== "line"){
+      s += '<path d="' + line + ' L' + pts[pts.length-1].x + ',' + (padT + ih)
+         + ' L' + pts[0].x + ',' + (padT + ih) + ' Z" fill="rgba(82,127,174,' + (mode === "area" ? '.38' : '.14') + ')"/>';
+    }
     s += '<path d="' + line + '" fill="none" stroke="#4378ae" stroke-width="3" stroke-linecap="round"/>';
     pts.forEach(function(p, i){
       s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="4.5" fill="#fff" stroke="#4378ae" stroke-width="2.5"/>'
@@ -7918,6 +7980,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
          + esc(labels[i]) + '</text>';
     });
     return s + '</svg>';
+  }
+  function chartSVG(values, labels){
+    var shape = chartStyle();
+    if(shape === "bars") return barsSVG(values, labels);
+    if(shape === "pie") return pieSVG(values, labels, false);
+    if(shape === "doughnut") return pieSVG(values, labels, true);
+    return waveSVG(values, labels, shape);
   }
   /* Analysis grouped by department: ONE department box (frame)
      with an arrow sits on top of each view (inspection-form
@@ -8112,9 +8181,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var go = totalsOf(gInPeriod);
       var meta = cards.length + " " + t("عيب", "defects")
         + " · " + t("مرفوض في الفترة", "rejected in period") + " " + go.rejected;
-      return '<div class="dept-group">' + deptGroupHead(g.dept, meta)
-        + cards.map(function(c){ return defectChartCard(c.name, c.values, labels); }).join("")
-        + '</div>';
+      /* a pie or a doughnut shows the department's defects as slices; the
+         line, wave and bar shapes show each defect over time */
+      var shareMode = (chartStyle() === "pie" || chartStyle() === "doughnut");
+      var body = shareMode
+        ? defectChartCard(t("عيوب القسم", "Department defects"),
+            cards.map(function(c){ return c.total; }),
+            cards.map(function(c){ return c.name; }))
+        : cards.map(function(c){ return defectChartCard(c.name, c.values, labels); }).join("");
+      return '<div class="dept-group">' + deptGroupHead(g.dept, meta) + body + '</div>';
     }).join("");
     if(!sections){
       var selName = "";
@@ -8130,6 +8205,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     } else {
       wrap.innerHTML = sections;
     }
+    markChartPick();
     renderNcrAnalysis();
   }
 
@@ -11489,19 +11565,21 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(add) add.addEventListener("click", function(){
       var made = 0;
       DEPTS.forEach(function(d, i){
-        for(var k = 0; k < 2; k++){
+        /* five inspections per department, each carrying a different defect,
+           so every department shows five separate defect charts */
+        for(var k = 0; k < 5; k++){
           records.unshift({
             demo: true,
             product: "\u0639\u064a\u0646\u0629 " + (i + 1) + " \u2014 " + d,
-            code: "DEMO-" + (i + 1) + k,
+            code: "DEMO-" + (i + 1) + "-" + (k + 1),
             dept: d, shift: k ? "\u0645\u0633\u0627\u0626\u064a" : "\u0635\u0628\u0627\u062d\u064a",
             date: todaySlash(),
             inspector: "\u062a\u062c\u0631\u0628\u0629",
             inspectorRole: (currentUser ? currentUser.role : ""),
             inspectorEmail: (currentUser ? currentUser.email : ""),
             status: k ? "rejected" : "accepted",
-            inspected: 20, accepted: k ? 17 : 20, rejected: k ? 3 : 0,
-            defects: [{ name: DEFS[i], affected: k ? 3 : 0, cls: k ? "scrap" : "", treatment: "", photo: "" }]
+            inspected: 20, accepted: k ? 20 - (k + 1) : 20, rejected: k ? (k + 1) : 0,
+            defects: [{ name: DEFS[k], affected: k ? (k + 1) : 0, cls: k ? "scrap" : "", treatment: "", photo: "" }]
           });
           made++;
         }
@@ -11536,6 +11614,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   })();
 
   /* changing the password lives in الحسابات only, never on the home page */
+  (function(){
+    var box = document.getElementById("chartPick");
+    if(!box) return;
+    [].forEach.call(box.querySelectorAll("[data-chart]"), function(b){
+      b.addEventListener("click", function(){ setChartStyle(b.getAttribute("data-chart")); });
+    });
+  })();
   var passHome = document.getElementById("passBtn");
   if(passHome) passHome.addEventListener("click", openChangePassword);
   var passPage = document.getElementById("passBtnPage");
@@ -15127,7 +15212,7 @@ if('serviceWorker' in navigator){
     html+=opts("عدد الخانات جنب بعض","cols",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],v.cols);
     html+=opts("شكل الخانة","shape",[["round","مدور"],["rect","مستطيل"],["none","بدون إطار"]],v.shape);
     html+=opts("حجم الخانة","size",[["sm","صغير"],["md","متوسط"],["lg","كبير"]],v.size);
-    html+=opts("شكل الرسم البياني","chartstyle",[["wave","موجة"],["bars","أعمدة"]],chartStyle());
+    html+=opts("شكل الرسم البياني","chartstyle",CHART_SHAPES.map(function(c){ return [c[0], c[1]]; }),chartStyle());
     if(cur==="home"){
       var ids=tileIds();
       var order=(v.order&&v.order.length?v.order:ids).filter(function(id){ return ids.indexOf(id)>-1; });
@@ -15143,13 +15228,7 @@ if('serviceWorker' in navigator){
     [].slice.call(body.querySelectorAll(".dsg-opt")).forEach(function(b){
       b.addEventListener("click",function(){
         var k=b.getAttribute("data-k"), val=b.getAttribute("data-v");
-        if(k==="chartstyle"){
-          try{ localStorage.setItem(CHART_STYLE_KEY, val); }catch(e){}
-          try{ renderHome(); }catch(e){}
-          try{ renderAnalysis(); }catch(e){}
-          draw();
-          return;
-        }
+        if(k==="chartstyle"){ setChartStyle(val); draw(); return; }
         if(k==="cols") val=parseInt(val,10);
         state[cur][k]=val;
         save(); apply(); draw();
