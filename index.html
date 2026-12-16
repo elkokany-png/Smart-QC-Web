@@ -11467,8 +11467,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     openModal(en ? "Change the password" : "\u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",
       "#i-key",
       '<div class="pass-form">'
-      + '<label for="cpOld">' + (en ? "Current password" : "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062d\u0627\u0644\u064a\u0629") + '</label>'
-      + '<input id="cpOld" type="password" autocomplete="current-password">'
       + '<label for="cpNew">' + (en ? "New password" : "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062c\u062f\u064a\u062f\u0629") + '</label>'
       + '<input id="cpNew" type="password" autocomplete="new-password">'
       + '<label for="cpNew2">' + (en ? "The new password again" : "\u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u062a\u0627\u0646\u064a") + '</label>'
@@ -11481,7 +11479,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         msgEl.textContent = text;
         msgEl.className = "cp-msg " + (ok ? "ok" : "bad");
       }
-      var oldPw = document.getElementById("cpOld").value;
       var newPw = document.getElementById("cpNew").value;
       var newPw2 = document.getElementById("cpNew2").value;
       if(newPw.length < 6){
@@ -11492,40 +11489,32 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         say(en ? "The two passwords are not the same" : "\u0627\u0644\u0643\u0644\u0645\u062a\u064a\u0646 \u0645\u0634 \u0632\u064a \u0628\u0639\u0636", false);
         return;
       }
-      var users = loadUsers();
-      var me = users.filter(function(u){ return u.email === currentUser.email; })[0];
-      if(!me || !me.hash){
-        say(en ? "This account has no password here" : "\u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0645\u0644\u0648\u0634 \u0643\u0644\u0645\u0629 \u0633\u0631 \u0647\u0646\u0627", false);
-        return;
+      say(en ? "Saving..." : "\u0628\u0646\u062d\u0641\u0638...", true);
+      /* the person is already signed in, so the server changes the password for
+         that session: no old password is asked for, and nothing is changed on
+         the phone alone. */
+      function serverSave(){
+        if(!window.__qcChangeServerPassword) return Promise.resolve(false);
+        return window.__qcChangeServerPassword(newPw).catch(function(){ return false; });
       }
-      hashPassword(oldPw, me.salt, String(me.hash).charAt(0)).then(function(h){
-        if(h !== me.hash){
-          say(en ? "The current password is wrong" : "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0627\u0644\u062d\u0627\u0644\u064a\u0629 \u063a\u0644\u0637", false);
+      serverSave().then(function(ok){
+        if(!ok){
+          say(en ? "The server did not answer. Check the network and try again."
+                 : "\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0645\u0631\u062f\u0634. \u0627\u062a\u0623\u0643\u062f \u0645\u0646 \u0627\u0644\u0646\u062a \u0648\u062c\u0631\u0628 \u062a\u0627\u0646\u064a.", false);
           return;
         }
-        var salt = randomSalt();
-        hashPassword(newPw, salt).then(function(fresh){
-          me.salt = salt;
-          me.hash = fresh;
-          saveUsers(users);
-          currentUser = me;
-          var okText = en ? "The password is changed" : "\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631";
-          var partlyText = en ? "Changed on this phone. The server takes it at your next sign in."
-                              : "\u0627\u062a\u063a\u064a\u0631\u062a \u0639\u0644\u0649 \u0627\u0644\u062a\u0644\u064a\u0641\u0648\u0646\u060c \u0648\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0647\u064a\u062e\u062f\u0647\u0627 \u0645\u0639 \u0623\u0648\u0644 \u062f\u062e\u0648\u0644 \u062c\u062f\u064a\u062f.";
-          function done(okServer){ say(okServer ? (okText + " \u2713") : partlyText, true); }
-          function attempt(tries){
-            if(!window.__qcChangeServerPassword){ done(false); return; }
-            window.__qcChangeServerPassword(newPw).then(function(ok){
-              if(ok){ done(true); return; }
-              if(tries > 0){ setTimeout(function(){ attempt(tries - 1); }, 2500); return; }
-              done(false);
-            }).catch(function(){
-              if(tries > 0){ setTimeout(function(){ attempt(tries - 1); }, 2500); return; }
-              done(false);
-            });
-          }
-          attempt(2);
-        });
+        var users = loadUsers();
+        var me = users.filter(function(u){ return u.email === currentUser.email; })[0];
+        if(me){
+          var salt = randomSalt();
+          hashPassword(newPw, salt).then(function(fresh){
+            me.salt = salt;
+            me.hash = fresh;
+            saveUsers(users);
+            currentUser = me;
+          });
+        }
+        say(en ? "The password is changed \u2713" : "\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u2713", true);
       });
     });
   }
