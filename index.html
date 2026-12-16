@@ -3247,6 +3247,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <div class="sc-num" id="anCompliance">—</div>
         </div>
         <div class="sc-note" id="anComplianceNote"></div>
+      <div class="sc-note" id="anTotalsNote" data-ar="الأرقام اللي فوق لكل الأقسام مع بعض؛ كل قسم تحت بيبان رقمه لوحده." data-en="The numbers above are every department together; each department below shows its own number.">الأرقام اللي فوق لكل الأقسام مع بعض؛ كل قسم تحت بيبان رقمه لوحده.</div>
       </div>
       <h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="كل قسم وتحليل عيوبه تحته" data-en="Each department with its defect charts under it">كل قسم وتحليل عيوبه تحته</span></h2>
       <div class="chart-pick" id="chartPick" role="group" aria-label="شكل الرسم البياني">
@@ -8179,8 +8180,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         return inBucket(r, {start:buckets[0].start, end:buckets[buckets.length-1].end});
       });
       var go = totalsOf(gInPeriod);
+      /* this number belongs to THIS department only, so it says so; the
+         counters at the top of the page are the total of every department */
       var meta = cards.length + " " + t("عيب", "defects")
-        + " · " + t("مرفوض في الفترة", "rejected in period") + " " + go.rejected;
+        + " · " + t("مرفوض القسم في الفترة", "this department rejected in period") + " " + go.rejected;
       /* a pie or a doughnut shows the department's defects as slices; the
          line, wave and bar shapes show each defect over time */
       var shareMode = (chartStyle() === "pie" || chartStyle() === "doughnut");
