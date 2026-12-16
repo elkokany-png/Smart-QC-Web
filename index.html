@@ -10842,6 +10842,24 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       document.getElementById("authPassword").focus();
       return;
     }
+    /* The server has just accepted this email and password, but this device
+       has no account list for it (a row that arrived without one). Keep the
+       person in with a plain account instead of leaving him on the
+       create-account screen: no manager rights, and the server's own account
+       list replaces it as soon as one arrives. */
+    function adoptFromServer(){
+      var list = loadUsers();
+      var found = list.filter(function(u){ return u.email === email; })[0];
+      if(found) return Promise.resolve(found);
+      var salt = randomSalt();
+      return hashPassword(password, salt).then(function(hash){
+        var made = { email: email, createdAt: Date.now(), salt: salt, hash: hash,
+                     name: email.split("@")[0], status: "active" };
+        list.push(made);
+        saveUsers(list);
+        return made;
+      });
+    }
     var users = loadUsers();
     var existing = users.filter(function(u){ return u.email === email; })[0];
 
@@ -10870,6 +10888,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             authError(t("الإيميل ده عليه حساب على السيرفر بكلمة سر تانية — اكتب كلمة السر الصح",
                         "This email already has an account on the server with a different password — write the right password"));
             document.getElementById("authPassword").focus();
+            return;
+          }
+          if(res && res.ok){
+            adoptFromServer().then(function(u){
+              window.__qcCloudVerified = email;
+              setAuthMode("login");
+              setAuthEntrance(entranceForUser(u));
+              document.getElementById("authEmail").value = email;
+              document.getElementById("authPassword").value = password;
+              var f5 = document.getElementById("authForm");
+              if(f5) f5.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+            });
             return;
           }
           var f2 = document.getElementById("authForm");
@@ -10980,6 +11010,17 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           if(res && !res.ok && res.exists){
             authError(t("كلمة السر غلط، جرّب تاني", "Wrong password, try again"));
             document.getElementById("authPassword").focus();
+            return;
+          }
+          if(res && res.ok){
+            adoptFromServer().then(function(u){
+              window.__qcCloudVerified = email;
+              setAuthEntrance(entranceForUser(u));
+              document.getElementById("authEmail").value = email;
+              document.getElementById("authPassword").value = password;
+              var f6 = document.getElementById("authForm");
+              if(f6) f6.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+            });
             return;
           }
           authError(t("البريد ده مش مسجل في الحسابات — مدير التطبيق لازم يدخّله الأول من صفحة الحسابات",
