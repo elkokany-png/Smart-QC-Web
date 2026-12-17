@@ -12261,6 +12261,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         .catch(function(){ return null; });
       return Promise.all([invite, hashPassword(password, salt)]).then(function(out){
         var inv = out[0] || {};
+        /* the manager's latest edit to this account sits in the row as
+           «account»; it wins over the invitation written the day he was
+           invited, so a phone signing in for the first time opens with the
+           permissions he has now, not the ones he started with */
+        if(inv.account && typeof inv.account === "object"){
+          inv = Object.assign({}, inv, inv.account);
+        }
         var made = { email: email, createdAt: Date.now(), salt: salt, hash: out[1],
                      name: String(inv.name || "").trim() || email.split("@")[0],
                      status: "active" };
@@ -12269,6 +12276,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         if(inv.perms) made.perms = inv.perms;
         if(inv.deptMode) made.deptMode = inv.deptMode;
         if(inv.depts) made.depts = inv.depts;
+        if(typeof inv.appManager === "boolean") made.appManager = inv.appManager;
+        if(typeof inv.qualityManager === "boolean") made.qualityManager = inv.qualityManager;
+        if(typeof inv.manageApp === "boolean") made.manageApp = inv.manageApp;
         list.push(made);
         saveUsers(list);
         return made;
@@ -15832,6 +15842,10 @@ if('serviceWorker' in navigator){
            an empty log (this happens when the account's email on this phone is
            not exactly the one the old shared copy knows) */
         if(!row){ if(window.__qcSyncOk) window.__qcSyncOk(); fallbackToLegacy(); return; }
+        /* the grant is applied before the "nothing changed" check: a fresh
+           device signs in after this pull has already run once, and its
+           account entry only exists from then on */
+        if(window.__qcApplyAccountGrant) window.__qcApplyAccountGrant(row.data || {});
         if(row.rev === rev && !force){ if(window.__qcSyncOk) window.__qcSyncOk(); return; }
         rev = row.rev;
         var server = row.data || {};
@@ -16715,7 +16729,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.23";
+  var VERSION = "1.2.24";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16876,7 +16890,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.23";
+  var BUILD = "1.2.24";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
