@@ -11032,9 +11032,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + '</span></div>'
       + '<div class="acct-chips">'
       + statusChipFor(u)
-      + (u.manageApp && !u.appManager
-          ? '<span class="acct-chip"><svg class="ic"><use href="#i-shield"/></svg>'
-            + esc(t("يدير التطبيق", "Manages the app")) + '</span>' : '')
       + '</div>'
       + '<div class="acct-meta"><b>' + esc(t("بيشوف:", "Sees:")) + '</b> '
       + esc(permSummary(u))
@@ -16582,7 +16579,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.15";
+  var VERSION = "1.2.16";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16743,7 +16740,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.15";
+  var BUILD = "1.2.16";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
