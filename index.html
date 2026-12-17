@@ -10604,7 +10604,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      الموبايلات لسه.
      ============================================================ */
   var APP_MANAGER_TITLE = "مدير التطبيق";
-  var BOTH_MANAGER_TITLE = "مدير التطبيق ومدير الجودة";
+  /* the first account manages the app through a permission, not through a
+     title: nothing on screen calls it «مدير التطبيق» */
+  var BOTH_MANAGER_TITLE = "مدير الجودة";
   var SECTIONS = [
     {key:"home",      ar:"الرئيسية",      en:"Home",               icon:"#i-home",       data:true,  defScope:"own"},
     {key:"inspect",   ar:"فحص",           en:"Inspection",         icon:"#i-clipboard",  data:false, defScope:"all"},
@@ -11822,7 +11824,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(authMode !== "register"){ note.hidden = true; return; }
     var users = loadUsers();
     if(!hasAppManager(users)){
-      el.textContent = term(stripAppManager(BOTH_MANAGER_TITLE))
+      el.textContent = term(BOTH_MANAGER_TITLE)
         + t(" — أول حساب، وانت اللي هتدخّل إيميلات باقي الناس من صفحة الحسابات",
             " — the first account, and you will enter everyone else's emails from the Accounts page");
       note.hidden = false;
@@ -16928,7 +16930,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.35";
+  var VERSION = "1.2.36";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17089,7 +17091,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.35";
+  var BUILD = "1.2.36";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
