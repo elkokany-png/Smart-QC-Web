@@ -4115,7 +4115,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </div>
         <button type="button" class="forgot-link" id="forgotBtn">نسيت كلمة السر؟</button>
         <p class="auth-preset-note" id="authPresetNote" hidden><svg class="ic"><use href="#i-shield"/></svg><span id="authPresetTitle"></span></p>
-        <div class="auth-field">
+        <div class="auth-field" id="authPasswordField">
           <label for="authPassword"><svg class="ic"><use href="#i-key"/></svg><span data-ar="كلمة السر" data-en="Password">كلمة السر</span></label>
           <div class="auth-input-wrap">
             <input type="password" id="authPassword" autocomplete="current-password" dir="ltr" placeholder="••••••••">
@@ -11696,6 +11696,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("authPickedSub").textContent = term(u.title || "");
     document.getElementById("authPicked").hidden = false;
     document.getElementById("authPickerField").hidden = true;
+    var pwField2 = document.getElementById("authPasswordField");
+    if(pwField2) pwField2.hidden = false;
     authError("");
     var pw = document.getElementById("authPassword");
     if(pw && pw.offsetParent !== null) pw.focus();
@@ -11708,6 +11710,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(e) e.value = "";
     var pf = document.getElementById("authPickerField");
     if(pf) pf.hidden = false;
+    var pwField3 = document.getElementById("authPasswordField");
+    if(pwField3) pwField3.hidden = true;
     renderAuthPicker();
     var s2 = document.getElementById("authPickSearch");
     if(s2) s2.focus();
@@ -11729,6 +11733,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(reg){
       if(pickerField) pickerField.hidden = true;
       if(emailField) emailField.hidden = false;
+      var pwR = document.getElementById("authPasswordField");
+      if(pwR) pwR.hidden = false;
       var picked = document.getElementById("authPicked");
       if(picked) picked.hidden = true;
       pickedEmail = "";
@@ -11736,9 +11742,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       if(emailField) emailField.hidden = true;
       if(pickedEmail){ pickerField.hidden = true; document.getElementById("authPicked").hidden = false; }
       else { pickerField.hidden = false; document.getElementById("authPicked").hidden = true; renderAuthPicker(); }
+      /* the password comes after the name, not beside the list */
+      var pwField = document.getElementById("authPasswordField");
+      if(pwField) pwField.hidden = !pickedEmail;
     } else {
       if(emailField) emailField.hidden = false;
       if(pickerField) pickerField.hidden = true;
+      var pwE = document.getElementById("authPasswordField");
+      if(pwE) pwE.hidden = false;
     }
     document.getElementById("authPassword").setAttribute("autocomplete",
       reg ? "new-password" : "current-password");
