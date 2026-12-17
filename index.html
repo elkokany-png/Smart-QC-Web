@@ -3797,6 +3797,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div class="card" id="acctFormCard">
         <div class="acct-form-title"><svg class="ic"><use href="#i-users"/></svg><span id="acctFormTitle" data-ar="إضافة حساب" data-en="Add an account">إضافة حساب</span></div>
         <div class="acct-field">
+          <label for="acctName"><svg class="ic"><use href="#i-user"/></svg><span data-ar="اسم صاحب الإيميل" data-en="The person's name">اسم صاحب الإيميل</span></label>
+          <input type="text" id="acctName" autocomplete="off" placeholder="اكتب اسمه هنا — بيتسجل في حسابه وهو بيسجل">
+        </div>
+        <div class="acct-field">
           <label for="acctEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="الإيميل" data-en="Email">الإيميل</span></label>
           <input type="email" id="acctEmail" dir="ltr" autocomplete="off" placeholder="name@example.com">
         </div>
@@ -10805,6 +10809,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     return {
       editingEmail: "",
       email: "",
+      name: "",
       title: "مفتش جودة",
       manageApp: false,
       permMode: "custom",
@@ -10970,18 +10975,62 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + '<div class="acct-actions">' + actions + '</div>'
       + '</div>';
   }
+  /* ---------- who has registered ----------
+     A person who registers with an email the manager entered gets an account
+     row of his own. The manager's list reads those rows back, so the amber
+     chip turns «مسجل» by itself. */
+  var inviteCheckedAt = 0;
+  function inviteCheckSoon(){
+    if(!window.__qcInviteRead) return;
+    if(Date.now() - inviteCheckedAt < 45000) return;
+    var waiting = loadUsers().filter(function(u){ return !u.hash && u.email; })
+      .map(function(u){ return u.email; });
+    if(!waiting.length) return;
+    inviteCheckedAt = Date.now();
+    Promise.all(waiting.slice(0, 12).map(function(em){
+      return window.__qcInviteRead(em).then(function(d){
+        var hit = (d && Array.isArray(d.users)) ? d.users.filter(function(x){
+          return x && String(x.email || "").toLowerCase() === em && x.hash; })[0] : null;
+        return hit ? { email: em, user: hit } : null;
+      }).catch(function(){ return null; });
+    })).then(function(res){
+      var got = res.filter(Boolean);
+      if(!got.length) return;
+      var list = loadUsers(), changed = 0;
+      got.forEach(function(g){
+        list.forEach(function(u){
+          if(String(u.email || "").toLowerCase() !== g.email) return;
+          u.hash = g.user.hash;
+          if(g.user.salt) u.salt = g.user.salt;
+          if(g.user.name) u.name = g.user.name;
+          if(g.user.title){ u.title = g.user.title; u.role = g.user.title; }
+          u.status = "active";
+          changed++;
+        });
+      });
+      if(changed){
+        saveUsers(list);
+        try{ renderAccounts(); }catch(e){}
+        try{ syncCurrentUserFromAccounts(currentUser ? (currentUser.title || "") : ""); }catch(e){}
+      }
+    }).catch(function(){});
+  }
   function renderAccounts(){
     var list = document.getElementById("accountsList");
     if(!list) return;
+    try{ inviteCheckSoon(); }catch(e){}
     if(!canManageAccounts(currentUser)){
       list.innerHTML = "";
       return;
     }
     if(!acctDraft) acctDraft = newAcctDraft();
     var emailEl = document.getElementById("acctEmail");
+    var nameEl = document.getElementById("acctName");
     var titleEl = document.getElementById("acctTitle");
     if(emailEl && document.activeElement !== emailEl)
       emailEl.value = acctDraft.email;
+    if(nameEl && document.activeElement !== nameEl)
+      nameEl.value = acctDraft.name || "";
     if(titleEl && document.activeElement !== titleEl)
       titleEl.value = acctDraft.title;
     var newDeptEl = document.getElementById("acctNewDept");
@@ -11035,6 +11084,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     acctDraft = newAcctDraft();
     acctDraft.editingEmail = u.email;
     acctDraft.email = u.email;
+    acctDraft.name = u.name || "";
     acctDraft.title = u.title;
     acctDraft.manageApp = !!u.manageApp;
     acctDraft.permMode = u.permMode;
@@ -11067,6 +11117,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       document.getElementById("acctTitle").focus();
       return;
     }
+    var typedAcctName = String((document.getElementById("acctName") || {}).value || "").trim();
+    if(!typedAcctName){
+      acctError(t("اكتب اسم صاحب الإيميل — هو اللي بيسجل بيه حسابه",
+                  "Write the person's name — that is what he registers his account with"));
+      document.getElementById("acctName").focus();
+      return;
+    }
     var users = loadUsers();
     var existing = users.filter(function(u){ return u.email === email; })[0];
     if(existing && acctDraft.editingEmail !== email){
@@ -11095,9 +11152,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         return;
       }
     }
+    var name = String((document.getElementById("acctName") || {}).value || "").trim();
     var user = existing || {email:email, name:"", hash:"", salt:"",
                             status:"invited", createdAt:Date.now()};
     user.email = email;
+    if(name) user.name = name;
     user.title = title;
     user.role = title;
     user.appManager = title.indexOf(APP_MANAGER_TITLE) !== -1
@@ -11117,6 +11176,22 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* سواء التعديل على حساب صاحب الجلسة نفسه أو على حساب
        حد تاني: الجلسة والشريط اللي تحت وكل الصفحات بيتزامنوا
        من الحسابات المحفوظة على طول */
+    /* the title and what he chose for this person travel with the email's own
+       row, so the phone that registers with it finds them ready */
+    try{
+      if((!existing || !existing.hash) && window.__qcInviteWrite){
+        window.__qcInviteWrite(email, {
+          name: name,
+          title: title,
+          permMode: acctDraft.permMode,
+          perms: acctDraft.perms,
+          deptMode: acctDraft.deptMode,
+          depts: acctDraft.depts,
+          by: currentUser ? currentUser.email : "",
+          at: Date.now()
+        });
+      }
+    }catch(e){}
     syncCurrentUserFromAccounts(prevTitle);
     toast(existing
       ? t("اتحفظ تعديل حساب ", "Saved the changes to ") + email + " ✓"
@@ -11172,6 +11247,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!acctDraft) acctDraft = newAcctDraft();
     page.addEventListener("input", function(ev){
       if(ev.target.id === "acctEmail") acctDraft.email = ev.target.value;
+      if(ev.target.id === "acctName") acctDraft.name = ev.target.value;
       if(ev.target.id === "acctTitle"){
         acctDraft.title = ev.target.value;
         var title = ev.target.value.trim();
@@ -11868,9 +11944,21 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var found = list.filter(function(u){ return u.email === email; })[0];
       if(found) return Promise.resolve(found);
       var salt = randomSalt();
-      return hashPassword(password, salt).then(function(hash){
-        var made = { email: email, createdAt: Date.now(), salt: salt, hash: hash,
-                     name: email.split("@")[0], status: "active" };
+      /* the title and the permissions the manager wrote beside this email are
+         in the email's own row: read them here instead of falling back to the
+         default title */
+      var invite = (window.__qcInviteRead ? window.__qcInviteRead(email) : Promise.resolve(null))
+        .catch(function(){ return null; });
+      return Promise.all([invite, hashPassword(password, salt)]).then(function(out){
+        var inv = out[0] || {};
+        var made = { email: email, createdAt: Date.now(), salt: salt, hash: out[1],
+                     name: String(inv.name || "").trim() || email.split("@")[0],
+                     status: "active" };
+        if(inv.title) made.title = inv.title;
+        if(inv.permMode) made.permMode = inv.permMode;
+        if(inv.perms) made.perms = inv.perms;
+        if(inv.deptMode) made.deptMode = inv.deptMode;
+        if(inv.depts) made.depts = inv.depts;
         list.push(made);
         saveUsers(list);
         return made;
@@ -11880,6 +11968,91 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var existing = users.filter(function(u){ return u.email === email; })[0];
 
     if(authMode === "register"){
+      /* A phone that has never seen the account list cannot tell a person the
+         manager entered from the very first account. The email's own row says
+         which: if the manager entered it, this is that person's account, with
+         the name he wrote and the title and permissions from Accounts — not
+         the first-account manager and not the default title. */
+      if(!existing && !hasAppManager(users) && window.__qcInviteRead
+         && !window["__qcInviteChecked:" + email]){
+        window["__qcInviteChecked:" + email] = 1;
+        /* the row can only be read by a signed-in phone, so the account is
+           made on the server first, then the invitation is read */
+        var probe = window.__qcSyncSignIn
+          ? window.__qcSyncSignIn(email, password, "signin").catch(function(){ return null; })
+          : Promise.resolve(null);
+        probe.then(function(sign){
+          if(sign && sign.ok){
+            /* the email already has an account: this is a sign-in, not a new
+               account, and the usual path takes it from here */
+            delete window["__qcInviteChecked:" + email];
+            var f9 = document.getElementById("authForm");
+            if(f9) f9.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+            return null;
+          }
+          /* a new account: make it on the server first (the row can only be
+             read by a signed-in phone), then read the invitation */
+          return window.__qcSyncSignIn(email, password, "signup").then(function(r2){
+            if(r2 && r2.unconfirmed){
+              authError(t("الإيميل ده لسه مش متأكد — بعتالك رسالة تأكيد على بريدك، افتحها الأول وبعدها سجّل دخولك.",
+                          "This email is not confirmed yet — a confirmation message was sent to it, open it first and then sign in."));
+              return null;
+            }
+            return window.__qcInviteRead(email);
+          });
+        }).then(function(inv){
+          if(!(inv && inv.invite)){
+            /* nobody entered this email: this is the first account on this
+               phone, and the first account needs a name */
+            var nf = document.getElementById("authNameField");
+            if(nf) nf.hidden = false;
+            delete window["__qcInviteChecked:" + email];
+            var f0 = document.getElementById("authForm");
+            if(f0) f0.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+            return;
+          }
+          var inv2 = inv.invite;
+          var typedName = document.getElementById("authName").value.trim();
+          /* The person registers with the name the manager wrote in his
+             account: it is the identifier he types, so it has to be that name
+             and not a name he makes up. */
+          function normName(x){ return String(x || "").replace(/\s+/g, " ").trim(); }
+          var wantedName = normName(inv2.name);
+          if(wantedName && normName(typedName) !== wantedName){
+            delete window["__qcInviteChecked:" + email];
+            authError(t("الاسم مش زي اللي مدير الحسابات كتبه — اكتب اسمك زي ما هو مكتوب عند الحسابات بالظبط",
+                        "The name is not the one the manager wrote — write your name exactly as it is written in Accounts"));
+            document.getElementById("authName").focus();
+            return;
+          }
+          var finalName = wantedName || typedName || email.split("@")[0];
+          if(document.getElementById("authConfirm").value !== password){
+            authError(t("تأكيد كلمة السر مش زي كلمة السر، اكتبها تاني",
+                        "The password confirmation does not match, write it again"));
+            document.getElementById("authConfirm").focus();
+            return;
+          }
+          var invSalt = randomSalt();
+          hashPassword(password, invSalt).then(function(invHash){
+            var list = loadUsers();
+            var made = { email: email, createdAt: Date.now(), salt: invSalt, hash: invHash,
+                         name: finalName, status: "active", registeredAt: Date.now() };
+            if(inv2.title) made.title = inv2.title;
+            if(inv2.permMode) made.permMode = inv2.permMode;
+            if(inv2.perms) made.perms = inv2.perms;
+            if(inv2.deptMode) made.deptMode = inv2.deptMode;
+            if(inv2.depts) made.depts = inv2.depts;
+            list.push(made);
+            saveUsers(list);
+            setAuthEntrance(entranceForUser(made));
+            enterApp(normalizeUser(made), true);
+          });
+        }).catch(function(){
+          var f1 = document.getElementById("authForm");
+          if(f1) f1.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+        });
+        return;
+      }
       /* A device that has never seen this account has no account list, so it
          opens on "create account". Ask the server first: if this email already
          has an account there, this is a sign-in and not a new account. */
@@ -15094,6 +15267,45 @@ if('serviceWorker' in navigator){
       });
     });
   }
+
+  /* ---------- the invitation ----------
+     The manager writes an email and the title beside it. That title has to
+     reach the phone that registers with that email, and the registration has
+     to show up in the manager's list by itself. So the title, the permissions
+     and the departments are written into that email's own row — the one row
+     its phone can read before it has an account — and the manager reads the
+     same row back to see when the account was made. */
+  window.__qcInviteWrite = function(email, invite){
+    var id = rowOf(email);
+    if(!id || !invite) return Promise.resolve(false);
+    return request("/rest/v1/qc_sync?id=eq." + id + "&select=rev,data").then(function(r){
+      var row = (r.body && r.body[0]) || null;
+      var data = row ? JSON.parse(JSON.stringify(row.data || {})) : {};
+      data.invite = invite;
+      var body = { data: data, device: DEVICE, updated_at: new Date().toISOString() };
+      if(row){
+        body.rev = row.rev + 1;
+        return request("/rest/v1/qc_sync?id=eq." + id + "&rev=eq." + row.rev, {
+          method: "PATCH", headers: { "Prefer": "return=representation" },
+          body: JSON.stringify(body)
+        }).then(function(w){ return !!w.ok; });
+      }
+      body.id = id;
+      body.rev = 1;
+      return request("/rest/v1/qc_sync", {
+        method: "POST", headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify([body])
+      }).then(function(w){ return !!w.ok; });
+    }).catch(function(){ return false; });
+  };
+  window.__qcInviteRead = function(email){
+    var id = rowOf(email);
+    if(!id) return Promise.resolve(null);
+    return request("/rest/v1/qc_sync?id=eq." + id + "&select=rev,data").then(function(r){
+      var row = (r.body && r.body[0]) || null;
+      return row ? (row.data || {}) : null;
+    }).catch(function(){ return null; });
+  };
   function authCall(path, body){
     return fetch(CLOUD + "/auth/v1/" + path, {
       method: "POST",
