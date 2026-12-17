@@ -2659,6 +2659,11 @@ html[data-layout="phone"] .app{display:block;background:transparent}
 html[data-layout="phone"] .main{max-width:520px;margin:0 auto;padding:0 0 104px;display:block;background:#f5f6f8;
   min-height:100dvh;box-shadow:0 0 40px rgba(15,42,63,.14)}
 html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;padding-right:14px;box-sizing:border-box}
+/* the assistant circle never floats over a dialog or a form control: it steps
+   out of the way while a sheet, a dialog or the layout editor is open */
+body:has(#modalOverlay.show) .ai-fab,
+body:has(.fle-overlay.show) .ai-fab,
+body:has(.auth-overlay.show) .ai-fab{display:none!important}
 /* adding an account comes first on the accounts page: the two settings cards
    sit under it */
 #page-accounts.active{display:flex;flex-direction:column}
