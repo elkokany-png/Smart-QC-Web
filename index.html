@@ -2658,7 +2658,15 @@ html[data-layout="phone"] body{background:#e9ebef}
 html[data-layout="phone"] .app{display:block;background:transparent}
 html[data-layout="phone"] .main{max-width:520px;margin:0 auto;padding:0 0 104px;display:block;background:#f5f6f8;
   min-height:100dvh;box-shadow:0 0 40px rgba(15,42,63,.14)}
-html[data-layout="phone"] main > .page{padding-top:10px}
+html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;padding-right:14px;box-sizing:border-box}
+/* adding an account comes first on the accounts page: the two settings cards
+   sit under it */
+#page-accounts.active{display:flex;flex-direction:column}
+#page-accounts #acctFormCard{order:1}
+#page-accounts #navOrderCard{order:2}
+#page-accounts #acctFieldsCard{order:3}
+#page-accounts #accountsList{order:4}
+#page-accounts #demoCard{order:5}
 html[data-layout="phone"] .main > header{background:linear-gradient(135deg,#0e2a3f 0%,#386da6 55%,#4378ae 100%);
   color:#fff;border:0;border-radius:0 0 18px 18px;box-shadow:none;padding:calc(8px + var(--top-pad)) 14px 10px;position:sticky;top:0;z-index:20}
 html[data-layout="phone"] .main > header .title-row h1{color:#fff;font-size:19px}
