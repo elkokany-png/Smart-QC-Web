@@ -1549,6 +1549,15 @@ input[type="number"]{font-variant-numeric:tabular-nums}
   background:#fff;border:1px solid var(--line);border-radius:22px;
   box-shadow:0 14px 34px rgba(14,42,63,.18);padding:18px 16px 16px;
 }
+.auth-box{display:flex;align-items:center;gap:9px;width:100%;border:1.5px solid var(--line);background:#fcfdfe;border-radius:13px;min-height:47px;padding:10px 13px;font-family:inherit;text-align:start}
+.auth-box:disabled{opacity:.55}
+.auth-box[aria-expanded="true"]{border-color:var(--green);background:#fff}
+.ab-val{flex:1;font-size:15px;font-weight:800;color:var(--ink)}
+.ab-val.empty{color:#9aa9b8;font-weight:700}
+.ab-chev{width:17px;height:17px;color:#8aa0b6;flex:none;transition:transform .15s}
+.auth-box[aria-expanded="true"] .ab-chev{transform:rotate(180deg)}
+.auth-alt{margin:4px 0 0;text-align:center}
+.auth-alt-btn{border:0;background:transparent;color:#3d6c9e;font-family:inherit;font-size:12.5px;font-weight:800;text-decoration:underline;padding:6px 4px;line-height:1.6}
 .auth-tabs{display:flex;gap:5px;background:#eef3f8;border-radius:16px;padding:5px;margin-bottom:16px}
 .auth-tab{
   flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
@@ -4062,6 +4071,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
     </div>
     <div class="auth-card">
+      <div id="authEntranceBlock" hidden>
       <div class="entrance-label"><svg class="ic"><use href="#i-login"/></svg><span data-ar="اختر نوع الحساب الأول" data-en="Choose the account type first">اختر نوع الحساب الأول</span></div>
       <div class="entrance-grid" role="group" aria-label="نوع الحساب">
         <button type="button" class="entrance-btn sel" data-entrance="control" aria-pressed="true">
@@ -4075,7 +4085,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span class="en-sub" data-ar="باقي المستخدمين والإدارات" data-en="Everyone else">باقي المستخدمين والإدارات</span>
         </button>
       </div>
-      <div class="auth-tabs" role="tablist" aria-label="تسجيل الدخول أو إنشاء حساب">
+      </div>
+      <div class="auth-tabs" role="tablist" id="authTabs" hidden aria-label="تسجيل الدخول أو إنشاء حساب">
         <button type="button" class="auth-tab sel" id="authTabLogin" role="tab" aria-selected="true">
           <svg class="ic"><use href="#i-login"/></svg>
           <span data-ar="تسجيل الدخول" data-en="Log in">تسجيل الدخول</span>
@@ -4095,16 +4106,20 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           </div>
         </div>
         <div class="auth-field" id="authPickerField" hidden>
-          <label for="authPickSearch"><svg class="ic"><use href="#i-users"/></svg><span data-ar="اختر الإدارة والمستخدم" data-en="Choose the department and user">اختر الإدارة والمستخدم</span></label>
-          <div class="auth-input-wrap">
-            <input type="text" id="authPickSearch" autocomplete="off" placeholder="ابحث بالاسم أو القسم">
-          </div>
-          <div class="auth-pick-list" id="authPickList"></div>
+          <label><svg class="ic"><use href="#i-factory"/></svg><span data-ar="اختر الإدارة" data-en="Choose the department">اختر الإدارة</span></label>
+          <button type="button" class="auth-box" id="authDeptBox" aria-expanded="false">
+            <span class="ab-val empty" id="authDeptLabel">اختر الإدارة</span>
+            <svg class="ic ab-chev"><use href="#i-chev-down"/></svg>
+          </button>
+          <div class="auth-pick-list" id="authDeptList" hidden></div>
         </div>
-        <div class="auth-picked" id="authPicked" hidden>
-          <span class="apk-ic"><svg class="ic"><use href="#i-user"/></svg></span>
-          <span class="apk-body"><span class="apk-name" id="authPickedName"></span><span class="apk-sub" id="authPickedSub"></span></span>
-          <button type="button" class="apk-change" id="authPickedChange" data-ar="تغيير" data-en="Change">تغيير</button>
+        <div class="auth-field" id="authUserField" hidden>
+          <label><svg class="ic"><use href="#i-user"/></svg><span data-ar="اختر المستخدم" data-en="Choose the user">اختر المستخدم</span></label>
+          <button type="button" class="auth-box" id="authUserBox" aria-expanded="false" disabled>
+            <span class="ab-val empty" id="authUserLabel">اختر المستخدم</span>
+            <svg class="ic ab-chev"><use href="#i-chev-down"/></svg>
+          </button>
+          <div class="auth-pick-list" id="authUserList" hidden></div>
         </div>
         <div class="auth-field" id="authEmailField">
           <label for="authEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</span></label>
@@ -4133,6 +4148,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span id="authSubmitLabel" data-ar="دخول" data-en="Log in">دخول</span>
         </button>
       </form>
+      <p class="auth-alt" id="authAltRow">
+        <button type="button" class="auth-alt-btn" id="authAltBtn"></button>
+      </p>
       <p class="auth-note" id="authNote">اللي مدير الحسابات دخّل إيميله في الحسابات يعمل حسابه ويدخل على طول، واللي مش متدخّل ما يقدرش يعمل حساب.</p>
     </div>
   </div>
@@ -11650,71 +11668,115 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     }
     return t("كل الأقسام", "All departments");
   }
-  function renderAuthPicker(){
-    var list = document.getElementById("authPickList");
-    if(!list) return;
-    var q = String((document.getElementById("authPickSearch") || {}).value || "").trim().toLowerCase();
-    var users = loadUsers().filter(function(u){ return u && u.email; });
-    users.sort(function(a, b){ return String(a.name || "").localeCompare(String(b.name || ""), "ar"); });
-    var groups = {}, order = [];
-    users.forEach(function(u){
-      var g = authDeptGroup(u);
-      if(!groups[g]){ groups[g] = []; order.push(g); }
-      groups[g].push(u);
+  var authDept = "";
+  function authDepts(){
+    var seen = {}, out = [];
+    loadUsers().forEach(function(u){
+      if(!u || !u.email) return;
+      var d = authDeptGroup(u);
+      if(!seen[d]){ seen[d] = 1; out.push(d); }
     });
-    order.sort(function(a, b){ return String(a).localeCompare(String(b), "ar"); });
+    out.sort(function(a, b){ return String(a).localeCompare(String(b), "ar"); });
+    return out;
+  }
+  function authPeopleIn(dept){
+    var list = loadUsers().filter(function(u){
+      return u && u.email && (!dept || authDeptGroup(u) === dept);
+    });
+    list.sort(function(a, b){ return String(a.name || "").localeCompare(String(b.name || ""), "ar"); });
+    return list;
+  }
+  function closeAuthBoxes(){
+    var dl = document.getElementById("authDeptList");
+    var ul = document.getElementById("authUserList");
+    var db = document.getElementById("authDeptBox");
+    var ub = document.getElementById("authUserBox");
+    if(dl) dl.hidden = true;
+    if(ul) ul.hidden = true;
+    if(db) db.setAttribute("aria-expanded", "false");
+    if(ub) ub.setAttribute("aria-expanded", "false");
+  }
+  function renderAuthDeptList(){
+    var box = document.getElementById("authDeptList");
+    if(!box) return;
     var html = "";
-    order.forEach(function(g){
-      var people = groups[g].filter(function(u){
-        if(!q) return true;
-        return (String(u.name || "") + " " + String(u.email || "") + " " + g + " " + String(u.title || ""))
-          .toLowerCase().indexOf(q) >= 0;
-      });
-      if(!people.length) return;
-      html += '<div class="auth-pick-group">' + esc(g) + '</div>';
-      people.forEach(function(u){
-        html += '<button type="button" class="auth-pick-row" data-pick="' + esc(u.email) + '">'
-          + '<span class="apr-ic"><svg class="ic"><use href="#i-user"/></svg></span>'
-          + '<span class="apr-body"><span class="apr-name">' + esc(term(u.name) || u.email) + '</span>'
-          + '<span class="apr-sub">' + esc(term(u.title || ""))
-          + (u.hash ? '' : ' · ' + esc(t("مستني التسجيل", "Waiting to register"))) + '</span></span>'
-          + '<svg class="ic apr-go"><use href="#i-chev-down"/></svg></button>';
-      });
+    authDepts().forEach(function(d){
+      html += '<button type="button" class="auth-pick-row" data-dept="' + esc(d) + '">'
+        + '<span class="apr-body"><span class="apr-name">' + esc(d) + '</span>'
+        + '<span class="apr-sub">' + esc(String(authPeopleIn(d).length)) + ' '
+        + esc(t("شخص", "people")) + '</span></span></button>';
     });
-    list.innerHTML = html || ('<div class="auth-pick-empty">'
-      + esc(t("مفيش حد متدخّل في الحسابات لسه", "Nobody is entered in Accounts yet")) + '</div>');
-    list.querySelectorAll("[data-pick]").forEach(function(b){
+    box.innerHTML = html || ('<div class="auth-pick-empty">'
+      + esc(t("مفيش أقسام متسجلة لسه", "No departments yet")) + '</div>');
+    box.querySelectorAll("[data-dept]").forEach(function(b){
+      b.addEventListener("click", function(){ chooseAuthDept(b.getAttribute("data-dept")); });
+    });
+  }
+  function renderAuthUserList(){
+    var box = document.getElementById("authUserList");
+    if(!box) return;
+    var html = "";
+    authPeopleIn(authDept).forEach(function(u){
+      html += '<button type="button" class="auth-pick-row" data-pick="' + esc(u.email) + '">'
+        + '<span class="apr-ic"><svg class="ic"><use href="#i-user"/></svg></span>'
+        + '<span class="apr-body"><span class="apr-name">' + esc(term(u.name) || u.email) + '</span>'
+        + '<span class="apr-sub">' + esc(term(u.title || ""))
+        + (u.hash ? '' : ' · ' + esc(t("مستني التسجيل", "Waiting to register"))) + '</span></span></button>';
+    });
+    box.innerHTML = html || ('<div class="auth-pick-empty">'
+      + esc(t("مفيش حد في الإدارة دي لسه", "Nobody in this department yet")) + '</div>');
+    box.querySelectorAll("[data-pick]").forEach(function(b){
       b.addEventListener("click", function(){ pickAuthPerson(b.getAttribute("data-pick")); });
     });
+  }
+  function chooseAuthDept(dept){
+    authDept = dept;
+    var lbl = document.getElementById("authDeptLabel");
+    if(lbl){ lbl.textContent = dept; lbl.classList.remove("empty"); }
+    var ub = document.getElementById("authUserBox");
+    if(ub) ub.disabled = false;
+    var uf = document.getElementById("authUserField");
+    if(uf) uf.hidden = false;
+    var ul = document.getElementById("authUserLabel");
+    if(ul){ ul.textContent = t("اختر المستخدم", "Choose the user"); ul.classList.add("empty"); }
+    pickedEmail = "";
+    var e = document.getElementById("authEmail");
+    if(e) e.value = "";
+    var pw = document.getElementById("authPasswordField");
+    if(pw) pw.hidden = true;
+    closeAuthBoxes();
+    renderAuthUserList();
+    authError("");
   }
   function pickAuthPerson(email){
     var u = loadUsers().filter(function(x){ return x.email === email; })[0];
     if(!u) return;
     pickedEmail = email;
+    setAuthEntrance(entranceForUser(u));
     document.getElementById("authEmail").value = email;
-    document.getElementById("authPickedName").textContent = term(u.name) || email;
-    document.getElementById("authPickedSub").textContent = term(u.title || "");
-    document.getElementById("authPicked").hidden = false;
-    document.getElementById("authPickerField").hidden = true;
-    var pwField2 = document.getElementById("authPasswordField");
-    if(pwField2) pwField2.hidden = false;
+    var lbl = document.getElementById("authUserLabel");
+    if(lbl){ lbl.textContent = term(u.name) || email; lbl.classList.remove("empty"); }
+    closeAuthBoxes();
+    var pw = document.getElementById("authPasswordField");
+    if(pw) pw.hidden = false;
     authError("");
-    var pw = document.getElementById("authPassword");
-    if(pw && pw.offsetParent !== null) pw.focus();
+    var box = document.getElementById("authPassword");
+    if(box && box.offsetParent !== null) box.focus();
   }
   function clearPickedPerson(){
     pickedEmail = "";
-    var p = document.getElementById("authPicked");
-    if(p) p.hidden = true;
+    authDept = "";
     var e = document.getElementById("authEmail");
     if(e) e.value = "";
-    var pf = document.getElementById("authPickerField");
-    if(pf) pf.hidden = false;
-    var pwField3 = document.getElementById("authPasswordField");
-    if(pwField3) pwField3.hidden = true;
-    renderAuthPicker();
-    var s2 = document.getElementById("authPickSearch");
-    if(s2) s2.focus();
+    var dl = document.getElementById("authDeptLabel");
+    if(dl){ dl.textContent = t("اختر الإدارة", "Choose the department"); dl.classList.add("empty"); }
+    var ul = document.getElementById("authUserLabel");
+    if(ul){ ul.textContent = t("اختر المستخدم", "Choose the user"); ul.classList.add("empty"); }
+    var ub = document.getElementById("authUserBox");
+    if(ub) ub.disabled = true;
+    var pw = document.getElementById("authPasswordField");
+    if(pw) pw.hidden = true;
+    closeAuthBoxes();
   }
   function setAuthMode(mode){
     authMode = mode;
@@ -11735,16 +11797,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       if(emailField) emailField.hidden = false;
       var pwR = document.getElementById("authPasswordField");
       if(pwR) pwR.hidden = false;
-      var picked = document.getElementById("authPicked");
-      if(picked) picked.hidden = true;
       pickedEmail = "";
     } else if(haveList){
       if(emailField) emailField.hidden = true;
-      if(pickedEmail){ pickerField.hidden = true; document.getElementById("authPicked").hidden = false; }
-      else { pickerField.hidden = false; document.getElementById("authPicked").hidden = true; renderAuthPicker(); }
-      /* the password comes after the name, not beside the list */
+      pickerField.hidden = false;
+      var userField = document.getElementById("authUserField");
+      if(userField) userField.hidden = false;
+      /* the password comes after the person is chosen */
       var pwField = document.getElementById("authPasswordField");
       if(pwField) pwField.hidden = !pickedEmail;
+      closeAuthBoxes();
+      renderAuthDeptList();
+      if(authDept) renderAuthUserList();
     } else {
       if(emailField) emailField.hidden = false;
       if(pickerField) pickerField.hidden = true;
@@ -11771,12 +11835,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     updateAuthPreset();
+    try{ paintAuthAlt(); }catch(e){}
     var bootstrap = !hasAppManager(loadUsers());
     var label = document.getElementById("authSubmitLabel");
     label.textContent = authMode !== "register"
-      ? (authEntrance === "control"
-          ? t("دخول لوحة التحكم", "Enter the control panel")
-          : t("دخول المستخدمين والإدارات", "Enter Users & Departments"))
+      ? (!pickedEmail
+          ? t("دخول", "Log in")
+          : (authEntrance === "control"
+              ? t("دخول لوحة التحكم", "Enter the control panel")
+              : t("دخول المستخدمين والإدارات", "Enter Users & Departments")))
       : bootstrap
         ? t("إنشاء حساب مدير الحسابات والدخول",
             "Create the App & Quality Manager account & log in")
@@ -11901,11 +11968,36 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   document.getElementById("authTabLogin").addEventListener("click", function(){
     setAuthMode("login");
   });
+  function paintAuthAlt(){
+    var b = document.getElementById("authAltBtn");
+    if(!b) return;
+    var reg = authMode === "register";
+    b.textContent = reg
+      ? t("رجوع لتسجيل الدخول", "Back to signing in")
+      : t("حساب جديد: مدير الحسابات دخّل إيميلك؟ حط كلمة السر بتاعتك هنا",
+          "New account: did the manager enter your email? Set your password here");
+  }
+  (function wireAuthAlt(){
+    var b = document.getElementById("authAltBtn");
+    if(b) b.addEventListener("click", function(){
+      setAuthMode(authMode === "register" ? "login" : "register");
+    });
+  })();
   (function wireAuthPicker(){
-    var s2 = document.getElementById("authPickSearch");
-    if(s2) s2.addEventListener("input", function(){ renderAuthPicker(); });
-    var ch = document.getElementById("authPickedChange");
-    if(ch) ch.addEventListener("click", function(){ clearPickedPerson(); });
+    var db = document.getElementById("authDeptBox");
+    if(db) db.addEventListener("click", function(){
+      var list = document.getElementById("authDeptList");
+      var opening = !!(list && list.hidden);
+      closeAuthBoxes();
+      if(opening){ renderAuthDeptList(); list.hidden = false; db.setAttribute("aria-expanded", "true"); }
+    });
+    var ub = document.getElementById("authUserBox");
+    if(ub) ub.addEventListener("click", function(){
+      var list = document.getElementById("authUserList");
+      var opening = !!(list && list.hidden);
+      closeAuthBoxes();
+      if(opening){ renderAuthUserList(); list.hidden = false; ub.setAttribute("aria-expanded", "true"); }
+    });
   })();
   document.getElementById("authTabRegister").addEventListener("click", function(){
     setAuthMode("register");
@@ -12048,9 +12140,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var pickerOpen = document.getElementById("authPickerField")
       && !document.getElementById("authPickerField").hidden;
     if(authMode !== "register" && pickerOpen && !email){
-      authError(t("اختار اسمك من القائمة الأول", "Choose your name from the list first"));
-      var sBox = document.getElementById("authPickSearch");
-      if(sBox) sBox.focus();
+      authError(t("اختار الإدارة والمستخدم الأول", "Choose the department and the user first"));
       return;
     }
     var password = document.getElementById("authPassword").value;
@@ -16456,7 +16546,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.8";
+  var VERSION = "1.2.9";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16617,7 +16707,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.8";
+  var BUILD = "1.2.9";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
