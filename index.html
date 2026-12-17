@@ -11359,13 +11359,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     }catch(e){}
     try{
       if((!existing || !existing.hash) && window.__qcInviteWrite){
+        /* the saved values, not the draft: the draft is reset a few lines
+           above, and the invite used to carry those defaults instead of the
+           permissions that were just ticked for this person */
         window.__qcInviteWrite(email, {
           name: name,
           title: title,
-          permMode: acctDraft.permMode,
-          perms: acctDraft.perms,
-          deptMode: acctDraft.deptMode,
-          depts: acctDraft.depts,
+          permMode: user.permMode,
+          perms: user.perms,
+          deptMode: user.deptMode,
+          depts: user.depts,
           by: currentUser ? currentUser.email : "",
           at: Date.now()
         });
@@ -16684,7 +16687,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.21";
+  var VERSION = "1.2.22";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16845,7 +16848,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.21";
+  var BUILD = "1.2.22";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
