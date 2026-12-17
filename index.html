@@ -15617,6 +15617,9 @@ if('serviceWorker' in navigator){
   /* ---------- talking to the cloud ---------- */
   function request(path, opts){
     opts = opts || {};
+    /* a permission edit is read back from the row within seconds: the browser
+       must never answer that read from its own cache */
+    if(!opts.cache) opts.cache = "no-store";
     var headers = { "apikey": PUBKEY, "Content-Type": "application/json" };
     if(sess && sess.access_token) headers["Authorization"] = "Bearer " + sess.access_token;
     if(opts.headers) Object.keys(opts.headers).forEach(function(k){ headers[k] = opts.headers[k]; });
@@ -16748,7 +16751,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.25";
+  var VERSION = "1.2.26";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16909,7 +16912,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.25";
+  var BUILD = "1.2.26";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
