@@ -14861,10 +14861,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       : 'width=device-width, initial-scale=1, viewport-fit=cover';
     if(m.getAttribute('content') !== want) m.setAttribute('content', want);
   }
+  /* a phone's browser gets the phone layout too: the link arrives on WhatsApp
+     and the first thing a stranger sees must fill his screen, not a computer
+     shell shrunk to a third of it */
+  function narrowScreen(){
+    try{
+      if(window.matchMedia && window.matchMedia("(max-width: 760px)").matches) return true;
+    }catch(e){}
+    return Math.min(window.innerWidth || 9999, window.screen ? window.screen.width : 9999) <= 760;
+  }
   function pick(){
     if(forced) return forced;
-    /* installed app -> phone layout; any browser, phone or computer -> computer shell */
-    return isStandalone() ? 'phone' : 'wide';
+    /* installed app or a phone-sized screen -> phone layout; a computer -> computer shell */
+    return (isStandalone() || narrowScreen()) ? 'phone' : 'wide';
   }
   root.setAttribute('data-layout', pick());
   setViewport(pick());
