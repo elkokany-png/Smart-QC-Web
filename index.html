@@ -15695,40 +15695,51 @@ if('serviceWorker' in navigator){
   window.__qcAccountWrite = function(email, acct){
     var id = rowOf(email);
     if(!id || !acct) return Promise.resolve(false);
-    return request("/rest/v1/qc_sync?id=eq." + id + "&select=rev,data").then(function(r){
-      var row = (r.body && r.body[0]) || null;
-      var data = row ? JSON.parse(JSON.stringify(row.data || {})) : {};
-      data.account = acct;
-      /* the row's own copy of the accounts list carries the same edit, so
-         every reader of that row agrees */
-      if(Array.isArray(data.users)){
-        data.users = data.users.map(function(u){
-          if(!u || String(u.email || "").toLowerCase().trim()
-              !== String(email).toLowerCase().trim()) return u;
-          var out = JSON.parse(JSON.stringify(u));
-          ["name", "title", "permMode", "perms", "deptMode", "depts",
-           "appManager", "qualityManager", "manageApp"].forEach(function(k){
-            if(acct[k] !== undefined && acct[k] !== null) out[k] = acct[k];
+    /* the person's phone writes its own row too, so a write can lose a race
+       with it; retry with a fresh revision instead of dropping the edit */
+    function attempt(tries){
+      return request("/rest/v1/qc_sync?id=eq." + id + "&select=rev,data").then(function(r){
+        var row = (r.body && r.body[0]) || null;
+        var data = row ? JSON.parse(JSON.stringify(row.data || {})) : {};
+        data.account = acct;
+        if(Array.isArray(data.users)){
+          data.users = data.users.map(function(u){
+            if(!u || String(u.email || "").toLowerCase().trim()
+                !== String(email).toLowerCase().trim()) return u;
+            var out = JSON.parse(JSON.stringify(u));
+            ["name", "title", "permMode", "perms", "deptMode", "depts",
+             "appManager", "qualityManager", "manageApp"].forEach(function(k){
+              if(acct[k] !== undefined && acct[k] !== null) out[k] = acct[k];
+            });
+            out.role = out.title;
+            return out;
           });
-          out.role = out.title;
-          return out;
+        }
+        var body = { data: data, device: DEVICE, updated_at: new Date().toISOString() };
+        var write;
+        if(row){
+          body.rev = row.rev + 1;
+          write = request("/rest/v1/qc_sync?id=eq." + id + "&rev=eq." + row.rev, {
+            method: "PATCH", headers: { "Prefer": "return=representation" },
+            body: JSON.stringify(body)
+          });
+        } else {
+          body.id = id;
+          body.rev = 1;
+          write = request("/rest/v1/qc_sync", {
+            method: "POST", headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+            body: JSON.stringify([body])
+          });
+        }
+        return write.then(function(w){
+          var landed = !!(w.ok && Array.isArray(w.body) && w.body.length);
+          if(landed) return true;
+          if(tries > 1) return attempt(tries - 1);
+          return false;
         });
-      }
-      var body = { data: data, device: DEVICE, updated_at: new Date().toISOString() };
-      if(row){
-        body.rev = row.rev + 1;
-        return request("/rest/v1/qc_sync?id=eq." + id + "&rev=eq." + row.rev, {
-          method: "PATCH", headers: { "Prefer": "return=representation" },
-          body: JSON.stringify(body)
-        }).then(function(w){ return !!w.ok; });
-      }
-      body.id = id;
-      body.rev = 1;
-      return request("/rest/v1/qc_sync", {
-        method: "POST", headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
-        body: JSON.stringify([body])
-      }).then(function(w){ return !!w.ok; });
-    }).catch(function(){ return false; });
+      }).catch(function(){ return false; });
+    }
+    return attempt(4);
   };
   window.__qcInviteRead = function(email){
     var id = rowOf(email);
@@ -16751,7 +16762,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.26";
+  var VERSION = "1.2.27";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16912,7 +16923,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.26";
+  var BUILD = "1.2.27";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
