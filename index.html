@@ -10836,10 +10836,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function applyAccountGrant(server){
     var g = server && server.account;
     if(!g || !g.email) return false;
-    if(String(g.email).toLowerCase().trim() !== String(ACCT || "").toLowerCase().trim()) return false;
+    /* the signed-in account, read from the session this block owns */
+    var me = String((currentUser && currentUser.email) || "").toLowerCase().trim();
+    if(!me) return false;
+    if(String(g.email).toLowerCase().trim() !== me) return false;
     var users = loadUsers();
     var hit = users.filter(function(u){
-      return String(u.email || "").toLowerCase().trim() === String(ACCT).toLowerCase().trim();
+      return String(u.email || "").toLowerCase().trim() === me;
     })[0];
     if(!hit) return false;
     var before = JSON.stringify([hit.title, hit.name, hit.perms, hit.deptMode,
@@ -16762,7 +16765,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.27";
+  var VERSION = "1.2.28";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16923,7 +16926,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.27";
+  var BUILD = "1.2.28";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
