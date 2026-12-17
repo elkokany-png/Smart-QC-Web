@@ -3776,11 +3776,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     </section>
 
     <section class="page" id="page-accounts">
-      <div class="card pass-card">
-        <span class="pc-ic"><svg class="ic"><use href="#i-key"/></svg></span>
+      <div class="card pass-card" id="ownerCard">
+        <span class="pc-ic"><svg class="ic"><use href="#i-user"/></svg></span>
         <div class="pc-body">
-          <div class="pc-title" data-ar="كلمة السر بتاعتك" data-en="Your password">كلمة السر بتاعتك</div>
-          <div class="pc-note" data-ar="غيّرها لأي حاجة تحبها — هتشتغل بيها من أول مرة." data-en="Change it to anything you like. It works from the first time.">غيّرها لأي حاجة تحبها — هتشتغل بيها من أول مرة.</div>
+          <div class="pc-title" id="ownerName"></div>
+          <div class="pc-note" id="ownerEmail" dir="ltr"></div>
         </div>
         <button type="button" class="pc-btn" id="passBtnPage">
           <svg class="ic"><use href="#i-key"/></svg>
@@ -3791,14 +3791,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div class="card acct-intro">
         <svg class="ic"><use href="#i-shield"/></svg>
         <div>
-          <div class="ai-title" data-ar="الحسابات عند مدير الحسابات بس" data-en="Accounts belong to the App Manager only">الحسابات عند مدير الحسابات بس</div>
-          <div class="ai-note" data-ar="دخّل الإيميل واكتب المسمى جنبه، وحدد له يشوف إيه: الكل، أو تحديد بالنقطة جنب كل حاجة في التطبيق، والأقسام اللي يبص عليها. الإيميل اللي تدخّله بس هو اللي يقدر يعمل حساب، وصاحبه يكتب اسمه وكلمة سره ويلاقي مسماه جاهز. الحساب بيشتغل على أي تليفون يفتح منه صاحبه بنفس الإيميل." data-en="Enter the email, write the title beside it, and choose what he sees: All, or Custom with a dot beside everything in the app, plus the departments he can look at. Only an email you enter can create an account; its owner writes his name and password and finds his title ready. The account works on any phone its owner opens with the same email.">دخّل الإيميل واكتب المسمى جنبه، وحدد له يشوف إيه: الكل، أو تحديد بالنقطة جنب كل حاجة في التطبيق، والأقسام اللي يبص عليها. الإيميل اللي تدخّله بس هو اللي يقدر يعمل حساب، وصاحبه يكتب اسمه وكلمة سره ويلاقي مسماه جاهز. الحساب بيشتغل على أي تليفون يفتح منه صاحبه بنفس الإيميل.</div>
+          <div class="ai-title" data-ar="مين اللي بيشوف الحسابات" data-en="Who sees the accounts">مين اللي بيشوف الحسابات</div>
+          <div class="ai-note" data-ar="الإيميل اللي فتح الحساب هو اللي يشوف الحسابات ويديرها: يدخّل إيميلات، ويكتب المسمى جنب كل واحد، ويحدد له يشوف إيه — الكل، أو تحديد بالنقطة جنب كل حاجة في التطبيق، والأقسام اللي يبص عليها. الإيميل اللي تدخّله بس هو اللي يقدر يعمل حساب، وصاحبه يكتب اسمه وكلمة سره ويلاقي مسماه جاهز. الحساب بيشتغل على أي تليفون يفتح منه صاحبه بنفس الإيميل." data-en="The email that opened the account is the one that sees and manages the accounts: it enters emails, writes the title beside each one, and chooses what he sees — All, or Custom with a dot beside everything in the app, plus the departments he can look at. Only an email you enter can create an account; its owner writes his name and password and finds his title ready. The account works on any phone its owner opens with the same email.">دخّل الإيميل واكتب المسمى جنبه، وحدد له يشوف إيه: الكل، أو تحديد بالنقطة جنب كل حاجة في التطبيق، والأقسام اللي يبص عليها. الإيميل اللي تدخّله بس هو اللي يقدر يعمل حساب، وصاحبه يكتب اسمه وكلمة سره ويلاقي مسماه جاهز. الحساب بيشتغل على أي تليفون يفتح منه صاحبه بنفس الإيميل.</div>
         </div>
       </div>
 
       <div class="card" id="navOrderCard" hidden>
         <div class="acct-form-title"><svg class="ic"><use href="#i-sort"/></svg><span data-ar="ترتيب القائمة اللي تحت" data-en="Bottom menu order">ترتيب القائمة اللي تحت</span></div>
-        <p class="perm-note" data-ar="رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. الحسابات بتفضل لمدير الحسابات بس مهما كان مكانها." data-en="Reorder the menu sections from scratch with the arrows: move a section up or down and the order is saved and shows for everyone. A new section can sit beside NCR or any other section from the Add section button in the menu. Accounts stays for the App Manager only wherever it sits.">رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. الحسابات بتفضل لمدير الحسابات بس مهما كان مكانها.</p>
+        <p class="perm-note" data-ar="رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. والحسابات بتفضل مع الإيميل اللي فتح الحساب مهما كان مكانها في القائمة." data-en="Reorder the menu sections from scratch with the arrows: move a section up or down and the order is saved and shows for everyone. A new section can sit beside NCR or any other section from the Add section button in the menu. Accounts stays with the email that opened it, wherever it sits in the list.">رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. الحسابات بتفضل لمدير الحسابات بس مهما كان مكانها.</p>
         <div id="navOrderList"></div>
       </div>
 
@@ -11617,6 +11617,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       document.getElementById("userBarName").textContent = term(currentUser.name);
       document.getElementById("userBarRole").textContent =
         term(stripAppManager(currentUser.title || currentUser.role));
+      var oName = document.getElementById("ownerName");
+      var oMail = document.getElementById("ownerEmail");
+      if(oName) oName.textContent = term(currentUser.name);
+      if(oMail) oMail.textContent = String(currentUser.email || "");
     }
   }
   function prefillNcrCreator(){
