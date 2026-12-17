@@ -12277,6 +12277,24 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
            «account»; it wins over the invitation written the day he was
            invited, so a phone signing in for the first time opens with the
            permissions he has now, not the ones he started with */
+        /* the first account on a phone with no accounts at all is the App
+           Manager and Quality Manager, whatever the server answered first:
+           without this the same steps made a plain user when the network was
+           up and the manager when it was down */
+        var noManagerHere = !hasAppManager(loadUsers());
+        var invited = !!(inv.invite || inv.account);
+        if(noManagerHere && !invited){
+          var typed = String((document.getElementById("authName") || {}).value || "").trim();
+          var bossMade = { email: email, createdAt: Date.now(), salt: salt, hash: out[1],
+                           name: typed || email.split("@")[0],
+                           title: BOTH_MANAGER_TITLE, role: BOTH_MANAGER_TITLE,
+                           appManager: true, qualityManager: true,
+                           permMode: "all", deptMode: "all", depts: [],
+                           status: "active" };
+          list.push(bossMade);
+          saveUsers(list);
+          return bossMade;
+        }
         if(inv.account && typeof inv.account === "object"){
           inv = Object.assign({}, inv, inv.account);
         } else if(inv.invite && typeof inv.invite === "object"){
@@ -16874,7 +16892,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.34";
+  var VERSION = "1.2.35";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17035,7 +17053,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.34";
+  var BUILD = "1.2.35";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
