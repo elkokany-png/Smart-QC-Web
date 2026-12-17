@@ -11340,7 +11340,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
        has to travel into that person's own row, otherwise his phone keeps
        the permissions it was given the day it registered */
     try{
-      if(existing && existing.hash && window.__qcAccountWrite){
+      if(window.__qcAccountWrite){
         window.__qcAccountWrite(email, {
           email: email,
           name: user.name,
@@ -15633,6 +15633,33 @@ if('serviceWorker' in navigator){
   };
   /* the manager's edit to a registered account is written into that
      account's own row: title, permissions, departments, management flags */
+  /* the account list lives in every row, and the manager reads a person's
+     row to see that he registered. A device that never had a record pending
+     never pushed its own entry, so the manager kept seeing «مستني التسجيل».
+     This writes this device's own entry into its row once, when it is
+     missing there. */
+  var ownPublished = false;
+  function publishOwnAccount(server){
+    if(ownPublished || !ROW || !ACCT) return;
+    var have = ((server && server.users) || []).some(function(u){
+      return u && String(u.email || "").toLowerCase().trim() === ACCT && u.hash;
+    });
+    if(have){ ownPublished = true; return; }
+    var mine = (window.__qcUsersForSync ? window.__qcUsersForSync() : []) || [];
+    if(!mine.length) return;
+    ownPublished = true;
+    request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
+      var row = (r.body && r.body[0]) || null;
+      if(!row) return;
+      var data = JSON.parse(JSON.stringify(row.data || {}));
+      data.users = mine;
+      return request("/rest/v1/qc_sync?id=eq." + ROW + "&rev=eq." + row.rev, {
+        method: "PATCH", headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({ rev: row.rev + 1, data: data, device: DEVICE, updated_at: new Date().toISOString() })
+      });
+    }).catch(function(){});
+  }
+  window.__qcPublishOwnAccount = publishOwnAccount;
   window.__qcAccountWrite = function(email, acct){
     var id = rowOf(email);
     if(!id || !acct) return Promise.resolve(false);
@@ -15820,6 +15847,7 @@ if('serviceWorker' in navigator){
         if(window.__qcApplyRemote) window.__qcApplyRemote(server);
         if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
         if(window.__qcApplyAccountGrant) window.__qcApplyAccountGrant(server);
+        publishOwnAccount(server);
         rememberSnap(server);
         paintPending(server);
         if(window.__qcSyncOk) window.__qcSyncOk();
@@ -16687,7 +16715,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.22";
+  var VERSION = "1.2.23";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16848,7 +16876,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.22";
+  var BUILD = "1.2.23";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
