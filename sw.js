@@ -1,7 +1,7 @@
 /* Smart QC — offline shell.
    Pages are network-first so a new build is picked up on the next open;
    everything else falls back to the cache when the phone is offline. */
-const CACHE = 'smartqc-v4';
+const CACHE = 'smartqc-v5';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-mask-512.png'];
 
 self.addEventListener('install', function(e){
@@ -48,7 +48,7 @@ self.addEventListener('fetch', function(e){
       var timer = setTimeout(function(){
         cachedPage().then(finish).catch(function(){});
       }, 1200);
-      fetch(e.request, {cache:'default'}).then(function(res){
+      fetch(e.request, {cache:'reload'}).then(function(res){
         clearTimeout(timer);
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ try{ c.put(e.request, copy); }catch(err){} });

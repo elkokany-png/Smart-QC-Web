@@ -16142,6 +16142,16 @@ if('serviceWorker' in navigator){
 })();
 </script>
 <style>
+/* every box he writes in: a white box with black writing, and the numbers
+   stay as they are — nothing faded, nothing too light to read. */
+input[type="text"], input[type="email"], input[type="number"], input[type="password"],
+input[type="date"], input[type="search"], input[type="tel"], input:not([type]),
+select, textarea{
+  background:#fff !important; color:#000 !important; -webkit-text-fill-color:#000 !important;
+}
+input::placeholder, textarea::placeholder{color:#8b98a6 !important; -webkit-text-fill-color:#8b98a6 !important}
+/* the counters of the inspection form: the digits on their own white box */
+.counters .counter input{background:#fff !important; color:#000 !important; border-radius:10px}
 /* the tiles: three side by side, the round shape, this height. The page design
    editor that used to choose these is gone, so they stay as they are. */
 .page .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
@@ -16338,10 +16348,12 @@ html[data-theme="dark"] .pass-card .pc-ic{background:#1e2c45;color:#7fb0ff}
   .pass-card .pc-btn{flex:1 1 100%}
 }
 
-.pass-form label{display:block;font-weight:800;font-size:13px;margin:12px 0 6px}
-.pass-form input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font-family:inherit;font-size:15px}
-.pass-form .cp-save{width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#0b4fd6;color:#fff;font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer}
-.pass-form .cp-msg{margin-top:10px;font-weight:800;font-size:13.5px}
+.pass-form{display:flex;flex-direction:column;align-items:stretch}
+.pass-form label{display:block;width:100%;font-weight:800;font-size:13px;margin:12px 0 6px;line-height:1.5}
+.pass-form input{display:block;width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font-family:inherit;font-size:15px;min-height:46px}
+.pass-form .cp-note{display:block;width:100%;font-size:12.5px;font-weight:700;color:var(--muted);margin-top:6px;line-height:1.6}
+.pass-form .cp-save{display:block;width:100%;box-sizing:border-box;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#0b4fd6;color:#fff;font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer}
+.pass-form .cp-msg{display:block;width:100%;margin-top:10px;font-weight:800;font-size:13.5px}
 .pass-form .cp-msg.bad{color:#e11d48}
 .pass-form .cp-msg.ok{color:#0f7a3d}
 
@@ -16465,7 +16477,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.10";
+  var VERSION = "1.2.11";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16626,7 +16638,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.10";
+  var BUILD = "1.2.11";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
