@@ -1960,6 +1960,8 @@ html[data-theme="dark"] .entry-head .e-icon{background:var(--green-bg) !importan
 .acct-field label svg{width:17px;height:17px;color:var(--green)}
 .acct-field input[type="text"],.acct-field input[type="email"]{width:100%;border:1.5px solid var(--line);background:#fcfdfe;border-radius:13px;font-size:15px;font-weight:700;padding:10px 13px;min-height:47px;outline:none}
 .acct-field input:focus{border-color:var(--green);background:#fff}
+.acct-field select{width:100%;border:1.5px solid var(--line);background:#fcfdfe;border-radius:13px;font-size:15px;font-weight:700;padding:10px 13px;min-height:47px;outline:none;color:var(--ink);font-family:inherit;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8aa0b6 50%),linear-gradient(135deg,#8aa0b6 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.acct-field select:focus{border-color:var(--green);background-color:#fff}
 .acct-toggle{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:11px 13px;text-align:start;margin-bottom:12px;min-height:54px}
 .acct-toggle .at-body{flex:1;min-width:0}
 .acct-toggle .at-title{display:block;font-size:14.5px;font-weight:900;line-height:1.35}
@@ -2018,6 +2020,7 @@ html[data-theme="dark"] .entrance-btn.sel{background:linear-gradient(135deg,#527
 html[data-theme="dark"] .auth-preset-note{color:#9fc3e8}
 html[data-theme="dark"] .acct-field input[type="text"],
 html[data-theme="dark"] .acct-field input[type="email"],
+html[data-theme="dark"] .acct-field select,
 html[data-theme="dark"] .dept-add-row input,
 html[data-theme="dark"] .perm-row select{background:#0f1d30;border-color:var(--line);color:var(--ink)}
 html[data-theme="dark"] .acct-toggle.sel{background:#1c3350;border-color:#386da6}
@@ -3473,7 +3476,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
                 <option value="" data-ar="اختيار" data-en="Choose">اختيار</option>
                 <option value="مدير الجودة" data-ar="مدير الجودة" data-en="Quality Manager">مدير الجودة</option>
                 <option value="مشرف الجودة" data-ar="مشرف الجودة" data-en="Quality Supervisor">مشرف الجودة</option>
-                <option value="مفتش الجودة" data-ar="مفتش الجودة" data-en="Quality Inspector">مفتش الجودة</option>
+                <option value="مفتش" data-ar="مفتش" data-en="Inspector">مفتش</option>
               </select>
               <svg class="ic chev"><use href="#i-chev-down"/></svg>
             </div>
@@ -3810,18 +3813,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </div>
         <div class="acct-field">
           <label for="acctTitle"><svg class="ic"><use href="#i-tag"/></svg><span data-ar="المسمى جنب الإيميل" data-en="Title beside the email">المسمى جنب الإيميل</span></label>
-          <input type="text" id="acctTitle" list="acctTitleList" autocomplete="off" placeholder="مفتش الجودة / مدير الإنتاج / رئيس قسم الصب…">
-          <datalist id="acctTitleList">
-            <option value="مدير الحسابات"></option>
-            <option value="مدير الجودة"></option>
-            <option value="مشرف الجودة"></option>
-            <option value="مفتش الجودة"></option>
-            <option value="رئيس قسم"></option>
-            <option value="مدير الإنتاج"></option>
-            <option value="مدير الإدارة"></option>
-            <option value="مدير مصنع"></option>
-            <option value="مدير عام"></option>
-          </datalist>
+          <!-- المسمى واحد من تلاتة بس، ومكتوب زي ما هو في الحساب -->
+          <select id="acctTitle" autocomplete="off">
+            <option value="مدير الجودة" data-ar="مدير الجودة" data-en="Quality Manager">مدير الجودة</option>
+            <option value="مشرف الجودة" data-ar="مشرف الجودة" data-en="Quality Supervisor">مشرف الجودة</option>
+            <option value="مفتش" data-ar="مفتش" data-en="Inspector">مفتش</option>
+          </select>
         </div>
         <button type="button" class="acct-toggle" id="acctManageApp" aria-pressed="false">
           <span class="perm-dot" id="acctManageAppDot"></span>
@@ -5013,13 +5010,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return '<button type="button" class="dept-tab'+(i===activeForm?" sel":"")+'" data-tab="'+i+'">'
         + '<svg class="ic"><use href="#i-factory"/></svg>'+esc(label)+'</button>';
     }).join("");
+    var meTitle = "";
+    try{
+      meTitle = (currentUser && window.__qcAccountTitleForRecord)
+        ? (window.__qcAccountTitleForRecord(currentUser.email, currentUser.name) || "") : "";
+    }catch(e){ meTitle = ""; }
     var html = '<div class="dept-tabs">' + tabs
       + '<button type="button" class="tab-add" id="addFormBtn" aria-label="'+esc(t("فتح فحص آخر","Open another inspection"))+'"><svg class="ic"><use href="#i-plus"/></svg></button>'
       + '</div>'
       + '<div class="form-meta"><svg class="ic"><use href="#i-calendar"/></svg>'
       + '<span>'+esc(t("التاريخ","Date"))+': '+esc(f.date)+'</span>'
       + (currentUser
-        ? '<span>· '+esc(t("المفتش","Inspector"))+': '+esc(term(currentUser.name))+'</span>'
+        ? '<span>· '+esc(t("المفتش","Inspector"))+': '+(meTitle ? esc(term(meTitle))+' — ' : '')+esc(term(currentUser.name))+'</span>'
         : '')
       + '<span>· '+esc(t("يُحفظ تلقائياً أثناء الكتابة","Auto-saved while typing"))+'</span>'
       + (forms.length > 1 ? '<button type="button" class="small-btn plain" id="delFormBtn"><svg class="ic"><use href="#i-trash"/></svg>'+esc(t("حذف النموذج","Delete form"))+'</button>' : '')
@@ -5476,10 +5478,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       }
       html += '</div>';
       if(r.inspector){
-        var insTitle = (window.__qcAccountTitle ? window.__qcAccountTitle(r.inspectorEmail) : "")
+        var insTitle = (window.__qcAccountTitleForRecord ? window.__qcAccountTitleForRecord(r.inspectorEmail, r.inspector) : "")
+          || (window.__qcAccountTitle ? window.__qcAccountTitle(r.inspectorEmail) : "")
           || (window.__qcStripAppManager ? window.__qcStripAppManager(r.inspectorRole) : (r.inspectorRole || ""));
-        html += '<div><b>' + esc(t("المفتش","Inspector")) + ':</b> ' + esc(term(r.inspector))
-          + (insTitle ? ' — ' + esc(term(insTitle)) : '') + '</div>';
+        /* المفتش: مشرف الجودة — كريم الكوكاني */
+        html += '<div><b>' + esc(t("المفتش","Inspector")) + ':</b> '
+          + (insTitle ? esc(term(insTitle)) + ' — ' : '') + esc(term(r.inspector)) + '</div>';
       }
       (r.defects || []).filter(function(d){ return d.name; }).forEach(function(d){
         var cls = CLASSIFICATIONS.filter(function(c){ return c.key === d.cls; })[0];
@@ -6085,7 +6089,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!role && e.creator){
       var parts = String(e.creator).split(":");
       var first = (parts[0] || "").trim();
-      if(["مدير الجودة","مشرف الجودة","مفتش الجودة"].indexOf(first) !== -1){
+      if(["مدير الجودة","مشرف الجودة","مفتش الجودة","مفتش"].indexOf(first) !== -1){
         role = first;
         name = parts.slice(1).join(":").trim();
       } else {
@@ -10561,15 +10565,17 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   function normalizeUser(u){
     if(!u || typeof u !== "object") return u;
-    var title = String(u.title || u.role || "مفتش الجودة").trim()
-      || "مفتش الجودة";
+    /* an account saved before the three titles keeps the nearest of them, so
+       his own «مشرف» reads «مشرف الجودة» without him editing anything */
+    var rawTitle = String(u.title || u.role || "").trim();
+    var title = inspectorTitleOf(rawTitle) || "مفتش";
     u.title = title;
     u.role = title;
     u.name = String(u.name || "");
     u.email = String(u.email || "").trim().toLowerCase();
-    u.appManager = !!u.appManager || title.indexOf(APP_MANAGER_TITLE) !== -1;
+    u.appManager = !!u.appManager || rawTitle.indexOf(APP_MANAGER_TITLE) !== -1;
     u.qualityManager = !!u.qualityManager
-      || title.indexOf(MANAGER_ROLE) !== -1;
+      || rawTitle.indexOf(MANAGER_ROLE) !== -1;
     u.manageApp = !!u.manageApp;
     u.permMode = u.permMode === "all" ? "all" : "custom";
     var defaults = defaultPermsForTitle(title);
@@ -10791,8 +10797,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var nameEl = document.getElementById("ncrCreatorName");
     if(roleEl && nameEl && prevTitle && roleEl.value === prevTitle
         && nameEl.value.trim() === String(currentUser.name || "").trim()){
-      roleEl.value = ["مدير الجودة","مشرف الجودة","مفتش الجودة"]
-        .indexOf(currentUser.title) !== -1 ? currentUser.title : "";
+      roleEl.value = INSPECTOR_TITLES.indexOf(currentUser.title) !== -1 ? currentUser.title : "";
       syncNcrWhoFromCreator();
     }
     refreshAllDataViews();
@@ -10808,10 +10813,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     return {
       editingEmail: "",
       email: "",
-      title: "",
+      title: "مفتش",
       manageApp: false,
       permMode: "custom",
-      perms: defaultPermsForTitle("مفتش الجودة"),
+      perms: defaultPermsForTitle("مفتش"),
       deptMode: "all",
       depts: [],
       permsTouched: false,
@@ -10987,8 +10992,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       emailEl.value = acctDraft.email;
     if(titleEl && document.activeElement !== titleEl)
       titleEl.value = acctDraft.title;
-    titleEl.placeholder = t("مفتش الجودة / مدير الإنتاج / رئيس قسم الصب…",
-      "Quality Inspector / Production Manager / Head of Casting…");
     var newDeptEl = document.getElementById("acctNewDept");
     if(newDeptEl) newDeptEl.placeholder = t(
       "قسم لسه ما اتسجلش؟ اكتبه هنا",
@@ -11066,9 +11069,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       document.getElementById("acctEmail").focus();
       return;
     }
-    if(title.length < 2){
-      acctError(t("اكتب المسمى جنب الإيميل (زي مفتش الجودة أو مدير الإنتاج أو رئيس قسم الصب)",
-                  "Write the title beside the email (like Quality Inspector, Production Manager, or Head of Casting)"));
+    if(INSPECTOR_TITLES.indexOf(title) === -1){
+      acctError(t("اختار المسمى من التلاتة: مدير الجودة، مشرف الجودة، أو مفتش",
+                  "Choose one of the three titles: Quality Manager, Quality Supervisor, or Inspector"));
       document.getElementById("acctTitle").focus();
       return;
     }
@@ -11585,6 +11588,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("authOverlay").setAttribute("aria-label",
       t("تسجيل الدخول", "Log in"));
   }
+  /* The inspector's title is one of exactly three, and it is taken from the
+     account: مدير الجودة، مشرف الجودة، مفتش. An account saved with another
+     wording keeps the nearest of the three. */
+  var INSPECTOR_TITLES = ["مدير الجودة", "مشرف الجودة", "مفتش"];
+  function inspectorTitleOf(title){
+    var v = String(title || "").trim();
+    if(INSPECTOR_TITLES.indexOf(v) !== -1) return v;
+    if(!v) return "";
+    if(/مشرف/.test(v)) return "مشرف الجودة";
+    if(/مفتش/.test(v)) return "مفتش";
+    if(/مدير/.test(v)) return "مدير الجودة";
+    return "";
+  }
   /* «مدير الحسابات» is a permission, not a job title, and it is never printed:
      the title shown is the one written in the account, nothing added. */
   function stripAppManager(title){
@@ -11601,15 +11617,36 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!e) return "";
     try{
       if(currentUser && String(currentUser.email || "").toLowerCase() === e){
-        return stripAppManager(currentUser.title || currentUser.role || "");
+        return inspectorTitleOf(stripAppManager(currentUser.title || currentUser.role || ""));
       }
       var u = loadUsers().filter(function(x){ return String(x.email || "").toLowerCase() === e; })[0];
-      if(u) return stripAppManager(u.title || u.role || "");
+      if(u) return inspectorTitleOf(stripAppManager(u.title || u.role || ""));
+    }catch(err){}
+    return "";
+  }
+  /* A record keeps the name it was saved with. Records saved before the
+     email was stored beside the name have no email, and a record from a
+     phone that never synced the accounts list can carry an email that is
+     not in this device's list. For those, the same name is looked up in the
+     accounts list, so every record, old or new, prints the title his account
+     has now instead of the one it was saved with. */
+  function accountTitleForRecord(email, name){
+    var t = accountTitleFor(email);
+    if(t) return t;
+    var n = String(name || "").trim();
+    if(!n) return "";
+    try{
+      if(currentUser && String(currentUser.name || "").trim() === n){
+        return inspectorTitleOf(stripAppManager(currentUser.title || currentUser.role || ""));
+      }
+      var u = loadUsers().filter(function(x){ return String(x.name || "").trim() === n; })[0];
+      if(u) return inspectorTitleOf(stripAppManager(u.title || u.role || ""));
     }catch(err){}
     return "";
   }
   window.__qcStripAppManager = stripAppManager;
   window.__qcAccountTitle = accountTitleFor;
+  window.__qcAccountTitleForRecord = accountTitleForRecord;
   function updateUserBar(){
     var bar = document.getElementById("userBar");
     bar.classList.toggle("show", !!currentUser);
@@ -11629,8 +11666,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var roleEl = document.getElementById("ncrCreator");
     if(nameEl && !nameEl.value.trim()){
       if(roleEl && !roleEl.value
-          && ["مدير الجودة","مشرف الجودة","مفتش الجودة"]
-            .indexOf(currentUser.title) !== -1)
+          && INSPECTOR_TITLES.indexOf(currentUser.title) !== -1)
         roleEl.value = currentUser.title;
       nameEl.value = currentUser.name;
       syncNcrWhoFromCreator();
@@ -15738,206 +15774,53 @@ if('serviceWorker' in navigator){
 })();
 </script>
 <style>
-/* ===== design of the pages: columns, tile shape, tile size, tile order =====
-   He chooses these himself from الحسابات and the choice is saved with his data,
-   so it reaches his phone and survives a refresh. */
-.page{--d-cols:3;--d-radius:18px;--d-size:84}
-.page[data-d-cols="1"]{--d-cols:1}
-.page[data-d-cols="2"]{--d-cols:2}
-.page[data-d-cols="3"]{--d-cols:3}
-.page[data-d-cols="4"]{--d-cols:4}
-.page[data-d-shape="round"]{--d-radius:26px}
-.page[data-d-shape="rect"]{--d-radius:8px}
-.page[data-d-shape="none"]{--d-radius:0px}
-.page[data-d-size="sm"]{--d-size:62}
-.page[data-d-size="md"]{--d-size:84}
-.page[data-d-size="lg"]{--d-size:112}
-.page .quick-grid{grid-template-columns:repeat(var(--d-cols),minmax(0,1fr)) !important}
-.page .quick-item{border-radius:var(--d-radius) !important;min-height:calc(var(--d-size) * 1px) !important}
-.page .counter{border-radius:var(--d-radius) !important}
-.page[data-d-shape="none"] .quick-item{
-  background:transparent !important;border-color:transparent !important;box-shadow:none !important}
-.page[data-d-shape="none"] .quick-item:active{background:rgba(15,155,134,.08) !important}
-/* the design editor */
-.dsg-overlay{position:fixed;inset:0;background:rgba(10,25,40,.55);z-index:140;display:none;
-  align-items:flex-start;justify-content:center;padding:3vh 12px;overflow:auto}
-.dsg-overlay.show{display:flex}
-.dsg-panel{background:#f7f9fc;border-radius:18px;width:min(620px,100%);padding:16px;box-shadow:0 20px 50px rgba(10,25,40,.3)}
-.dsg-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.dsg-head b{flex:1;font-size:17px;font-weight:900;color:#10243a}
-.dsg-close{width:38px;height:38px;border-radius:11px;border:0;background:#e8eef6;font-size:18px;font-weight:900;color:#33475e}
-.dsg-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px}
-.dsg-tab{flex:0 0 auto;border:1px solid #dbe4ef;background:#fff;border-radius:11px;padding:8px 11px;font-size:13px;font-weight:800;color:#33475e}
-.dsg-tab.on{background:#0f9b86;border-color:#0f9b86;color:#fff}
-.dsg-row{margin:10px 0}
-.dsg-lbl{font-size:12.5px;font-weight:800;color:#5b6b80;margin-bottom:6px}
-.dsg-opts{display:flex;gap:6px;flex-wrap:wrap}
-.dsg-opt{border:1px solid #dbe4ef;background:#fff;border-radius:11px;padding:8px 12px;font-size:13px;font-weight:800;color:#33475e}
-.dsg-opt.on{background:#111c33;border-color:#111c33;color:#fff}
-.dsg-order{display:flex;flex-direction:column;gap:5px}
-.dsg-ord{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e3eaf3;border-radius:11px;padding:7px 9px}
-.dsg-ord span{flex:1;font-size:13px;font-weight:800;color:#243b55}
-.dsg-ord button{width:30px;height:30px;border-radius:9px;border:1px solid #dbe4ef;background:#f2f6fb;font-weight:900;color:#33475e}
-.dsg-card{margin:6px 0 0}
+/* the tiles: three side by side, the round shape, this height. The page design
+   editor that used to choose these is gone, so they stay as they are. */
+.page .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+.page .quick-item{border-radius:26px !important;min-height:84px !important}
+.page .counter{border-radius:26px !important}
 </style>
-<script>/* ---------- design of the pages (manager only) ----------
-   For every main page he can choose how many tiles sit side by side, the shape
-   of a tile and its size, and the order of the home tiles. The choice lives
-   with his data, so it syncs to his other devices and survives a refresh. */
+<script>
+/* ---------- the order of the cards on the Accounts tab ----------
+   Top to bottom, the order he asked for: the form layout, who sees the
+   accounts, the bottom menu order, then the rest of the tab (adding an
+   account, the accounts themselves, the demo data), and his own name, email
+   and the password button last of all.
+
+   The form-layout card is built by its own code and lands above the page, so
+   this runs after it and only touches the page when the order is not what it
+   should be. */
 (function(){
-  var KEY="design";
-  var PAGES=[["home","الرئيسية"],["inspect","فحص"],["records","السجل"],["ncr","NCR"],
-             ["returns","رد وارتجاع"],["analysis","التحليل"],["complaints","الشكاوى"]];
-  var DEFAULTS={cols:3,shape:"round",size:"md",order:[]};
-  var state={};
-  function storeGet(){
-    try{ return JSON.parse(localStorage.getItem("smartqc-data-v1")||"{}"); }catch(e){ return {}; }
+  var FIRST = ["fleEntry", "acctIntroCard", "navOrderCard"];
+  var THEN  = ["acctFormCard", "accountsList", "demoCard", "ownerCard"];
+  function pick(id){
+    if(id === "acctIntroCard") return document.querySelector("#page-accounts .acct-intro");
+    return document.getElementById(id);
   }
-  function load(){
-    var d=storeGet().design;
-    state=(d && typeof d==="object")?d:{};
-    PAGES.forEach(function(p){
-      var v=state[p[0]]||{};
-      state[p[0]]={cols:v.cols||DEFAULTS.cols,shape:v.shape||DEFAULTS.shape,
-                   size:v.size||DEFAULTS.size,order:Array.isArray(v.order)?v.order:[]};
+  function arrange(){
+    var page = document.getElementById("page-accounts");
+    if(!page) return;
+    var want = [];
+    FIRST.concat(THEN).forEach(function(id){
+      var el = pick(id);
+      if(el && want.indexOf(el) === -1) want.push(el);
     });
+    if(!want.length) return;
+    var have = [].slice.call(page.children);
+    var same = have.length === want.length
+      && have.every(function(el, i){ return el === want[i]; });
+    if(same) return;
+    want.forEach(function(el){ page.appendChild(el); });
   }
-  function save(){
-    var all=storeGet();
-    all.design=state;
-    var payload=JSON.stringify(all);
-    try{ localStorage.setItem("smartqc-data-v1",payload); }catch(e){}
-    try{ if(window.__qcSyncLocalSaved) window.__qcSyncLocalSaved(payload); }catch(e){}
-  }
-  function tileIds(){
-    return [].slice.call(document.querySelectorAll(".page .quick-grid .quick-item"))
-      .map(function(b){ return b.getAttribute("data-go")||b.id||""; }).filter(Boolean);
-  }
-  function apply(){
-    PAGES.forEach(function(p){
-      var el=document.querySelector('.page[data-page="'+p[0]+'"], #page-'+p[0]);
-      if(!el) return;
-      var v=state[p[0]]||DEFAULTS;
-      el.setAttribute("data-d-cols",v.cols);
-      el.setAttribute("data-d-shape",v.shape);
-      el.setAttribute("data-d-size",v.size);
-      if(p[0]==="home" && v.order && v.order.length){
-        var grid=el.querySelector(".quick-grid");
-        if(grid){
-          var items=[].slice.call(grid.children);
-          items.sort(function(a,b){
-            var ia=v.order.indexOf(a.getAttribute("data-go")||a.id);
-            var ib=v.order.indexOf(b.getAttribute("data-go")||b.id);
-            if(ia<0) ia=999; if(ib<0) ib=999;
-            return ia-ib;
-          });
-          items.forEach(function(it){ grid.appendChild(it); });
-        }
-      }
-    });
-  }
-  function card(host){
-    var c=document.createElement("div");
-    c.id="dsgEntry"; c.className="card dsg-card";
-    c.innerHTML='<div class="acct-form-title"><svg class="ic"><use href="#i-layers"/></svg><span>تصميم الصفحات</span></div>'
-      +'<p style="margin:6px 0 10px;font-size:13px;font-weight:700;color:#5b6b80">اختار كل صفحة لوحدها: عدد الخانات جنب بعض، شكل الخانة، حجمها، وترتيب خانات الرئيسية.</p>'
-      +'<button type="button" class="dsg-open-btn" id="dsgOpen">افتح تصميم الصفحات</button>';
-    host.insertBefore(c,host.firstChild);
-    c.querySelector("#dsgOpen").addEventListener("click",open);
-  }
-  var ov=null, cur="home";
-  function open(){
-    if(!ov){
-      ov=document.createElement("div");
-      ov.className="dsg-overlay";
-      ov.innerHTML='<div class="dsg-panel"><div class="dsg-head"><b>تصميم الصفحات</b>'
-        +'<button type="button" class="dsg-close">✕</button></div>'
-        +'<div class="dsg-tabs"></div><div class="dsg-body"></div></div>';
-      document.body.appendChild(ov);
-      ov.querySelector(".dsg-close").addEventListener("click",function(){ ov.classList.remove("show"); });
-      ov.addEventListener("click",function(e){ if(e.target===ov) ov.classList.remove("show"); });
-    }
-    ov.classList.add("show");
-    draw();
-  }
-  function draw(){
-    var tabs=ov.querySelector(".dsg-tabs");
-    tabs.innerHTML=PAGES.map(function(p){
-      return '<button type="button" class="dsg-tab'+(p[0]===cur?" on":"")+'" data-p="'+p[0]+'">'+p[1]+'</button>';
-    }).join("");
-    [].slice.call(tabs.children).forEach(function(b){
-      b.addEventListener("click",function(){ cur=b.getAttribute("data-p"); draw(); });
-    });
-    var v=state[cur]||DEFAULTS;
-    var body=ov.querySelector(".dsg-body");
-    function opts(title,name,list,val){
-      return '<div class="dsg-row"><div class="dsg-lbl">'+title+'</div><div class="dsg-opts">'
-        +list.map(function(o){ return '<button type="button" class="dsg-opt'+(String(val)===String(o[0])?" on":"")+'" data-k="'+name+'" data-v="'+o[0]+'">'+o[1]+'</button>'; }).join("")
-        +'</div></div>';
-    }
-    var html="";
-    html+=opts("عدد الخانات جنب بعض","cols",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],v.cols);
-    html+=opts("شكل الخانة","shape",[["round","مدور"],["rect","مستطيل"],["none","بدون إطار"]],v.shape);
-    html+=opts("حجم الخانة","size",[["sm","صغير"],["md","متوسط"],["lg","كبير"]],v.size);
-    html+=opts("شكل الرسم البياني","chartstyle",CHART_SHAPES.map(function(c){ return [c[0], c[1]]; }),chartStyle());
-    if(cur==="home"){
-      var ids=tileIds();
-      var order=(v.order&&v.order.length?v.order:ids).filter(function(id){ return ids.indexOf(id)>-1; });
-      ids.forEach(function(id){ if(order.indexOf(id)<0) order.push(id); });
-      html+='<div class="dsg-row"><div class="dsg-lbl">ترتيب خانات الرئيسية</div><div class="dsg-order">'
-        +order.map(function(id,i){
-          var el=document.querySelector('.page .quick-grid .quick-item[data-go="'+id+'"]');
-          var label=el?(el.textContent||"").trim().slice(0,24):id;
-          return '<div class="dsg-ord"><span>'+label+'</span><button type="button" data-up="'+id+'">↑</button><button type="button" data-down="'+id+'">↓</button></div>';
-        }).join("")+'</div></div>';
-    }
-    body.innerHTML=html;
-    [].slice.call(body.querySelectorAll(".dsg-opt")).forEach(function(b){
-      b.addEventListener("click",function(){
-        var k=b.getAttribute("data-k"), val=b.getAttribute("data-v");
-        if(k==="chartstyle"){ setChartStyle(val); draw(); return; }
-        if(k==="cols") val=parseInt(val,10);
-        state[cur][k]=val;
-        save(); apply(); draw();
-      });
-    });
-    [].slice.call(body.querySelectorAll("[data-up],[data-down]")).forEach(function(b){
-      b.addEventListener("click",function(){
-        var id=b.getAttribute("data-up")||b.getAttribute("data-down");
-        var dir=b.getAttribute("data-up")?-1:1;
-        var ids=tileIds();
-        var order=(state.home.order&&state.home.order.length?state.home.order:ids).slice();
-        ids.forEach(function(x){ if(order.indexOf(x)<0) order.push(x); });
-        var i=order.indexOf(id), j=i+dir;
-        if(i<0||j<0||j>=order.length) return;
-        order[i]=order[j]; order[j]=id;
-        state.home.order=order;
-        save(); apply(); draw();
-      });
-    });
-  }
-  function ensure(){
-    var host=document.querySelector(".main main");
-    var onAccounts=!!document.querySelector('.nav-item.active[data-page="accounts"]');
-    var mine=false;
-    try{ mine=!!(window.__qcIsAppManager && window.__qcIsAppManager()); }catch(e){}
-    if(!mine || !onAccounts){
-      var old=document.getElementById("dsgEntry"); if(old) old.remove();
-      return;
-    }
-    if(document.getElementById("dsgEntry")||!host) return;
-    card(host);
-  }
-  load(); apply(); save();
-  setInterval(function(){
-    ensure(); apply();
-    /* the app writes its own copy of the data as he works; put the design back
-       if that copy came without it */
-    try{ if(!storeGet().design) save(); }catch(e){}
-  }, 1200);
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ load(); apply(); ensure(); } });
-  window.__qcDesignOpen=open;
-  window.__qcDesignApply=apply;
+  setInterval(arrange, 900);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) arrange(); });
+  document.addEventListener("click", function(e){
+    var n = e.target && e.target.closest ? e.target.closest('.nav-item[data-page="accounts"]') : null;
+    if(n) setTimeout(arrange, 80);
+  }, true);
+  window.__qcArrangeAccounts = arrange;
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrange);
+  else arrange();
 })();
 </script>
 <style>
@@ -16216,7 +16099,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.0";
+  var VERSION = "1.2.8";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16366,6 +16249,47 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+})();
+</script>
+<script>/* ---------- a page that came out of a cache ----------
+   The phone keeps a copy of this page so it opens fast, and that copy can be
+   older than what is on the site: the title fix, a new card, a changed
+   sentence would all be missing until the phone happens to download again.
+   So the page says which build it is, asks the site for the build that is
+   there now, and if they differ it opens itself once more under a link no
+   cache has seen before. One reload, never a loop. */
+(function(){
+  "use strict";
+  var BUILD = "1.2.8";
+  var KEY = "smartqc-reloaded";
+  function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
+  function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
+  function ask(){
+    if(navigator.onLine === false) return;
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        var live = (j && j.version) ? String(j.version) : "";
+        if(!live || live === BUILD) return;
+        /* the site carries a newer build than the one running here */
+        if(reloaded() === live) return;
+        mark(live);
+        /* the rest of the address stays: inside the app it carries
+           layout=phone, and losing it would open the wide page */
+        var here = location.href.split("#")[0];
+        var base = here.split("?")[0];
+        var q = "v=" + encodeURIComponent(live);
+        try{
+          var params = new URLSearchParams(here.split("?")[1] || "");
+          params.set("v", live);
+          q = params.toString();
+        }catch(e){}
+        location.replace(base + "?" + q);
+      })
+      .catch(function(){});
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", ask);
+  else ask();
 })();
 </script>
 </body>

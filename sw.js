@@ -1,7 +1,7 @@
 /* Smart QC — offline shell.
    Pages are network-first so a new build is picked up on the next open;
    everything else falls back to the cache when the phone is offline. */
-const CACHE = 'smartqc-v3';
+const CACHE = 'smartqc-v4';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-mask-512.png'];
 
 self.addEventListener('install', function(e){
@@ -16,6 +16,14 @@ self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
   if(url.origin !== location.origin) return;
+  /* the build number beside the page is never cached: the page asks it which
+     build is on the site now, and a saved answer would be a lie */
+  if(/\/version\.json$/.test(url.pathname)){
+    e.respondWith(fetch(e.request, {cache:'no-store'}).catch(function(){
+      return caches.match(e.request, {ignoreSearch:true});
+    }));
+    return;
+  }
   var isPage = e.request.mode === 'navigate' || /\.html?$/.test(url.pathname) || url.pathname.endsWith('/');
   if(isPage){
     /* A page still goes to the network first, so a new build shows up on the
