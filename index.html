@@ -4146,6 +4146,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             <svg class="ic ab-chev"><use href="#i-chev-down"/></svg>
           </button>
           <div class="auth-pick-list" id="authUserList" hidden></div>
+          <button type="button" class="forgot-link" id="authOtherEmailBtn">مش لاقي اسمك؟ اكتب إيميلك</button>
         </div>
         <div class="auth-field" id="authEmailField">
           <label for="authEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</span></label>
@@ -4154,7 +4155,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           </div>
           <div class="email-mismatch" id="emailMismatch" hidden>غير مطابق</div>
         </div>
-        <button type="button" class="forgot-link" id="forgotBtn">نسيت كلمة السر؟</button>
         <p class="auth-preset-note" id="authPresetNote" hidden><svg class="ic"><use href="#i-shield"/></svg><span id="authPresetTitle"></span></p>
         <div class="auth-field" id="authPasswordField">
           <label for="authPassword"><svg class="ic"><use href="#i-key"/></svg><span data-ar="كلمة السر" data-en="Password">كلمة السر</span></label>
@@ -4163,6 +4163,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             <button type="button" class="auth-pass-toggle" id="authPassToggle">إظهار</button>
           </div>
         </div>
+        <button type="button" class="forgot-link" id="forgotBtn">نسيت كلمة السر؟</button>
         <div class="auth-field" id="authConfirmField" hidden>
           <label for="authConfirm"><svg class="ic"><use href="#i-check-circle"/></svg><span data-ar="تأكيد كلمة السر" data-en="Confirm password">تأكيد كلمة السر</span></label>
           <div class="auth-input-wrap">
@@ -12097,6 +12098,24 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var b = document.getElementById("authAltBtn");
     if(b) b.addEventListener("click", function(){
       setAuthMode(authMode === "register" ? "login" : "register");
+    });
+  })();
+  (function wireOtherEmail(){
+    var b = document.getElementById("authOtherEmailBtn");
+    if(!b) return;
+    b.addEventListener("click", function(){
+      var picker = document.getElementById("authPickerField");
+      var email = document.getElementById("authEmailField");
+      if(picker) picker.hidden = true;
+      if(email) email.hidden = false;
+      pickedEmail = "";
+      var lbl = document.getElementById("authUserLabel");
+      if(lbl){ lbl.textContent = t("اختر الحساب", "Choose the user"); lbl.classList.add("empty"); }
+      var pw = document.getElementById("authPasswordField");
+      if(pw) pw.hidden = false;
+      closeAuthBoxes();
+      var e = document.getElementById("authEmail");
+      if(e) e.focus();
     });
   })();
   (function wireAuthPicker(){
