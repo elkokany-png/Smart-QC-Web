@@ -12651,13 +12651,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       }
       var rightEntrance = entranceForUser(existing);
       if(authEntrance !== rightEntrance){
+        /* the account decides which entrance it uses; the person does not
+           have to notice it and press again */
         authInfo("");
-        authError(rightEntrance === "control"
-          ? t("حسابك مدير تطبيق / مدير جودة، دخوله من لوحة التحكم مش من المستخدمون والإدارات",
-              "Your account is App Manager / Quality Manager — it enters from the control panel, not Users & Departments")
-          : t("الدخلة دي (لوحة التحكم) لمدير الحسابات بس — حسابك يدخل من المستخدمون والإدارات",
-              "This entrance (the control panel) is for the App Manager and Quality Manager only — your account enters from Users & Departments"));
         setAuthEntrance(rightEntrance);
+        var fRetry = document.getElementById("authForm");
+        if(fRetry) fRetry.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
         return;
       }
       enterApp(existing, true);
@@ -12879,7 +12878,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
          account down. The first-ever account is made from the «حساب جديد»
          link, not by opening everybody on the create-account form. */
       setAuthMode("login");
-      setAuthEntrance(user ? entranceForUser(user) : "control");
+      setAuthEntrance(user ? entranceForUser(user)
+        : (hasAppManager(users) ? "control" : "users"));
       document.getElementById("authOverlay").classList.add("show");
       if(user && user.hash){
         document.getElementById("authEmail").value = user.email;
@@ -16765,7 +16765,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.28";
+  var VERSION = "1.2.29";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16926,7 +16926,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.28";
+  var BUILD = "1.2.29";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
