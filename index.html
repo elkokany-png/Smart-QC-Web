@@ -3163,10 +3163,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <svg class="ic"><use href="#i-users"/></svg>
       <span data-ar="الحسابات" data-en="Accounts">الحسابات</span>
     </button>
-    <button type="button" class="nav-item nav-add-custom" id="navAddCustom" hidden>
-      <svg class="ic"><use href="#i-plus"/></svg>
-      <span>إضافة خانة</span>
-    </button>
     <button type="button" class="nav-item nav-more" id="navMore">
       <svg class="ic"><use href="#i-list"/></svg>
       <span data-ar="المزيد" data-en="More">المزيد</span>
@@ -3822,8 +3818,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
       <div class="card" id="navOrderCard" hidden>
         <div class="acct-form-title"><svg class="ic"><use href="#i-sort"/></svg><span data-ar="ترتيب القائمة اللي تحت" data-en="Bottom menu order">ترتيب القائمة اللي تحت</span></div>
-        <p class="perm-note" data-ar="رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. والحسابات بتفضل مع الإيميل اللي فتح الحساب مهما كان مكانها في القائمة." data-en="Reorder the menu sections from scratch with the arrows: move a section up or down and the order is saved and shows for everyone. A new section can sit beside NCR or any other section from the Add section button in the menu. Accounts stays with the email that opened it, wherever it sits in the list.">رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. الحسابات بتفضل لمدير الحسابات بس مهما كان مكانها.</p>
+        <p class="perm-note" data-ar="رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. وخانة جديدة بتضيفها من زرار «إضافة خانة في القائمة» اللي تحت، وتقدر تحطها جنب NCR أو أي خانة تانية. والحسابات بتفضل مع الإيميل اللي فتح الحساب مهما كان مكانها في القائمة." data-en="Reorder the menu sections from scratch with the arrows: move a section up or down and the order is saved and shows for everyone. A new section is added from the «Add a section to the menu» button below, and it can sit beside NCR or any other section. Accounts stays with the email that opened it, wherever it sits in the list.">رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. خانة جديدة تقدر تحطها جنب NCR أو أي خانة تانية من زرار إضافة خانة اللي في القائمة. الحسابات بتفضل لمدير الحسابات بس مهما كان مكانها.</p>
         <div id="navOrderList"></div>
+        <div class="nav-order-add">
+          <button type="button" class="small-btn" id="navOrderAddSection">
+            <svg class="ic"><use href="#i-plus"/></svg>
+            <span data-ar="إضافة خانة في القائمة" data-en="Add a section to the menu">إضافة خانة في القائمة</span>
+          </button>
+        </div>
       </div>
 
       <div class="card" id="acctFormCard">
@@ -13849,6 +13851,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      من كارت في صفحة الحسابات. الحسابات بتفضل لمدير الحسابات
      بس مهما كان مكانها. */
   function renderNavOrderList(){
+    var addSectionBtn = document.getElementById("navOrderAddSection");
+    if(addSectionBtn) addSectionBtn.onclick = function(){ openAddCustomPage(); };
     var card = document.getElementById("navOrderCard");
     var list = document.getElementById("navOrderList");
     if(!card || !list) return;
@@ -16586,7 +16590,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.17";
+  var VERSION = "1.2.18";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16747,7 +16751,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.17";
+  var BUILD = "1.2.18";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
