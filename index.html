@@ -3818,14 +3818,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     </section>
 
     <section class="page" id="page-accounts">
-      <div class="card pass-card" id="ownerCard">
-        <span class="pc-ic"><svg class="ic"><use href="#i-user"/></svg></span>
-        <div class="pc-body">
-          <div class="pc-title" id="ownerName"></div>
-          <div class="pc-note" id="ownerTitle"></div>
-          <div class="pc-note" id="ownerEmail" dir="ltr"></div>
-        </div>
-      </div>
 
 
       <div class="card" id="navOrderCard" hidden>
@@ -11039,10 +11031,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + '<span class="acct-email" dir="ltr">' + esc(u.email) + '</span>'
       + '</span></div>'
       + '<div class="acct-chips">'
-      + (String(stripAppManager(u.title || u.role) || "").trim()
-          ? '<span class="acct-chip"><svg class="ic"><use href="#i-tag"/></svg>'
-            + esc(term(stripAppManager(u.title || u.role))) + '</span>'
-          : '')
       + statusChipFor(u)
       + (u.manageApp && !u.appManager
           ? '<span class="acct-chip"><svg class="ic"><use href="#i-shield"/></svg>'
@@ -11194,24 +11182,23 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
     renderAcctFieldsEditor();
     var users = loadUsers();
-    var groups = [
-      {key:"app", icon:"#i-shield",
-       title:t("يدير التطبيق", "Manages the app"),
-       users:users.filter(function(u){ return u.appManager || u.manageApp; })},
-      {key:"quality", icon:"#i-target",
-       title:t("مدير الجودة", "Quality Manager"),
-       users:users.filter(function(u){
-         return u.qualityManager && !u.appManager && !u.manageApp;
-       })},
-      {key:"users", icon:"#i-users",
-       title:t("المستخدمون والإدارات", "Users & Departments"),
-       users:users.filter(function(u){
-         return u.hash && !u.appManager && !u.manageApp && !u.qualityManager;
-       })},
-      {key:"invited", icon:"#i-mail",
-       title:t("إيميلات مستنية التسجيل", "Emails waiting to register"),
-       users:users.filter(function(u){ return !u.hash; })}
-    ];
+    /* the heading of each card is the person's own title, exactly as it was
+       written on his account; people with no title sit under «بدون مسمى» */
+    var groups = [], byTitle = {};
+    users.forEach(function(u){
+      var title = String(stripAppManager(u.title || u.role) || "").trim();
+      var key = u.hash ? (title || t("بدون مسمى", "No title")) : t("إيميلات مستنية التسجيل", "Emails waiting to register");
+      if(!byTitle[key]){
+        byTitle[key] = { key: key, icon: u.hash ? "#i-tag" : "#i-mail", title: key, users: [] };
+        groups.push(byTitle[key]);
+      }
+      byTitle[key].users.push(u);
+    });
+    groups.sort(function(a, b){
+      if(a.key === t("إيميلات مستنية التسجيل", "Emails waiting to register")) return 1;
+      if(b.key === t("إيميلات مستنية التسجيل", "Emails waiting to register")) return -1;
+      return String(a.key).localeCompare(String(b.key), "ar");
+    });
     list.innerHTML = groups.filter(function(g){ return g.users.length; })
       .map(function(g){
         return '<h2 class="acct-group-title"><svg class="ic"><use href="'
@@ -11962,14 +11949,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       document.getElementById("userBarName").textContent = term(currentUser.name);
       document.getElementById("userBarRole").textContent =
         term(stripAppManager(currentUser.title || currentUser.role));
-      var oName = document.getElementById("ownerName");
-      var oMail = document.getElementById("ownerEmail");
-      var oTitle = document.getElementById("ownerTitle");
-      if(oName) oName.textContent = term(currentUser.name);
-      /* his own title, exactly as it is written on his account; nothing when
-         the account has none */
-      if(oTitle) oTitle.textContent = term(stripAppManager(currentUser.title || currentUser.role || ""));
-      if(oMail) oMail.textContent = String(currentUser.email || "");
+      /* his own card in the accounts list carries his name, his title and his
+         email: there is no second card for him at the bottom */
     }
   }
   function prefillNcrCreator(){
@@ -16293,7 +16274,7 @@ input::placeholder, textarea::placeholder{color:#8b98a6 !important; -webkit-text
    should be. */
 (function(){
   var FIRST = ["fleEntry", "navOrderCard"];
-  var THEN  = ["acctFormCard", "acctFieldsCard", "accountsList", "demoCard", "ownerCard"];
+  var THEN  = ["acctFormCard", "acctFieldsCard", "accountsList", "demoCard"];
   function pick(id){
     return document.getElementById(id);
   }
@@ -16601,7 +16582,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.13";
+  var VERSION = "1.2.15";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16762,7 +16743,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.13";
+  var BUILD = "1.2.15";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
