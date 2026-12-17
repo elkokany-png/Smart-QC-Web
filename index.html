@@ -1386,8 +1386,8 @@ html[dir="ltr"] .ai-voice-row[aria-checked="true"] .ai-switch::after{transform:t
 }
 .ret-ncr-link:active{transform:scale(.97)}
 /* Bottom actions, small and side by side (Karim asked to shrink
-   them): in NCR the three — حفظ نموذج NCR، فتح طلب رد وارتجاع،
-   تحويل إلى PDF — in one row; in رد وارتجاع the two — الحفظ
+   them): in NCR the three — حفظ نموذج NCR، فتح طلب الارتجاع،
+   تحويل إلى PDF — in one row; in الارتجاع the two — الحفظ
    وتحويل إلى PDF — in one row. */
 .ncr-save-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:4px}
 .ret-save-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px}
@@ -3141,7 +3141,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     </button>
     <button class="nav-item" data-page="returns">
       <svg class="ic"><use href="#i-return"/></svg>
-      <span data-ar="رد وارتجاع" data-en="Returns">رد وارتجاع</span>
+      <span data-ar="الارتجاع" data-en="Returns">الارتجاع</span>
     </button>
     <button class="nav-item" data-page="analysis">
       <svg class="ic"><use href="#i-chart"/></svg>
@@ -3183,7 +3183,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span data-ar="تسجيل الخروج" data-en="Log out">تسجيل الخروج</span>
         </button>
       </div>
-    <div class="side-foot"><b>بياناتك على جهازك</b>البرنامج يشتغل من غير إنترنت. كل السجلات والفحوصات محفوظة في المتصفح اللي فتحت منه الملف.</div>
+    <div class="side-foot"><b>بياناتك على جهازك</b>البرنامج يشتغل من غير إنترنت. كل السجلات والفحوصات محفوظة على الجهاز اللي فتحت منه التطبيق.</div>
   </aside>
   <div class="main">
   <header>
@@ -3533,7 +3533,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
 
       <!-- تحت خالص التلاتة صغيرين جنب بعض: حفظ نموذج NCR،
-           فتح طلب رد وارتجاع (دوسه يحولك لصفحة الرد والارتجاع
+           فتح طلب الارتجاع (دوسه يحولك لصفحة الرد والارتجاع
            وينقل بيانات الـNCR ده لها)، وتحويل إلى PDF (وبعد
            التحويل كريم يختار طباعة أو إرسال أو تنزيل). -->
       <div class="ncr-save-row">
@@ -3543,7 +3543,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </button>
         <button type="button" class="save-btn secondary" id="openReturnFromNcrBtn">
           <svg class="ic"><use href="#i-return"/></svg>
-          <span data-ar="فتح طلب رد وارتجاع" data-en="Open a return request">فتح طلب رد وارتجاع</span>
+          <span data-ar="فتح طلب الارتجاع" data-en="Open a return request">فتح طلب الارتجاع</span>
         </button>
         <button class="save-btn secondary" id="ncrPrintBtn">
           <svg class="ic"><use href="#i-printer"/></svg>
@@ -3620,7 +3620,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     <section class="page" id="page-returns">
       <!-- طلب الرد والارتجاع: أول حاجة اسم الصنف / الموديل —
            مفيش دمج NCR ومفيش رقم طلب ارتجاع هنا. البيانات
-           بتتنقل من نموذج NCR بزرار «فتح طلب رد وارتجاع» اللي
+           بتتنقل من نموذج NCR بزرار «فتح طلب الارتجاع» اللي
            تحت خالص جنب الحفظ في صفحة NCR. البنود تحت بعض:
            اسم الصنف / الموديل، الرقم المسلسل، الوحدة (عدد
            أو وزن)، كمية أمر الشغل، الكمية المرتجعة، أسباب
@@ -3779,11 +3779,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </button>
       <div id="calList" style="margin-top:14px"></div>
       <div class="export-row">
-        <button type="button" class="report-action-btn primary" data-export-pdf="audits"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="تدقيق PDF" data-en="Audit PDF">تدقيق PDF</span></button>
+        <button type="button" class="report-action-btn primary" data-export-pdf="audits"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="تصدير التدقيق PDF" data-en="Audit PDF">تصدير التدقيق PDF</span></button>
         <button type="button" class="report-action-btn" data-export-xlsx="audits"><svg class="ic"><use href="#i-download"/></svg><span data-ar="تدقيق Excel" data-en="Audit Excel">تدقيق Excel</span></button>
       </div>
       <div class="export-row">
-        <button type="button" class="report-action-btn primary" data-export-pdf="calibration"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="معايرة PDF" data-en="Calibration PDF">معايرة PDF</span></button>
+        <button type="button" class="report-action-btn primary" data-export-pdf="calibration"><svg class="ic"><use href="#i-printer"/></svg><span data-ar="تصدير المعايرة PDF" data-en="Calibration PDF">تصدير المعايرة PDF</span></button>
         <button type="button" class="report-action-btn" data-export-xlsx="calibration"><svg class="ic"><use href="#i-download"/></svg><span data-ar="معايرة Excel" data-en="Calibration Excel">معايرة Excel</span></button>
       </div>
     </section>
@@ -3818,12 +3818,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
       <div class="card" id="navOrderCard" hidden>
         <div class="acct-form-title"><svg class="ic"><use href="#i-sort"/></svg><span data-ar="ترتيب القائمة اللي تحت" data-en="Bottom menu order">ترتيب القائمة اللي تحت</span></div>
-        <p class="perm-note" data-ar="رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. وخانة جديدة بتضيفها من زرار «إضافة خانة في القائمة» اللي تحت، وتقدر تحطها جنب NCR أو أي خانة تانية. والحسابات بتفضل مع الإيميل اللي فتح الحساب مهما كان مكانها في القائمة." data-en="Reorder the menu sections from scratch with the arrows: move a section up or down and the order is saved and shows for everyone. A new section is added from the «Add a section to the menu» button below, and it can sit beside NCR or any other section. Accounts stays with the email that opened it, wherever it sits in the list.">رتّب خانات القائمة من الأول وجديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. وخانة جديدة بتضيفها من زرار «إضافة خانة في القائمة» اللي تحت، وتقدر تحطها جنب NCR أو أي خانة تانية. والحسابات بتفضل مع الإيميل اللي فتح الحساب مهما كان مكانها في القائمة.</p>
+        <p class="perm-note" data-ar="رتّب أقسام القائمة من جديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. وخانة جديدة بتضيفها من زرار «إضافة قسم في القائمة» اللي تحت، وتقدر تحطها جنب NCR أو أي خانة تانية. والحسابات بتفضل مع الإيميل اللي فتح الحساب مهما كان مكانها في القائمة." data-en="Reorder the menu sections from scratch with the arrows: move a section up or down and the order is saved and shows for everyone. A new section is added from the «Add a section to the menu» button below, and it can sit beside NCR or any other section. Accounts stays with the email that opened it, wherever it sits in the list.">رتّب أقسام القائمة من جديد بالأسهم: طلّع الخانة لفوق أو نزّلها لتحت، والترتيب بيتحفظ ويبان لكل الناس. وخانة جديدة بتضيفها من زرار «إضافة قسم في القائمة» اللي تحت، وتقدر تحطها جنب NCR أو أي خانة تانية. والحسابات بتفضل مع الإيميل اللي فتح الحساب مهما كان مكانها في القائمة.</p>
         <div id="navOrderList"></div>
         <div class="nav-order-add">
           <button type="button" class="small-btn" id="navOrderAddSection">
             <svg class="ic"><use href="#i-plus"/></svg>
-            <span data-ar="إضافة خانة في القائمة" data-en="Add a section to the menu">إضافة خانة في القائمة</span>
+            <span data-ar="إضافة قسم في القائمة" data-en="Add a section to the menu">إضافة قسم في القائمة</span>
           </button>
         </div>
       </div>
@@ -3831,7 +3831,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <div class="card" id="acctFormCard">
         <div class="acct-form-title"><svg class="ic"><use href="#i-users"/></svg><span id="acctFormTitle" data-ar="إضافة حساب" data-en="Add an account">إضافة حساب</span></div>
         <div class="acct-field">
-          <label for="acctName"><svg class="ic"><use href="#i-user"/></svg><span data-ar="اسم صاحب الإيميل" data-en="The person's name">اسم صاحب الإيميل</span></label>
+          <label for="acctName"><svg class="ic"><use href="#i-user"/></svg><span data-ar="اسم الشخص" data-en="The person's name">اسم الشخص</span></label>
           <input type="text" id="acctName" autocomplete="off" placeholder="اكتب اسمه هنا — بيتسجل في حسابه وهو بيسجل">
         </div>
         <div class="acct-field">
@@ -3839,7 +3839,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <input type="email" id="acctEmail" dir="ltr" autocomplete="off" placeholder="name@example.com">
         </div>
         <div class="acct-field">
-          <label for="acctTitle"><svg class="ic"><use href="#i-tag"/></svg><span data-ar="المسمى جنب الإيميل" data-en="Title beside the email">المسمى جنب الإيميل</span></label>
+          <label for="acctTitle"><svg class="ic"><use href="#i-tag"/></svg><span data-ar="المسمى الوظيفي" data-en="Title beside the email">المسمى الوظيفي</span></label>
           <!-- المسمى حر: أي حاجة تتكتب هنا بتظهر زي ما هي -->
           <input type="text" id="acctTitle" list="acctTitleList" autocomplete="off" placeholder="مدير الجودة / مفتش جودة / رئيس قسم / عامل">
           <datalist id="acctTitleList">
@@ -3861,13 +3861,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
         <div class="perm-head"><svg class="ic"><use href="#i-eye"/></svg><span data-ar="هيشوف إيه في التطبيق؟" data-en="What will he see in the app?">هيشوف إيه في التطبيق؟</span></div>
         <div class="seg" id="acctPermModeSeg">
-          <button type="button" class="chip" data-perm-mode="all"><span data-ar="الكل" data-en="All">الكل</span></button>
+          <button type="button" class="chip" data-perm-mode="all"><span data-ar="الكل" data-en="All">بيانات الكل</span></button>
           <button type="button" class="chip sel" data-perm-mode="custom"><span data-ar="تحديد" data-en="Custom">تحديد</span></button>
         </div>
         <p class="perm-note" data-ar="الكل: يشوف كل حاجة في التطبيق. تحديد: النقطة شغالة يشوفها، النقطة مطفية ما يشوفهاش. وجنب كل قسم بيانات اختر: بتاعه بس، أو قسمه بس، أو الكل. صفحة الحسابات ما بتظهرش غير لمدير الحسابات، أو للي تفتح له نقطتها هنا بنفسك." data-en="All: he sees everything in the app. Custom: dot on = he sees it, dot off = he does not. Beside each data section choose: his own only, his department only, or everyone's. The Accounts page shows only to the App Manager, or to whoever you switch its dot on for here.">الكل: يشوف كل حاجة في التطبيق. تحديد: النقطة شغالة يشوفها، النقطة مطفية ما يشوفهاش. وجنب كل قسم بيانات اختر: بتاعه بس، أو قسمه بس، أو الكل. صفحة الحسابات ما بتظهرش غير لمدير الحسابات، أو للي تفتح له نقطتها هنا بنفسك.</p>
         <div class="perm-list" id="acctPermList"></div>
 
-        <div class="perm-head"><svg class="ic"><use href="#i-factory"/></svg><span data-ar="هيبص على أقسام إيه؟" data-en="Which departments will he look at?">هيبص على أقسام إيه؟</span></div>
+        <div class="perm-head"><svg class="ic"><use href="#i-factory"/></svg><span data-ar="هيشوف أقسام إيه؟" data-en="Which departments will he look at?">هيشوف أقسام إيه؟</span></div>
         <div class="seg" id="acctDeptModeSeg">
           <button type="button" class="chip sel" data-dept-mode="all"><span data-ar="كل الأقسام" data-en="All departments">كل الأقسام</span></button>
           <button type="button" class="chip" data-dept-mode="custom"><span data-ar="تحديد الأقسام" data-en="Choose departments">تحديد الأقسام</span></button>
@@ -4004,7 +4004,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <button type="button" class="ai-voice-row" id="aiVoiceToggle" role="switch" aria-checked="false">
         <span class="ai-voice-text">
           <strong data-ar="🔊 الرد بصوت" data-en="🔊 Voice reply">🔊 الرد بصوت</strong>
-          <small data-ar="لو سألت بالميك 🎤 هيرد عليك صوت وكتابة على طول. شغّل الاختيار ده لو عاوزه يرد بصوت حتى لو كتبت له." data-en="Ask with the mic 🎤 and it replies in voice and writing. Turn this on if you want voice replies even when you type.">لو سألت بالميك 🎤 هيرد عليك صوت وكتابة على طول. شغّل الاختيار ده لو عاوزه يرد بصوت حتى لو كتبت له.</small>
+          <small data-ar="هيرد عليك بالصوت والكتابة على طول. شغّل الاختيار ده لو عاوزه يرد بصوت حتى لو كتبت له." data-en="Ask with the mic 🎤 and it replies in voice and writing. Turn this on if you want voice replies even when you type.">هيرد عليك بالصوت والكتابة على طول. شغّل الاختيار ده لو عاوزه يرد بصوت حتى لو كتبت له.</small>
         </span>
         <span class="ai-switch" aria-hidden="true"></span>
       </button>
@@ -4106,7 +4106,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </button>
         <button type="button" class="entrance-btn" data-entrance="users" aria-pressed="false">
           <svg class="ic"><use href="#i-users"/></svg>
-          <span class="en-title" data-ar="المستخدمون والإدارات" data-en="Users & Departments">المستخدمون والإدارات</span>
+          <span class="en-title" data-ar="المستخدمون والأقسام" data-en="Users & Departments">المستخدمون والأقسام</span>
           <span class="en-sub" data-ar="باقي المستخدمين والإدارات" data-en="Everyone else">باقي المستخدمين والإدارات</span>
         </button>
       </div>
@@ -4131,9 +4131,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           </div>
         </div>
         <div class="auth-field" id="authPickerField" hidden>
-          <label><svg class="ic"><use href="#i-user"/></svg><span data-ar="اختر المستخدم" data-en="Choose the user">اختر المستخدم</span></label>
+          <label><svg class="ic"><use href="#i-user"/></svg><span data-ar="اختر الحساب" data-en="Choose the user">اختر الحساب</span></label>
           <button type="button" class="auth-box" id="authUserBox" aria-expanded="false">
-            <span class="ab-val empty" id="authUserLabel">اختر المستخدم</span>
+            <span class="ab-val empty" id="authUserLabel">اختر الحساب</span>
             <svg class="ic ab-chev"><use href="#i-chev-down"/></svg>
           </button>
           <div class="auth-pick-list" id="authUserList" hidden></div>
@@ -4199,7 +4199,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     ncr:       {icon:"#i-file-alert", ar:"نموذج NCR",      en:"NCR Form",          subAr:"تقرير عدم المطابقة والإجراءات التصحيحية", subEn:"Nonconformance report & corrective actions"},
     records:   {icon:"#i-history",    ar:"سجل الفحوصات",   en:"Inspection Records",subAr:"عرض جميع الفحوصات المسجلة",             subEn:"View all recorded inspections"},
     analysis:  {icon:"#i-chart",      ar:"التحليل",        en:"Analysis",          subAr:"تحليل الأقسام وتحليل NCR — كل واحد لوحده", subEn:"Department analysis & NCR analysis, kept separate"},
-    returns:   {icon:"#i-return",     ar:"رد وارتجاع",     en:"Returns",           subAr:"أول حاجة اسم الصنف / الموديل — والبيانات بتتنقل من NCR بزرار فتح طلب رد وارتجاع", subEn:"Item name / model first — data transfers from the NCR via the Open a return request button"},
+    returns:   {icon:"#i-return",     ar:"الارتجاع",     en:"Returns",           subAr:"أول حاجة اسم الصنف / الموديل — والبيانات بتتنقل من NCR بزرار فتح طلب الارتجاع", subEn:"Item name / model first — data transfers from the NCR via the Open a return request button"},
     complaints:{icon:"#i-complaint",  ar:"شكاوى العملاء",  en:"Customer Complaints",subAr:"تسجيل ومتابعة شكاوى العملاء",          subEn:"Register and follow up complaints"},
     audit:     {icon:"#i-audit",      ar:"التدقيق الداخلي",en:"Internal Audit",    subAr:"تدقيق الأقسام ومعايرة أدوات القياس",      subEn:"Department audit & tool calibration"},
     reports:   {icon:"#i-file",       ar:"التقارير",       en:"Reports",           subAr:"اختر القسم واختر العيب — Excel وطباعة / PDF", subEn:"Choose the department and choose the defect — Excel & Print / PDF"},
@@ -4385,11 +4385,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     "إعادة فحص|re-inspection;فحص بصري|visual inspection;فحص أول قطعة|first-piece inspection;" +
     "أول قطعة|first piece;قطع الريمج|rim cut;هالك نهائي|final scrap;قابل للمعالجة|treatable;" +
     "طريقة المعالجة المقترحة|proposed treatment;طريقة المعالجة|treatment method;" +
-    "عدد القطع المتأثرة|affected pieces;القطع المتأثرة|affected pieces;كمية غير مطابقة|nonconforming quantity;" +
+    "الكمية المتأثرة (حسب الوحدة)|affected pieces;القطع المتأثرة|affected pieces;كمية غير مطابقة|nonconforming quantity;" +
     "الكمية غير المطابقة|nonconforming quantity;كمية مرتجعة|returned quantity;الكمية المرتجعة|returned quantity;" +
     "مرتجع من العميل|returned from customer;قيد الفحص|under inspection;قيد المعالجة|in progress;" +
     "قيد المراجعة|under review;مقبول نهائي|finally accepted;مرفوض نهائي|finally rejected;" +
-    "مدير التطبيق ومدير الجودة|app manager and quality manager;مدير التطبيق|app manager;لوحة التحكم|control panel;المستخدمون والإدارات|users and departments;رئيس قسم|head of department;مدير الإنتاج|production manager;مدير الإدارة|administration manager;مدير مصنع|plant manager;مدير عام|general manager;يدير التطبيق|manages the app;التطبيق|app;الحسابات|accounts;الصلاحيات|permissions;" +
+    "مدير التطبيق ومدير الجودة|app manager and quality manager;مدير التطبيق|app manager;لوحة التحكم|control panel;المستخدمون والأقسام|users and departments;رئيس قسم|head of department;مدير الإنتاج|production manager;مدير الإدارة|administration manager;مدير مصنع|plant manager;مدير عام|general manager;يدير التطبيق|manages the app;التطبيق|app;الحسابات|accounts;الصلاحيات|permissions;" +
     "مدير الجودة|quality manager;مشرف الجودة|quality supervisor;مفتش الجودة|quality inspector;" +
     "مفتشين الجودة|quality inspectors;مفاتشين الجودة|quality inspectors;مراقب جودة|quality controller;" +
     "رئيس القسم|department head;مشرف القسم|department supervisor;منشئ الحالة|case creator;" +
@@ -5128,9 +5128,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           + '</div>'
           + '<input type="text" class="defect-name" list="defectNameList" data-defect-name="'+pi+':'+di+'" value="'+esc(term(d.name))+'" aria-label="'+esc(t("نوع العيب","Defect type"))+'">'
           + defectSuggestHTML(d, pi, di)
-          + '<div class="affected-row"><label><svg class="ic"><use href="#i-layers"/></svg>'+esc(t("عدد القطع المتأثرة","Affected pieces"))+'</label>'
-          + '<input type="number" min="0" inputmode="numeric" data-affected="'+pi+':'+di+'" value="'+esc(d.affected)+'" aria-label="'+esc(t("عدد القطع المتأثرة","Affected pieces"))+'"></div>'
-          + '<div class="class-label"><svg class="ic"><use href="#i-tag"/></svg>'+esc(t("تصنيف","Classification"))+'</div>'
+          + '<div class="affected-row"><label><svg class="ic"><use href="#i-layers"/></svg>'+esc(t("الكمية المتأثرة (حسب الوحدة)","Affected pieces"))+'</label>'
+          + '<input type="number" min="0" inputmode="numeric" data-affected="'+pi+':'+di+'" value="'+esc(d.affected)+'" aria-label="'+esc(t("الكمية المتأثرة (حسب الوحدة)","Affected pieces"))+'"></div>'
+          + '<div class="class-label"><svg class="ic"><use href="#i-tag"/></svg>'+esc(t("تصنيف العيب","Classification"))+'</div>'
           + '<div class="chips">'+chips+'</div>'
           + '<div class="treatment'+(d.cls==="treatable"?" show":"")+'">'
           + '<label><svg class="ic"><use href="#i-wrench"/></svg>'+esc(t("طريقة المعالجة المقترحة","Proposed treatment"))+'</label>'
@@ -5493,7 +5493,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
     var list = document.getElementById("recordsList");
     if(!shown.length){
-      list.innerHTML = '<div class="empty-note">'+esc(t("لا توجد فحوصات مطابقة","No matching inspections"))+'</div>';
+      list.innerHTML = '<div class="empty-note">'+esc(t("مفيش فحوصات مطابقة للبحث ده","No matching inspections"))+'</div>';
       return;
     }
     var groups = [], byKey = {};
@@ -6054,8 +6054,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
     if(count) count.textContent = !entries.length ? ""
       : shown.length === entries.length
-        ? entries.length + t(" سجل"," records")
-        : shown.length + t(" من "," of ") + entries.length + t(" سجل"," records");
+        ? entries.length + t(" " + countWord(entries.length, "سجل", "سجلات"),
+            " " + (entries.length === 1 ? "record" : "records"))
+        : shown.length + t(" من "," of ") + entries.length
+          + t(" " + countWord(entries.length, "سجل", "سجلات"),
+              " " + (entries.length === 1 ? "record" : "records"));
     if(!entries.length){
       list.innerHTML = '<div class="card empty-note">'
         + esc(t("لسه مفيش سجلات NCR متسجلة — النموذج مقفول، دوس «فتح نموذج NCR جديد» الزرق اللي فوق هيتفتح، واحفظ أول حالة وهتظهر هنا.",
@@ -6074,7 +6077,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var code = ncrCodeWithDate(e.number, e.date);
       return '<div class="entry-item ncr-record" data-open-ncr-record="'
         + ncrEntries.indexOf(e) + '" role="button" tabindex="0" aria-label="'
-        + esc(t("فتح صفحة NCR المحفوظ ","Open saved NCR page ")
+        + esc(t("فتح صفحة NCR المحفوظة والطباعة","Open the saved NCR page and print")
             + (e.number || "") + t(" والطباعة"," and print")) + '">'
         + '<div class="entry-head">'
         + '<span class="e-icon"><svg class="ic"><use href="#i-file-alert"/></svg></span>'
@@ -6243,7 +6246,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
        «أين؟» = القسم («قسم الصب» / «قسم كذا»)،
        «متى؟» = التاريخ بالوردية،
        «من؟» = الشخص اللي سجل العيوب (منشئ الحالة، اللي داخل
-       بإيميله)، و«كم؟» = عدد القطع المتأثرة. مفيش «كم مرة؟». */
+       بإيميله)، و«كم؟» = الكمية المتأثرة (حسب الوحدة). مفيش «كم مرة؟». */
     var deptName = term(dept);
     document.getElementById("ncrDesc").value =
       defectNames.map(term).join(" + ");
@@ -6276,11 +6279,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           "An NCR is already linked to this product and its defects, number ")
         + pendingNcrLink.number
         + t(" بتاريخ "," dated ") + pendingNcrLink.date
-        + t("، وفتحت لك النموذج ووصف الحالة متعبي: ماذا العيب، أين القسم، متى التاريخ والوردية، من اللي سجل، كم عدد القطع المتأثرة ✓",
+        + t("، وفتحت لك النموذج ووصف الحالة متعبي: ماذا العيب، أين القسم، متى التاريخ والوردية، من اللي سجل، كم الكمية المتأثرة (حسب الوحدة) ✓",
             "; the form is opened with the case description filled: What = defect, Where = department, When = date and shift, Who = who recorded it, How many = affected pieces ✓")
       : t("تم فتح NCR رقم ","NCR opened, number ") + pendingNcrLink.number
         + t(" بتاريخ "," dated ") + pendingNcrLink.date
-        + t(" ووصف الحالة اتعبى لوحده: ماذا العيب، أين القسم، متى التاريخ والوردية، من اللي سجل العيوب، كم عدد القطع المتأثرة ✓",
+        + t(" ووصف الحالة اتعبى لوحده: ماذا العيب، أين القسم، متى التاريخ والوردية، من اللي سجل العيوب، كم الكمية المتأثرة (حسب الوحدة) ✓",
             " and the case description filled itself: What = defect, Where = department, When = date and shift, Who = who recorded the defects, How many = affected pieces ✓"));
   }
   document.getElementById("saveNcrBtn").addEventListener("click", function(){
@@ -7230,7 +7233,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   /* Every service failed: say so honestly instead of answering
      a general question with a canned quality list. */
   function serviceBusyReply(byVoice){
-    var ar = "الخدمة مشغولة دلوقتي، جرب تاني بعد ثواني";
+    var ar = "الخدمة مشغولة دلوقتي، جرّب تاني بعد ثواني";
     var en = "The service is busy right now, try again in a few seconds.";
     messages.push({who:"bot", time:nowTime(), ar:ar, en:en, raw:true});
     renderChat();
@@ -7650,7 +7653,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     micListening = false; micRec = null; setMicUI(false);
     micBase = "";
     var m = String(msg == null ? "" : msg).trim();
-    toast(m || t("حصلت مشكلة في الميك، جرب تاني","Something went wrong with the microphone; please try again"));
+    toast(m || t("حصلت مشكلة في الميك، جرّب تاني","Something went wrong with the microphone; please try again"));
   };
   document.getElementById("micBtn").addEventListener("click", function(){
     var bridge = nativeBridge();
@@ -7676,13 +7679,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       catch(e){
         clearMicTimer();
         micListening = false; micBase = ""; setMicUI(false);
-        toast(t("مش قادر أشغل الميك دلوقتي، جرب تاني","Could not start the microphone right now; please try again"));
+        toast(t("مش قادر أشغل الميك دلوقتي، جرّب تاني","Could not start the microphone right now; please try again"));
       }
       return;
     }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){
-      toast(t("الميك مش متاح في المتصفح ده، افتح الصفحة في كروم وجرب تاني","Voice input is not available in this browser; open the page in Chrome and try again"));
+      toast(t("الميك مش متاح في المتصفح ده، افتح الصفحة في كروم وجرّب تاني","Voice input is not available in this browser; open the page in Chrome and try again"));
       return;
     }
     var inp = document.getElementById("chatInput");
@@ -7713,9 +7716,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       } else if(e.error === "audio-capture"){
         toast(t("مش لاقي ميكروفون على الجهاز ده","No microphone was found on this device"));
       } else if(e.error === "network"){
-        toast(t("التعرف على الصوت محتاج إنترنت، اتأكد من الاتصال وجرب تاني","Speech recognition needs an internet connection; check it and try again"));
+        toast(t("التعرف على الصوت محتاج إنترنت، اتأكد من الاتصال وجرّب تاني","Speech recognition needs an internet connection; check it and try again"));
       } else if(e.error !== "aborted"){
-        toast(t("حصلت مشكلة في الميك، جرب تاني","Something went wrong with the microphone; please try again"));
+        toast(t("حصلت مشكلة في الميك، جرّب تاني","Something went wrong with the microphone; please try again"));
       }
     };
     rec.onend = function(){
@@ -7732,7 +7735,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     catch(err){
       clearMicTimer();
       micListening = false; micRec = null; setMicUI(false);
-      toast(t("مش قادر أشغل الميك دلوقتي، جرب تاني","Could not start the microphone right now; please try again"));
+      toast(t("مش قادر أشغل الميك دلوقتي، جرّب تاني","Could not start the microphone right now; please try again"));
     }
   });
 
@@ -7865,7 +7868,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     {page:"ncr",       icon:"#i-file",      ar:"NCR",       en:"NCR"},
     {page:"records",   icon:"#i-history",   ar:"السجل",     en:"Records"},
     {page:"analysis",  icon:"#i-chart",     ar:"التحليل",   en:"Analysis"},
-    {page:"returns",   icon:"#i-return",    ar:"رد وارتجاع",en:"Returns"},
+    {page:"returns",   icon:"#i-return",    ar:"الارتجاع",en:"Returns"},
     {page:"complaints",icon:"#i-complaint", ar:"شكاوى",     en:"Complaints"},
     {page:"audit",     icon:"#i-audit",     ar:"تدقيق",     en:"Audit"},
     {page:"reports",   icon:"#i-file",      ar:"تقارير",    en:"Reports"},
@@ -8261,7 +8264,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
     out += '<text x="' + cx + '" y="' + (cy + 2) + '" text-anchor="middle" font-size="18" font-weight="900" fill="#111c33">' + total + '</text>'
       + '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6b7684">'
-      + esc(t("إجمالي العيوب", "defect pieces")) + '</text>';
+      + esc(t("إجمالي القطع المعيبة", "defect pieces")) + '</text>';
     /* only the slices that exist are listed, with the same number the slice
        carries, so nothing in the legend is a slice that is not drawn */
     var shown = [];
@@ -8540,7 +8543,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var shareTotal = cards.reduce(function(a, c){ return a + c.total; }, 0);
       var meta = cards.length + " " + t("عيب", "defects")
         + " · " + t("إجمالي القطع المعيبة", "defect pieces") + " " + shareTotal
-        + " · " + t("مرفوض القسم في الفترة", "this department rejected in period") + " " + go.rejected;
+        + " · " + t("المرفوض في القسم خلال الفترة", "this department rejected in period") + " " + go.rejected;
       /* a pie or a doughnut shows the department's defects as slices; the
          line, wave and bar shapes show each defect over time */
       var shareMode = (chartStyle() === "pie" || chartStyle() === "doughnut");
@@ -8629,9 +8632,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       options.forEach(function(op){ if(op.key === ncrDeptFilter) selName = op.name; });
       wrap.innerHTML = '<div class="card empty-note">'
         + esc(selName
-            ? t("لا توجد NCRات مسجلة في قسم ", "No NCRs recorded in department ") + term(selName)
+            ? t("لا توجد نماذج NCR مسجلة في قسم ", "No NCRs recorded in department ") + term(selName)
               + t(" في الفترة دي", " in this period")
-            : t("لا توجد NCRات مسجلة بعد — سجّل NCR من صفحة NCR وهيظهر هنا تحليل كل قسم وكل عيب لوحده",
+            : t("لا توجد نماذج NCR مسجلة بعد — سجّل NCR من صفحة NCR وهيظهر هنا تحليل كل قسم وكل عيب لوحده",
                 "No NCRs recorded yet — save an NCR from the NCR page and each department & defect chart appears here"))
         + '</div>';
       return;
@@ -8681,7 +8684,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   /* ---------- Returns: first item is اسم الصنف / الموديل —
      no دمج NCR field and no رقم طلب الارتجاع field on this
      page. Data arrives from the NCR form through the
-     «فتح طلب رد وارتجاع» button at the very bottom of the NCR
+     «فتح طلب الارتجاع» button at the very bottom of the NCR
      page, beside Save. Items one under another: اسم الصنف /
      الموديل, الرقم المسلسل, الوحدة (عدد أو وزن — مفيش
      قطعة), كمية أمر الشغل, الكمية المرتجعة, أسباب الارتجاع,
@@ -8723,7 +8726,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
     return best && best.r.inspected != null ? best.r.inspected : "";
   }
-  /* فتح طلب رد وارتجاع من الـNCR: the data of the NCR open
+  /* فتح طلب الارتجاع من الـNCR: the data of the NCR open
      right now transfers into the return form — the product is
      اسم الصنف / الموديل (its code is الرقم المسلسل), الوحدة
      عدد أو وزن زي ما هي في الـNCR, the nonconforming quantity
@@ -8785,7 +8788,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       form:{root:v("ncrRoot")}
     };
     if(!e.product && !e.defect && !e.dept && !e.qty){
-      toast(t("اكتب بيانات نموذج NCR الأول (وصف الحالة)، وبعدين دوس «فتح طلب رد وارتجاع» والبيانات هتتنقل لصفحة الرد والارتجاع",
+      toast(t("اكتب بيانات نموذج NCR الأول (وصف الحالة)، وبعدين دوس «فتح طلب الارتجاع» والبيانات هتتنقل لصفحة الرد والارتجاع",
               "Fill in the NCR form first (the case description), then tap “Open a return request” and the data transfers to the returns page"));
       return;
     }
@@ -8955,7 +8958,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      download. */
   function returnFormReportData(){
     var r = returnFromForm();
-    return {title:t("طلب رد وارتجاع","Return request"),
+    return {title:t("طلب الارتجاع","Return request"),
       headers:[t("البند","Item"), t("القيمة","Value")],
       rows:returnFieldRows(r)};
   }
@@ -9466,7 +9469,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   /* one save path for any file the page builds itself */
   function saveBytes(filename, mime, bytes, okAr, okEn){
     var ok = function(){ toast(t(okAr, okEn)); };
-    var err = function(){ toast(t("الملف ما اتحفظش — جرب تاني","The file was not saved — try again")); };
+    var err = function(){ toast(t("الملف ما اتحفظش — جرّب تاني","The file was not saved — try again")); };
     var b64 = bytesToB64(bytes);
     var bridge = nativeBridge();
     if(bridge){
@@ -9508,7 +9511,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         }
         waitShellSave(
           function(){ toast(t("تم تنزيل ملف Excel ✓","Excel file downloaded ✓")); },
-          function(){ toast(t("الملف ما اتحفظش — جرب تاني","The file was not saved — try again")); });
+          function(){ toast(t("الملف ما اتحفظش — جرّب تاني","The file was not saved — try again")); });
         bridge.postMessage(JSON.stringify({
           type:"downloadFile", filename:filename,
           mime:"text/csv;charset=utf-8",
@@ -10391,7 +10394,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
               waitShellSave(
                 function(){ setStatus(t("بدأ تنزيل PDF على الجهاز ✓ هتلاقيه في التنزيلات، وبعدها ابعته زي ما تحب.",
                                         "PDF download started \u2713 You will find it in Downloads, then send it however you like.")); },
-                function(){ setStatus(t("الملف ما اتحفظش — جرب تاني","The file was not saved — try again")); });
+                function(){ setStatus(t("الملف ما اتحفظش — جرّب تاني","The file was not saved — try again")); });
               bridge.postMessage(JSON.stringify({
                 type:"downloadFile", filename:filename,
                 mime:"application/pdf",
@@ -10559,7 +10562,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   /* ============================================================
      الحسابات والصلاحيات — التصميم المتفق عليه 2026-12-15:
      دخلتين: لوحة التحكم (مدير الحسابات) و
-     المستخدمون والإدارات (باقي الناس، حتى أي مدير تاني زي
+     المستخدمون والأقسام (باقي الناس، حتى أي مدير تاني زي
      مدير الإنتاج أو مدير مصنع). مدير الحسابات وحده عنده صفحة
      الحسابات: يدخّل الإيميل ويكتب المسمى جنبه ويحدد صلاحياته
      (الكل، أو تحديد بنقطة جنب كل حاجة في التطبيق: النقطة
@@ -10584,7 +10587,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     {key:"inspect",   ar:"فحص",           en:"Inspection",         icon:"#i-clipboard",  data:false, defScope:"all"},
     {key:"records",   ar:"السجل",         en:"Records",            icon:"#i-history",    data:true,  defScope:"own"},
     {key:"ncr",       ar:"NCR",           en:"NCR",                icon:"#i-file-alert", data:true,  defScope:"all"},
-    {key:"returns",   ar:"رد وارتجاع",    en:"Returns",            icon:"#i-return",     data:true,  defScope:"all"},
+    {key:"returns",   ar:"الارتجاع",    en:"Returns",            icon:"#i-return",     data:true,  defScope:"all"},
     {key:"analysis",  ar:"تحليل البيانات",en:"Data analysis",      icon:"#i-chart",      data:true,  defScope:"all"},
     {key:"complaints",ar:"شكاوى العملاء", en:"Customer complaints",icon:"#i-complaint",  data:true,  defScope:"all"},
     {key:"audit",     ar:"تدقيق",         en:"Audit",              icon:"#i-audit",      data:true,  defScope:"all"},
@@ -10920,10 +10923,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     box.textContent = msg || "";
     box.classList.toggle("show", !!msg);
   }
+  /* Arabic counts: 3 to 10 take the plural, everything else the singular */
+  function countWord(n, one, few){
+    var k = Math.abs(Number(n) || 0) % 100;
+    if(k >= 3 && k <= 10) return few;
+    return one;
+  }
   function scopeLabel(scope){
-    return scope === "own" ? t("بتاعه بس", "His own only")
-      : scope === "dept" ? t("قسمه بس", "His department only")
-      : t("الكل", "Everyone's");
+    return scope === "own" ? t("بياناته بس", "His own data only")
+      : scope === "dept" ? t("بيانات قسمه بس", "His department's data only")
+      : t("بيانات الكل", "Everyone's data");
   }
   function renderAcctPermList(){
     var wrap = document.getElementById("acctPermList");
@@ -11280,7 +11289,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     }
     var typedAcctName = String((document.getElementById("acctName") || {}).value || "").trim();
     if(!typedAcctName){
-      acctError(t("اكتب اسم صاحب الإيميل — هو اللي بيسجل بيه حسابه",
+      acctError(t("اكتب اسم الشخص — هو اللي بيسجل بيه حسابه",
                   "Write the person's name — that is what he registers his account with"));
       document.getElementById("acctName").focus();
       return;
@@ -11864,7 +11873,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var e = document.getElementById("authEmail");
     if(e) e.value = "";
     var ul = document.getElementById("authUserLabel");
-    if(ul){ ul.textContent = t("اختر المستخدم", "Choose the user"); ul.classList.add("empty"); }
+    if(ul){ ul.textContent = t("اختر الحساب", "Choose the user"); ul.classList.add("empty"); }
     var pw = document.getElementById("authPasswordField");
     if(pw) pw.hidden = true;
     closeAuthBoxes();
@@ -11940,7 +11949,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("authNote").textContent = bootstrap
       ? t("أول حساب يبقى مدير الحسابات في نفس الوقت، وهو اللي يدخّل إيميلات باقي الناس من صفحة الحسابات ويحدد مسمى وصلاحيات كل واحد. الحساب بيشتغل على أي تليفون يفتح منه صاحبه بنفس الإيميل.",
           "The first account becomes App Manager and Quality Manager at the same time, and he enters everyone else's emails from the Accounts page and sets each person's title and permissions. The account works on any phone its owner opens with the same email.")
-      : t("لوحة التحكم لمدير الحسابات بس، والمستخدمون والإدارات لباقي الناس حتى أي مدير تاني. ومحدش يعمل حساب غير بالإيميل اللي مدير الحسابات دخّله في الحسابات، واللي يدخّله يسجل اسمه وكلمة سره ويدخل على طول.",
+      : t("لوحة التحكم لمدير الحسابات بس، والمستخدمون والأقسام لباقي الناس حتى أي مدير تاني. ومحدش يعمل حساب غير بالإيميل اللي مدير الحسابات دخّله في الحسابات، واللي يدخّله يسجل اسمه وكلمة سره ويدخل على طول.",
           "The control panel is for the App Manager and Quality Manager only, and Users & Departments is for everyone else, including any other manager. Nobody creates an account except with an email the App Manager entered in Accounts, and whoever he entered registers his name and password and enters right away.");
     document.getElementById("authOverlay").setAttribute("aria-label",
       t("تسجيل الدخول", "Log in"));
@@ -12215,7 +12224,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var pickerOpen = document.getElementById("authPickerField")
       && !document.getElementById("authPickerField").hidden;
     if(authMode !== "register" && pickerOpen && !email){
-      authError(t("اختار الإدارة والمستخدم الأول", "Choose the department and the user first"));
+      authError(t("اختار القسم والمستخدم الأول", "Choose the department and the user first"));
       return;
     }
     var password = document.getElementById("authPassword").value;
@@ -13629,19 +13638,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   function customLinkLabel(link){
     return link === "defects"
-      ? t("مع العيوب", "With defects")
+      ? t("قسم فيه عيوب", "With defects")
       : link === "analysis"
-        ? t("مع التحليل", "With analysis")
+        ? t("قسم فيه تحليل", "With analysis")
         : t("لوحدها", "Standalone");
   }
   function customLinkOptionsHTML(selected){
     return [["", t("لوحدها — خانة مستقلة",
                    "Standalone — independent section")],
-            ["defects", t("تتفاعل مع العيوب — أسماء العيوب تظهر "
+            ["defects", t("تتفاعل قسم فيه عيوب — أسماء العيوب تظهر "
                           + "في الفحص",
                           "Interact with defects — defect names "
                           + "appear in Inspection")],
-            ["analysis", t("تتفاعل مع التحليل — أعدادها تظهر في "
+            ["analysis", t("تتفاعل قسم فيه تحليل — أعدادها تظهر في "
                            + "صفحة التحليل",
                            "Interact with analysis — its counts "
                            + "appear on the Analysis page")]]
@@ -13655,9 +13664,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     openModal(t("التفاعل مع النظام", "System link"), "#i-layers",
       '<p class="perm-note">'
       + esc(t("خانة «", "The section “") + page.name
-          + t("» تتفاعل مع النظام ولا لوحدها؟ مع العيوب: أسماء "
+          + t("» تتفاعل مع النظام ولا لوحدها؟ قسم فيه عيوب: أسماء "
               + "العيوب المسجلة جواها تظهر في اختيارات نوع العيب "
-              + "في الفحص. مع التحليل: أعدادها تظهر في التحليل.",
+              + "في الفحص. قسم فيه تحليل: أعدادها تظهر في التحليل.",
               "” — interact with the system or stand alone? With "
               + "defects: defect names registered inside it appear "
               + "in the defect-type choices in Inspection. With "
@@ -13690,7 +13699,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           + " ✓");
       });
   }
-  /* أسماء العيوب من الخانات اللي بتتفاعل مع العيوب: اختيارات
+  /* أسماء العيوب من الخانات اللي بتتفاعل قسم فيه عيوب: اختيارات
      كتبها مدير الحسابات، وأسماء اتسجلت في خانات كتابة، ومربعات
      بأسماء العيوب — كلها تظهر في اختيارات نوع العيب في الفحص. */
   function customDefectNames(){
@@ -13741,7 +13750,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         }).join("")
       + '</div>';
   }
-  /* الخانات اللي بتتفاعل مع التحليل: عدد المحفوظ ومجاميع
+  /* الخانات اللي بتتفاعل قسم فيه تحليل: عدد المحفوظ ومجاميع
      خانات الأرقام بتظهر في صفحة التحليل. */
   function renderCustomAnalysis(){
     var wrap = document.getElementById("customAnalysisWrap");
@@ -13753,7 +13762,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!pages.length){ wrap.innerHTML = ""; return; }
     wrap.innerHTML = '<h2 class="section-title"><svg class="ic">'
       + '<use href="#i-layers"/></svg>'
-      + esc(t("خانات بتتفاعل مع التحليل",
+      + esc(t("خانات بتتفاعل قسم فيه تحليل",
               "Sections linked to analysis")) + '</h2>'
       + pages.map(function(p){
           var recs = visibleCustomRecords(p);
@@ -13806,7 +13815,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!requireBuilder()) return;
     var after = (navOrder || []).indexOf(currentPage) !== -1
       ? currentPage : "reports";
-    openModal(t("إضافة خانة في القائمة", "Add a section to the menu"),
+    openModal(t("إضافة قسم في القائمة", "Add a section to the menu"),
       "#i-plus",
       '<label class="custom-label"><svg class="ic">'
       + '<use href="#i-tag"/></svg>'
@@ -13831,9 +13840,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + '<select class="custom-input" id="customNewLink">'
       + customLinkOptionsHTML("") + '</select>'
       + '<p class="perm-note">'
-      + esc(t("لوحدها: خانة مستقلة. مع العيوب: أسماء العيوب اللي "
+      + esc(t("لوحدها: خانة مستقلة. قسم فيه عيوب: أسماء العيوب اللي "
               + "تسجلها جواها (اختيارات أو كتابة) تظهر في اختيارات "
-              + "نوع العيب في الفحص. مع التحليل: عدد المحفوظ فيها "
+              + "نوع العيب في الفحص. قسم فيه تحليل: عدد المحفوظ فيها "
               + "ومجاميع خانات الأرقام تظهر في صفحة التحليل. وتقدر "
               + "تغيّر ده بعدين من جوّه الخانة.",
               "Alone: an independent section. With defects: defect "
@@ -14044,7 +14053,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       ["@[data-inspected=\"0\"]","مفحوص"],["@[data-accepted=\"0\"]","مقبول"],
       ["@[data-rejected-box=\"0\"]","مرفوض"],
       ["@[data-defect-name=\"0:0\"]","نوع العيب"],
-      ["@[data-affected=\"0:0\"]","عدد القطع المتأثرة"],
+      ["@[data-affected=\"0:0\"]","الكمية المتأثرة (حسب الوحدة)"],
       ["@[data-treatment=\"0:0\"]","طريقة المعالجة المقترحة"],
       ["@[data-photo=\"0:0\"]","صورة العيب"] ] },
     ncr: { page: "ncr", fields: [
@@ -16313,7 +16322,7 @@ if('serviceWorker' in navigator){
         + '<button type="button" class="fle-btn eye' + (hidden ? ' off' : '') + '" data-toggle="' + esc2(id) + '" aria-label="إظهار أو إخفاء">' + (hidden ? 'مخفي' : 'ظاهر') + '</button>'
         + '</div>';
     }).join("");
-    var ICONS = [["#i-list","قائمة"],["#i-tag","تصنيف"],["#i-user","شخص"],["#i-box","منتج"],
+    var ICONS = [["#i-list","قائمة"],["#i-tag","تصنيف العيب"],["#i-user","شخص"],["#i-box","منتج"],
       ["#i-clock","وقت"],["#i-alert","تنبيه"],["#i-target","هدف"],["#i-wrench","إصلاح"],
       ["#i-shield","حماية"],["#i-layers","طبقات"],["#i-calendar","تاريخ"],["#i-barcode","باركود"]];
     var STYLES = [["","عادي"],["strong","بارز"],["compact","صغير"]];
@@ -16865,7 +16874,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.32";
+  var VERSION = "1.2.34";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17026,7 +17035,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.32";
+  var BUILD = "1.2.34";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
