@@ -15640,6 +15640,64 @@ if('serviceWorker' in navigator){
     });
   }
 
+  /* ---------- the team's one log ----------
+     The settings and the accounts stay in each account's own row, but the six
+     record lists live in one row every account reads. An inspector's record
+     reaches his supervisor and the manager, and the permission filter on this
+     device decides what each of them sees and exports. */
+  var TEAM = "team-main";
+  function readRow(id){
+    return request("/rest/v1/qc_sync?id=eq." + id + "&select=rev,data").then(function(r){
+      return (r.body && r.body[0]) || null;
+    }).catch(function(){ return null; });
+  }
+  function writeRow(id, row, data){
+    var body = { data: data, device: DEVICE, updated_at: new Date().toISOString() };
+    if(row){
+      body.rev = row.rev + 1;
+      return request("/rest/v1/qc_sync?id=eq." + id + "&rev=eq." + row.rev, {
+        method: "PATCH", headers: { "Prefer": "return=representation" },
+        body: JSON.stringify(body)
+      });
+    }
+    body.id = id;
+    body.rev = 1;
+    return request("/rest/v1/qc_sync", {
+      method: "POST", headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify([body])
+    });
+  }
+  /* the first device to sync creates the team row, seeded with whatever that
+     account already had, so nothing that is already saved is lost */
+  function ensureTeamRow(seed){
+    return readRow(TEAM).then(function(row){
+      if(row) return row;
+      var data = { v: 1, team: true };
+      LISTS.forEach(function(k){ data[k] = (seed && seed[k]) || []; });
+      return writeRow(TEAM, null, data).then(function(w){
+        return (w && w.ok && w.body && w.body[0]) || { rev: 1, data: data };
+      });
+    });
+  }
+  /* pending list items go into the team row; a write that loses the race with
+     another phone is retried with the fresh revision */
+  function writeTeamLists(pending, local, tries){
+    tries = tries || 5;
+    return ensureTeamRow(local).then(function(row){
+      var keep = {};
+      pending.forEach(function(x){ keep[x.sid] = 1; });
+      var data = JSON.parse(JSON.stringify(row.data || {}));
+      LISTS.forEach(function(list){
+        data[list] = mergeLists(data[list], (local || {})[list], keep);
+      });
+      return writeRow(TEAM, row, data).then(function(w){
+        if(w && w.ok && Array.isArray(w.body) && w.body.length) return w.body[0];
+        if(tries > 1) return writeTeamLists(pending, local, tries - 1);
+        return null;
+      });
+    });
+  }
+
   /* ---------- the invitation ----------
      The manager writes an email and the title beside it. That title has to
      reach the phone that registers with that email, and the registration has
@@ -15844,6 +15902,8 @@ if('serviceWorker' in navigator){
     flushing = true;
     return ensureAuth().then(function(ok){
       if(!ok){ flushing = false; paintPending(local); return; }
+      /* the records go to the team's row first */
+      return writeTeamLists(pending, local).then(function(teamRow){
       return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
         var row = (r.body && r.body[0]) || null;
         var server = row ? (row.data || {}) : {};
@@ -15852,7 +15912,9 @@ if('serviceWorker' in navigator){
         var merged = JSON.parse(JSON.stringify(server));
         /* settings: this device's copy wins while it has something pending */
         Object.keys(local).forEach(function(k){ if(LISTS.indexOf(k) === -1) merged[k] = local[k]; });
-        LISTS.forEach(function(list){ merged[list] = mergeLists(server[list], local[list], keep); });
+        /* the lists are not kept in the account row any more: they are the
+           team's, and the team row was written just above */
+        LISTS.forEach(function(list){ delete merged[list]; });
         merged.savedAt = Date.now();
         if(window.__qcUsersForSync) merged.users = window.__qcUsersForSync();
         var nextRev = row ? (row.rev + 1) : 1;
@@ -15875,7 +15937,9 @@ if('serviceWorker' in navigator){
           if(w.ok && Array.isArray(w.body) && w.body.length){
             var saved = (w.body[0] && w.body[0].data) || merged;
             rev = nextRev;
-            /* the server confirmed it: the device keeps only the server's copy */
+            /* the server confirmed it: the device keeps only the server's copy,
+               with the team's lists on top of this account's settings */
+            if(teamRow && teamRow.data) LISTS.forEach(function(list){ saved[list] = teamRow.data[list] || []; });
             if(window.__qcApplyRemote) window.__qcApplyRemote(saved);
             rememberSnap(saved);
             var en = document.documentElement.lang === "en";
@@ -15886,6 +15950,7 @@ if('serviceWorker' in navigator){
             setTimeout(function(){ flush(); }, 1200);
           }
         });
+      });
       });
     }).catch(function(){ flushing = false; });
   }
@@ -15908,6 +15973,8 @@ if('serviceWorker' in navigator){
         if(row.rev === rev && !force){ if(window.__qcSyncOk) window.__qcSyncOk(); return; }
         rev = row.rev;
         var server = row.data || {};
+        /* the records come from the team's row */
+        var teamRow = null;
         var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
         var pending = pendingFrom(local);
         if(pending.length){
@@ -15916,18 +15983,28 @@ if('serviceWorker' in navigator){
           pending.forEach(function(x){ keep[x.sid] = 1; });
           LISTS.forEach(function(list){ server[list] = mergeLists(server[list], (local || {})[list], keep); });
         }
-        var ownRecords = (server.records || []).length;
-        if(window.__qcApplyRemote) window.__qcApplyRemote(server);
-        if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
-        if(window.__qcApplyAccountGrant) window.__qcApplyAccountGrant(server);
-        publishOwnAccount(server);
-        rememberSnap(server);
-        paintPending(server);
-        if(window.__qcSyncOk) window.__qcSyncOk();
-        /* An account row that holds no records while the old shared row still
-           does: show the old row's records instead of an empty log, read-only,
-           and say on screen that this is the old copy. */
-        if(!ownRecords) fallbackToLegacy();
+        /* the team's row carries the records; this account's row carries its
+           settings. One state is drawn from both. */
+        return ensureTeamRow(server).then(function(team){
+          var teamData = (team && team.data) || {};
+          var keep2 = {};
+          pending.forEach(function(x){ keep2[x.sid] = 1; });
+          LISTS.forEach(function(list){
+            server[list] = mergeLists(teamData[list], (local || {})[list], keep2);
+          });
+          var ownRecords = (server.records || []).length;
+          if(window.__qcApplyRemote) window.__qcApplyRemote(server);
+          if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
+          if(window.__qcApplyAccountGrant) window.__qcApplyAccountGrant(server);
+          publishOwnAccount(server);
+          rememberSnap(server);
+          paintPending(server);
+          if(window.__qcSyncOk) window.__qcSyncOk();
+          /* An account row that holds no records while the old shared row still
+             does: show the old row's records instead of an empty log, read-only,
+             and say on screen that this is the old copy. */
+          if(!ownRecords) fallbackToLegacy();
+        });
       });
     }).catch(function(){});
   }
@@ -16788,7 +16865,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.31";
+  var VERSION = "1.2.32";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16949,7 +17026,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.31";
+  var BUILD = "1.2.32";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
