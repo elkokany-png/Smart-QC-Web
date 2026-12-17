@@ -1,10 +1,10 @@
 /* Smart QC — the Android app.
    The app is a thin shell around the live web app.
 
-   Online: every launch and every reload loads
-   https://elkokany-png.github.io/Smart-QC-Web/?layout=phone straight from the
-   site - network first, no cached copy - so a change on the web page is in the
-   app on the next open, without a new APK.
+   Online: every launch loads https://elkokany-png.github.io/Smart-QC-Web/
+   (?layout=phone, plus the shell version) from the site, with the normal
+   WebView cache so a repeat launch paints fast. The saved copy is painted at
+   once and the live page replaces it the moment it has painted.
 
    Offline: after a successful load the shell keeps that exact page, and if the
    site cannot be reached it opens that saved copy instead (with the live site
@@ -83,35 +83,40 @@ async function saveAndShare(base64, filename, mime) {
 
 export default function App() {
   const ref = useRef(null);
-  const [mode, setMode] = useState('live'); // live | offline | fatal
-  const [ready, setReady] = useState(false);        // the version check has finished
-  const [liveUrl, setLiveUrl] = useState(LIVE_URL); // the address this launch opens
-  const [loading, setLoading] = useState(true);
+  const savedRef = useRef(null);
+  const [ready, setReady] = useState(false);         // the boot check has finished
+  const [liveUrl, setLiveUrl] = useState(LIVE_URL);  // the address this launch opens
+  const [snapshot, setSnapshot] = useState(null);    // the last page pulled from the site
+  const [liveOk, setLiveOk] = useState(false);       // the live page has painted
+  const [offline, setOffline] = useState(false);     // the live page could not be fetched
+  const [fatal, setFatal] = useState(false);         // nothing to show at all
   const [reloadKey, setReloadKey] = useState(0);
-  const [savedHtml, setSavedHtml] = useState(null); // null => use the bundled copy
   const everLoaded = useRef(false);
-  const modeRef = useRef('live');
   const snapBusy = useRef(false);
   const snapDone = useRef(false);
-  const freshRef = useRef(false);                   // first launch after a new APK
-
-  useEffect(() => { modeRef.current = mode; }, [mode]);
+  const freshRef = useRef(false);                    // first launch after a new APK
 
   /* A new APK can land on a phone that still holds the old page: the copy kept
      for offline use, the WebView cache, anything the browser stored for the
      address. On the first launch after an update all of it is dropped and the
-     page is asked for from a fresh address, so an old copy cannot come back. */
+     page is asked for from a fresh address, so an old copy cannot come back.
+     The saved copy is read first, so something is on screen straight away. */
   useEffect(() => {
     let alive = true;
     const boot = async () => {
+      try {
+        const snap = await AsyncStorage.getItem(SNAP_KEY);
+        if (alive && snap && snap.length > 50000) { savedRef.current = snap; setSnapshot(snap); }
+      } catch (e) {}
       let fresh = false;
       try {
         const prev = await AsyncStorage.getItem(SHELL_VER);
         if (prev !== APP_VERSION) {
           fresh = true;
           await AsyncStorage.multiRemove([SNAP_KEY, SNAP_AT]);
-          await AsyncStorage.setItem(SHELL_VER, APP_VERSION);
+          savedRef.current = null;
         }
+        await AsyncStorage.setItem(SHELL_VER, APP_VERSION);
       } catch (e) {}
       try {
         const v = await AsyncStorage.getItem(LOADED_KEY);
@@ -119,7 +124,7 @@ export default function App() {
       } catch (e) {}
       freshRef.current = fresh;
       if (!alive) return;
-      if (fresh) setLiveUrl(LIVE_URL + '&fresh=' + Date.now());
+      if (fresh) { setSnapshot(null); setLiveUrl(LIVE_URL + '&fresh=' + Date.now()); }
       setReady(true);
     };
     boot();
@@ -187,51 +192,39 @@ export default function App() {
     } catch (e) {}
   };
 
-  /* the live page did not load: keep the shell, open the last saved copy */
-  const failed = useCallback(() => {
-    if (modeRef.current === 'offline') return;      // already on a saved copy
-    setLoading(false);
-    AsyncStorage.getItem(SNAP_KEY)
-      .then((snap) => {
-        if (snap && snap.length > 50000) { setSavedHtml(snap); setMode('offline'); return; }
-        if (!everLoaded.current) { setMode('fatal'); return; }
-        setSavedHtml(null);                            // first-run bundle
-        setMode('offline');
-      })
-      .catch(() => {
-        if (!everLoaded.current) { setMode('fatal'); return; }
-        setSavedHtml(null);
-        setMode('offline');
-      });
+  /* the live page did not load: the saved copy stays on screen with a banner */
+  const liveFailed = useCallback(() => {
+    setOffline(true);
+    if (!everLoaded.current && !savedRef.current) setFatal(true);
   }, []);
 
-  const loaded = useCallback(() => {
-    setLoading(false);
+  const liveLoaded = useCallback(() => {
+    setLiveOk(true);
+    setOffline(false);
+    everLoaded.current = true;
+    AsyncStorage.setItem(LOADED_KEY, '1').catch(() => {});
     if (freshRef.current) {
       freshRef.current = false;
       try { ref.current && ref.current.clearCache(true); } catch (e) {}
     }
-    if (modeRef.current === 'live') {
-      everLoaded.current = true;
-      AsyncStorage.setItem(LOADED_KEY, '1').catch(() => {});
-      saveSnapshot();
-    }
+    saveSnapshot();
   }, [saveSnapshot]);
 
   const retryLive = useCallback(() => {
-    setLoading(true);
-    setMode('live');
+    setOffline(false);
+    setLiveOk(false);
     setReloadKey((k) => k + 1);
   }, []);
 
-  const source = mode === 'offline'
-    ? {html: savedHtml || OFFLINE_HTML, baseUrl: LIVE_ORIGIN}
-    : {uri: liveUrl};
+  /* what the overlay shows until the live page has painted: the last page
+     pulled from the site, or the copy that shipped inside the APK */
+  const savedSource = {html: snapshot || OFFLINE_HTML, baseUrl: LIVE_ORIGIN};
+  const showSaved = !liveOk && (snapshot || offline);
 
   return (
     <View style={styles.c}>
       <StatusBar style="dark" />
-      {mode === 'fatal' ? (
+      {fatal ? (
         <View style={styles.err}>
           <Text style={styles.errMark}>!</Text>
           <Text style={styles.errTitle}>مفيش اتصال بالنت</Text>
@@ -244,12 +237,7 @@ export default function App() {
         </View>
       ) : (
         <View style={styles.flex}>
-          {!ready ? (
-            <View style={styles.spinWrap}>
-              <ActivityIndicator size="large" color="#0b63e5" />
-            </View>
-          ) : null}
-          {mode === 'offline' ? (
+          {offline ? (
             <View style={styles.banner}>
               <Text style={styles.bannerText}>
                 مفيش نت — دي آخر نسخة نزّلتها من الموقع. اللي بتسجله بيتحفظ هنا وبيترفع أول ما النت يرجع.
@@ -259,45 +247,71 @@ export default function App() {
               </Pressable>
             </View>
           ) : null}
-          {ready ? <WebView
-            key={mode + ':' + reloadKey}
-            ref={ref}
-            source={source}
-            originWhitelist={['*']}
-            applicationNameForUserAgent={UA_TAG}
-            cacheEnabled={false}
-            cacheMode="LOAD_NO_CACHE"
-            javaScriptEnabled
-            domStorageEnabled
-            allowFileAccess
-            mediaPlaybackRequiresUserAction={false}
-            setSupportMultipleWindows={false}
-            onMessage={onMessage}
-            onLoadEnd={loaded}
-            onError={(e) => {
-              const u = (e.nativeEvent && e.nativeEvent.url) || '';
-              if (u && u.indexOf(LIVE_HOST) === -1 && modeRef.current !== 'live') return;
-              failed();
-            }}
-            onHttpError={(e) => {
-              const u = (e.nativeEvent && e.nativeEvent.url) || '';
-              if (u.indexOf(LIVE_HOST) !== -1) failed();
-            }}
-            onShouldStartLoadWithRequest={(req) => {
-              const url = req.url || '';
-              if (/^https?:/i.test(url) && url.indexOf(LIVE_HOST) === -1) {
-                Linking.openURL(url).catch(() => {});
-                return false;
-              }
-              return true;
-            }}
-            style={styles.web}
-          /> : null}
-          {loading && mode === 'live' ? (
-            <View style={styles.spinWrap} pointerEvents="none">
+          {!ready ? (
+            <View style={styles.spinWrap}>
               <ActivityIndicator size="large" color="#0b63e5" />
             </View>
-          ) : null}
+          ) : (
+            <View style={styles.flex}>
+              <WebView
+                key={'live:' + reloadKey}
+                ref={ref}
+                source={{uri: liveUrl}}
+                originWhitelist={['*']}
+                applicationNameForUserAgent={UA_TAG}
+                cacheEnabled={true}
+                cacheMode="LOAD_DEFAULT"
+                javaScriptEnabled
+                domStorageEnabled
+                allowFileAccess
+                mediaPlaybackRequiresUserAction={false}
+                setSupportMultipleWindows={false}
+                onMessage={onMessage}
+                onLoadEnd={liveLoaded}
+                onError={(e) => {
+                  const u = (e.nativeEvent && e.nativeEvent.url) || '';
+                  if (u && u.indexOf(LIVE_HOST) === -1) return;
+                  liveFailed();
+                }}
+                onHttpError={(e) => {
+                  const u = (e.nativeEvent && e.nativeEvent.url) || '';
+                  if (u.indexOf(LIVE_HOST) !== -1) liveFailed();
+                }}
+                onShouldStartLoadWithRequest={(req) => {
+                  const url = req.url || '';
+                  if (/^https?:/i.test(url) && url.indexOf(LIVE_HOST) === -1) {
+                    Linking.openURL(url).catch(() => {});
+                    return false;
+                  }
+                  return true;
+                }}
+                style={styles.web}
+              />
+              {showSaved ? (
+                <WebView
+                  key={'saved:' + (offline ? 'off' : 'boot')}
+                  source={savedSource}
+                  originWhitelist={['*']}
+                  applicationNameForUserAgent={UA_TAG}
+                  javaScriptEnabled
+                  domStorageEnabled
+                  allowFileAccess
+                  mediaPlaybackRequiresUserAction={false}
+                  setSupportMultipleWindows={false}
+                  onMessage={onMessage}
+                  onShouldStartLoadWithRequest={(req) => {
+                    const url = req.url || '';
+                    if (/^https?:/i.test(url) && url.indexOf(LIVE_HOST) === -1) {
+                      Linking.openURL(url).catch(() => {});
+                      return false;
+                    }
+                    return true;
+                  }}
+                  style={styles.saved}
+                />
+              ) : null}
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -312,6 +326,7 @@ const styles = StyleSheet.create({
   },
   flex: {flex: 1},
   web: {flex: 1, backgroundColor: '#f4f6fb'},
+  saved: {...StyleSheet.absoluteFillObject, backgroundColor: '#f4f6fb'},
   spinWrap: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
