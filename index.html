@@ -3476,7 +3476,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
                 <option value="" data-ar="اختيار" data-en="Choose">اختيار</option>
                 <option value="مدير الجودة" data-ar="مدير الجودة" data-en="Quality Manager">مدير الجودة</option>
                 <option value="مشرف الجودة" data-ar="مشرف الجودة" data-en="Quality Supervisor">مشرف الجودة</option>
-                <option value="مفتش" data-ar="مفتش" data-en="Inspector">مفتش</option>
+                <option value="مفتش جودة" data-ar="مفتش جودة" data-en="Quality Inspector">مفتش جودة</option>
               </select>
               <svg class="ic chev"><use href="#i-chev-down"/></svg>
             </div>
@@ -3817,7 +3817,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <select id="acctTitle" autocomplete="off">
             <option value="مدير الجودة" data-ar="مدير الجودة" data-en="Quality Manager">مدير الجودة</option>
             <option value="مشرف الجودة" data-ar="مشرف الجودة" data-en="Quality Supervisor">مشرف الجودة</option>
-            <option value="مفتش" data-ar="مفتش" data-en="Inspector">مفتش</option>
+            <option value="مفتش جودة" data-ar="مفتش جودة" data-en="Quality Inspector">مفتش جودة</option>
           </select>
         </div>
         <button type="button" class="acct-toggle" id="acctManageApp" aria-pressed="false">
@@ -5021,7 +5021,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + '<div class="form-meta"><svg class="ic"><use href="#i-calendar"/></svg>'
       + '<span>'+esc(t("التاريخ","Date"))+': '+esc(f.date)+'</span>'
       + (currentUser
-        ? '<span>· '+esc(t("المفتش","Inspector"))+': '+(meTitle ? esc(term(meTitle))+' — ' : '')+esc(term(currentUser.name))+'</span>'
+        ? '<span>· '+(meTitle ? esc(term(meTitle))+' — ' : '')+esc(term(currentUser.name))+'</span>'
         : '')
       + '<span>· '+esc(t("يُحفظ تلقائياً أثناء الكتابة","Auto-saved while typing"))+'</span>'
       + (forms.length > 1 ? '<button type="button" class="small-btn plain" id="delFormBtn"><svg class="ic"><use href="#i-trash"/></svg>'+esc(t("حذف النموذج","Delete form"))+'</button>' : '')
@@ -5478,12 +5478,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       }
       html += '</div>';
       if(r.inspector){
-        var insTitle = (window.__qcAccountTitleForRecord ? window.__qcAccountTitleForRecord(r.inspectorEmail, r.inspector) : "")
-          || (window.__qcAccountTitle ? window.__qcAccountTitle(r.inspectorEmail) : "")
-          || (window.__qcStripAppManager ? window.__qcStripAppManager(r.inspectorRole) : (r.inspectorRole || ""));
-        /* المفتش: مشرف الجودة — كريم الكوكاني */
-        html += '<div><b>' + esc(t("المفتش","Inspector")) + ':</b> '
-          + (insTitle ? esc(term(insTitle)) + ' — ' : '') + esc(term(r.inspector)) + '</div>';
+        /* The title written with the record is the title the person was
+           registered with when he saved it: an old record keeps the old
+           wording, and a record edited today takes today's title. It is
+           never looked up again afterwards. */
+        var insTitle = window.__qcStripAppManager
+          ? window.__qcStripAppManager(r.inspectorRole) : (r.inspectorRole || "");
+        /* مشرف الجودة — كريم الكوكاني */
+        html += '<div>' + (insTitle ? esc(term(insTitle)) + ' — ' : '')
+          + esc(term(r.inspector)) + '</div>';
       }
       (r.defects || []).filter(function(d){ return d.name; }).forEach(function(d){
         var cls = CLASSIFICATIONS.filter(function(c){ return c.key === d.cls; })[0];
@@ -6089,7 +6092,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!role && e.creator){
       var parts = String(e.creator).split(":");
       var first = (parts[0] || "").trim();
-      if(["مدير الجودة","مشرف الجودة","مفتش الجودة","مفتش"].indexOf(first) !== -1){
+      if(["مدير الجودة","مشرف الجودة","مفتش الجودة","مفتش","مفتش جودة"].indexOf(first) !== -1){
         role = first;
         name = parts.slice(1).join(":").trim();
       } else {
@@ -10568,7 +10571,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* an account saved before the three titles keeps the nearest of them, so
        his own «مشرف» reads «مشرف الجودة» without him editing anything */
     var rawTitle = String(u.title || u.role || "").trim();
-    var title = inspectorTitleOf(rawTitle) || "مفتش";
+    var title = inspectorTitleOf(rawTitle) || "مفتش جودة";
     u.title = title;
     u.role = title;
     u.name = String(u.name || "");
@@ -10813,10 +10816,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     return {
       editingEmail: "",
       email: "",
-      title: "مفتش",
+      title: "مفتش جودة",
       manageApp: false,
       permMode: "custom",
-      perms: defaultPermsForTitle("مفتش"),
+      perms: defaultPermsForTitle("مفتش جودة"),
       deptMode: "all",
       depts: [],
       permsTouched: false,
@@ -11070,8 +11073,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return;
     }
     if(INSPECTOR_TITLES.indexOf(title) === -1){
-      acctError(t("اختار المسمى من التلاتة: مدير الجودة، مشرف الجودة، أو مفتش",
-                  "Choose one of the three titles: Quality Manager, Quality Supervisor, or Inspector"));
+      acctError(t("اختار المسمى من التلاتة: مدير الجودة، مشرف الجودة، أو مفتش جودة",
+                  "Choose one of the three titles: Quality Manager, Quality Supervisor, or Quality Inspector"));
       document.getElementById("acctTitle").focus();
       return;
     }
@@ -11589,15 +11592,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       t("تسجيل الدخول", "Log in"));
   }
   /* The inspector's title is one of exactly three, and it is taken from the
-     account: مدير الجودة، مشرف الجودة، مفتش. An account saved with another
+     account: مدير الجودة، مشرف الجودة، مفتش جودة. An account saved with another
      wording keeps the nearest of the three. */
-  var INSPECTOR_TITLES = ["مدير الجودة", "مشرف الجودة", "مفتش"];
+  var INSPECTOR_TITLES = ["مدير الجودة", "مشرف الجودة", "مفتش جودة"];
   function inspectorTitleOf(title){
     var v = String(title || "").trim();
     if(INSPECTOR_TITLES.indexOf(v) !== -1) return v;
     if(!v) return "";
     if(/مشرف/.test(v)) return "مشرف الجودة";
-    if(/مفتش/.test(v)) return "مفتش";
+    if(/مفتش/.test(v)) return "مفتش جودة";
     if(/مدير/.test(v)) return "مدير الجودة";
     return "";
   }
