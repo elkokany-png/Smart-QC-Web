@@ -3808,12 +3808,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <span class="pc-ic"><svg class="ic"><use href="#i-user"/></svg></span>
         <div class="pc-body">
           <div class="pc-title" id="ownerName"></div>
+          <div class="pc-note" id="ownerTitle"></div>
           <div class="pc-note" id="ownerEmail" dir="ltr"></div>
         </div>
-        <button type="button" class="pc-btn" id="passBtnPage">
-          <svg class="ic"><use href="#i-key"/></svg>
-          <span data-ar="تغيير كلمة السر" data-en="Change password">تغيير كلمة السر</span>
-        </button>
       </div>
 
 
@@ -3835,12 +3832,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </div>
         <div class="acct-field">
           <label for="acctTitle"><svg class="ic"><use href="#i-tag"/></svg><span data-ar="المسمى جنب الإيميل" data-en="Title beside the email">المسمى جنب الإيميل</span></label>
-          <!-- المسمى واحد من تلاتة بس، ومكتوب زي ما هو في الحساب -->
-          <select id="acctTitle" autocomplete="off">
-            <option value="مدير الجودة" data-ar="مدير الجودة" data-en="Quality Manager">مدير الجودة</option>
-            <option value="مشرف الجودة" data-ar="مشرف الجودة" data-en="Quality Supervisor">مشرف الجودة</option>
-            <option value="مفتش جودة" data-ar="مفتش جودة" data-en="Quality Inspector">مفتش جودة</option>
-          </select>
+          <!-- المسمى حر: أي حاجة تتكتب هنا بتظهر زي ما هي -->
+          <input type="text" id="acctTitle" list="acctTitleList" autocomplete="off" placeholder="مدير الجودة / مفتش جودة / رئيس قسم / عامل">
+          <datalist id="acctTitleList">
+            <option value="مدير الجودة"></option>
+            <option value="مشرف الجودة"></option>
+            <option value="مفتش جودة"></option>
+            <option value="رئيس قسم"></option>
+            <option value="مدير الإنتاج"></option>
+            <option value="عامل"></option>
+          </datalist>
         </div>
         <button type="button" class="acct-toggle" id="acctManageApp" aria-pressed="false">
           <span class="perm-dot" id="acctManageAppDot"></span>
@@ -10606,7 +10607,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* an account saved before the three titles keeps the nearest of them, so
        his own «مشرف» reads «مشرف الجودة» without him editing anything */
     var rawTitle = String(u.title || u.role || "").trim();
-    var title = inspectorTitleOf(rawTitle) || "مفتش جودة";
+    var title = inspectorTitleOf(rawTitle);
     u.title = title;
     u.role = title;
     u.name = String(u.name || "");
@@ -10987,6 +10988,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var actions = '<button type="button" class="small-btn" data-acct-edit="'
       + esc(u.email) + '"><svg class="ic"><use href="#i-pencil"/></svg>'
       + esc(t("تعديل الصلاحيات", "Edit permissions")) + '</button>';
+    if(isSelf){
+      actions += '<button type="button" class="small-btn" data-acct-pass="1">'
+        + '<svg class="ic"><use href="#i-key"/></svg>'
+        + esc(t("تغيير كلمة السر", "Change password")) + '</button>';
+    }
     if(!isSelf){
       actions += '<button type="button" class="acct-del" data-acct-delete="'
         + esc(u.email) + '"><svg class="ic"><use href="#i-trash"/></svg>'
@@ -11003,8 +11009,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + '<span class="acct-email" dir="ltr">' + esc(u.email) + '</span>'
       + '</span></div>'
       + '<div class="acct-chips">'
-      + '<span class="acct-chip"><svg class="ic"><use href="#i-tag"/></svg>'
-      + esc(term(stripAppManager(u.title || u.role))) + '</span>'
+      + (String(stripAppManager(u.title || u.role) || "").trim()
+          ? '<span class="acct-chip"><svg class="ic"><use href="#i-tag"/></svg>'
+            + esc(term(stripAppManager(u.title || u.role))) + '</span>'
+          : '')
       + statusChipFor(u)
       + (u.manageApp && !u.appManager
           ? '<span class="acct-chip"><svg class="ic"><use href="#i-shield"/></svg>'
@@ -11098,7 +11106,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var users = loadUsers();
     var groups = [
       {key:"app", icon:"#i-shield",
-       title:t("مدير الحسابات", "App Manager"),
+       title:t("يدير التطبيق", "Manages the app"),
        users:users.filter(function(u){ return u.appManager || u.manageApp; })},
       {key:"quality", icon:"#i-target",
        title:t("مدير الجودة", "Quality Manager"),
@@ -11153,9 +11161,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       document.getElementById("acctEmail").focus();
       return;
     }
-    if(INSPECTOR_TITLES.indexOf(title) === -1){
-      acctError(t("اختار المسمى من التلاتة: مدير الجودة، مشرف الجودة، أو مفتش جودة",
-                  "Choose one of the three titles: Quality Manager, Quality Supervisor, or Quality Inspector"));
+    if(!title){
+      acctError(t("اكتب المسمى اللي عايزه جنب الإيميل — أي مسمى تكتبه بيظهر زي ما هو",
+                  "Write the title you want beside the email — whatever you write is shown as it is"));
       document.getElementById("acctTitle").focus();
       return;
     }
@@ -11381,6 +11389,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         if(user) loadAcctDraftFor(user);
       } else if(el.getAttribute("data-acct-delete")){
         deleteAccount(el.getAttribute("data-acct-delete"));
+      } else if(el.getAttribute("data-acct-pass")){
+        openChangePassword();
       }
     });
   })();
@@ -11788,13 +11798,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      wording keeps the nearest of the three. */
   var INSPECTOR_TITLES = ["مدير الجودة", "مشرف الجودة", "مفتش جودة"];
   function inspectorTitleOf(title){
-    var v = String(title || "").trim();
-    if(INSPECTOR_TITLES.indexOf(v) !== -1) return v;
-    if(!v) return "";
-    if(/مشرف/.test(v)) return "مشرف الجودة";
-    if(/مفتش/.test(v)) return "مفتش جودة";
-    if(/مدير/.test(v)) return "مدير الجودة";
-    return "";
+    /* the title is whatever was written on the account: nothing is mapped,
+       nothing is added, and an empty title stays empty */
+    return String(title || "").trim();
   }
   /* «مدير الحسابات» is a permission, not a job title, and it is never printed:
      the title shown is the one written in the account, nothing added. */
@@ -11851,7 +11857,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         term(stripAppManager(currentUser.title || currentUser.role));
       var oName = document.getElementById("ownerName");
       var oMail = document.getElementById("ownerEmail");
+      var oTitle = document.getElementById("ownerTitle");
       if(oName) oName.textContent = term(currentUser.name);
+      /* his own title, exactly as it is written on his account; nothing when
+         the account has none */
+      if(oTitle) oTitle.textContent = term(stripAppManager(currentUser.title || currentUser.role || ""));
       if(oMail) oMail.textContent = String(currentUser.email || "");
     }
   }
@@ -16352,7 +16362,7 @@ html[data-theme="dark"] .pass-card .pc-ic{background:#1e2c45;color:#7fb0ff}
 .pass-form label{display:block;width:100%;font-weight:800;font-size:13px;margin:12px 0 6px;line-height:1.5}
 .pass-form input{display:block;width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font-family:inherit;font-size:15px;min-height:46px}
 .pass-form .cp-note{display:block;width:100%;font-size:12.5px;font-weight:700;color:var(--muted);margin-top:6px;line-height:1.6}
-.pass-form .cp-save{display:block;width:100%;box-sizing:border-box;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#0b4fd6;color:#fff;font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer}
+.pass-form .cp-save{display:block;width:100%;box-sizing:border-box;margin-top:16px;padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#527fae,#386da6);color:#fff !important;-webkit-text-fill-color:#fff !important;font-weight:900;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:0 7px 18px rgba(56,109,166,.3)}
 .pass-form .cp-msg{display:block;width:100%;margin-top:10px;font-weight:800;font-size:13.5px}
 .pass-form .cp-msg.bad{color:#e11d48}
 .pass-form .cp-msg.ok{color:#0f7a3d}
@@ -16477,7 +16487,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.11";
+  var VERSION = "1.2.12";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16638,7 +16648,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.11";
+  var BUILD = "1.2.12";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
