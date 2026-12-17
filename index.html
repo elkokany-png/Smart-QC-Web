@@ -12504,13 +12504,20 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return;
     }
     if(!existing.hash){
-      setAuthMode("register");
-      document.getElementById("authEmail").value = email;
-      updateAuthPreset();
-      authInfo(t("إيميلك متسجل في الحسابات بمسمى ", "Your email is entered in Accounts with the title ")
-        + term(existing.title)
-        + t("، بس لسه ما عملتش حسابك — اكتب اسمك وكلمة سرك هنا الأول.",
-            ", but you have not created your account yet — write your name and password here first."));
+      /* He was picked from the list, so his name and his title are already on
+         his account: the password he just wrote is what creates it, and he is
+         in straight away. Nothing else is asked. */
+      var firstSalt = randomSalt();
+      hashPassword(password, firstSalt).then(function(firstHash){
+        existing.salt = firstSalt;
+        existing.hash = firstHash;
+        existing.status = "active";
+        existing.registeredAt = Date.now();
+        saveUsers(users);
+        setAuthEntrance(entranceForUser(existing));
+        enterApp(normalizeUser(existing), true);
+        toast(t("اتعمل حسابك ", "Your account is created ") + term(existing.name || email) + " ✓");
+      });
       return;
     }
     hashPassword(password, existing.salt,
@@ -16579,7 +16586,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.16";
+  var VERSION = "1.2.17";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16740,7 +16747,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.16";
+  var BUILD = "1.2.17";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
