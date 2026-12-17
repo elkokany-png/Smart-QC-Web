@@ -12314,6 +12314,21 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             if(f9) f9.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
             return null;
           }
+          /* the server knows this email and the password is right: this is a
+             person signing in on a phone that has never seen the accounts, so
+             he is not creating anything and the name check does not apply */
+          if(sign && sign.ok){
+            return adoptFromServer().then(function(u){
+              window.__qcCloudVerified = email;
+              setAuthMode("login");
+              setAuthEntrance(entranceForUser(u));
+              document.getElementById("authEmail").value = email;
+              document.getElementById("authPassword").value = password;
+              var f8 = document.getElementById("authForm");
+              if(f8) f8.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
+              return { entered:true };
+            });
+          }
           /* a new account: make it on the server first (the row can only be
              read by a signed-in phone), then read the invitation */
           var make = (sign && sign.ok) ? Promise.resolve(true)
@@ -12327,6 +12342,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
               });
           return make.then(function(go){ return go ? window.__qcInviteRead(email) : null; });
         }).then(function(inv){
+          if(inv && inv.entered) return;
           if(!(inv && inv.invite)){
             /* nobody entered this email: this is the first account on this
                phone, and the first account needs a name */
@@ -12855,8 +12871,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       applyPermissionUI();
     } else {
       if(user) storeRemove(SESSION_STORE);
-      /* مفيش مدير تطبيق لسه: افتح على إنشاء أول حساب */
-      setAuthMode(hasAppManager(users) ? "login" : "register");
+      /* a phone that has never seen the accounts still opens on the log-in
+         form: the person types his email and password and the app brings his
+         account down. The first-ever account is made from the «حساب جديد»
+         link, not by opening everybody on the create-account form. */
+      setAuthMode("login");
       setAuthEntrance(user ? entranceForUser(user) : "control");
       document.getElementById("authOverlay").classList.add("show");
       if(user && user.hash){
@@ -16729,7 +16748,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.24";
+  var VERSION = "1.2.25";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16890,7 +16909,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.24";
+  var BUILD = "1.2.25";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
