@@ -18,13 +18,38 @@ self.addEventListener('fetch', function(e){
   if(url.origin !== location.origin) return;
   var isPage = e.request.mode === 'navigate' || /\.html?$/.test(url.pathname) || url.pathname.endsWith('/');
   if(isPage){
-    e.respondWith(
-      fetch(e.request, {cache:'no-store'}).then(function(res){
+    /* A page still goes to the network first, so a new build shows up on the
+       next open. Two changes make opening fast without that going stale:
+       the request uses the browser's own HTTP cache (the site says ten
+       minutes, and that is honoured instead of being thrown away with
+       no-store), and if the network has not answered in 1.2 seconds the
+       saved copy is shown at once while the download carries on in the
+       background and lands in the cache for the next open. */
+    function cachedPage(){
+      return caches.match(e.request, {ignoreSearch:true}).then(function(hit){
+        return hit || caches.match('./index.html');
+      });
+    }
+    e.respondWith(new Promise(function(resolve){
+      var done = false;
+      function finish(res){
+        if(done || !res) return;
+        done = true;
+        resolve(res);
+      }
+      var timer = setTimeout(function(){
+        cachedPage().then(finish).catch(function(){});
+      }, 1200);
+      fetch(e.request, {cache:'default'}).then(function(res){
+        clearTimeout(timer);
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ try{ c.put(e.request, copy); }catch(err){} });
-        return res;
-      }).catch(function(){ return caches.match('./index.html'); })
-    );
+        finish(res);
+      }).catch(function(){
+        clearTimeout(timer);
+        cachedPage().then(finish).catch(function(){ finish(new Response('', {status:503})); });
+      });
+    }));
     return;
   }
   e.respondWith(
