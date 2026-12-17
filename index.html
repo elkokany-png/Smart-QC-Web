@@ -12270,6 +12270,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
            permissions he has now, not the ones he started with */
         if(inv.account && typeof inv.account === "object"){
           inv = Object.assign({}, inv, inv.account);
+        } else if(inv.invite && typeof inv.invite === "object"){
+          /* the manager's invitation carries the name he wrote beside the
+             email; without it the person ended up named after his email */
+          inv = Object.assign({}, inv, inv.invite);
         }
         var made = { email: email, createdAt: Date.now(), salt: salt, hash: out[1],
                      name: String(inv.name || "").trim() || email.split("@")[0],
@@ -15676,10 +15680,22 @@ if('serviceWorker' in navigator){
   var ownPublished = false;
   function publishOwnAccount(server){
     if(ownPublished || !ROW || !ACCT) return;
-    var have = ((server && server.users) || []).some(function(u){
+    var mine0 = ((server && server.users) || []).filter(function(u){
       return u && String(u.email || "").toLowerCase().trim() === ACCT && u.hash;
-    });
-    if(have){ ownPublished = true; return; }
+    })[0];
+    if(mine0){
+      /* an entry saved before the invitation was read can carry the email as
+         the name: replace it with the real one */
+      var local = String(ACCT).split("@")[0];
+      var fixed = (window.__qcUsersForSync ? window.__qcUsersForSync() : []) || [];
+      var good = fixed.filter(function(u){
+        return u && String(u.email || "").toLowerCase().trim() === ACCT;
+      })[0];
+      if(String(mine0.name || "") !== local || !good || String(good.name || "") === local){
+        ownPublished = true;
+        return;
+      }
+    }
     var mine = (window.__qcUsersForSync ? window.__qcUsersForSync() : []) || [];
     if(!mine.length) return;
     ownPublished = true;
@@ -16765,7 +16781,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.29";
+  var VERSION = "1.2.30";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16926,7 +16942,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.29";
+  var BUILD = "1.2.30";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
