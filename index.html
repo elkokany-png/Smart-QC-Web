@@ -1949,10 +1949,6 @@ html[data-theme="dark"] .entry-head .e-icon{background:var(--green-bg) !importan
    بيبان بس لما الإيميل يطابق اللي مدير الحسابات دخّله */
 .auth-preset-note{display:flex;align-items:center;gap:7px;margin:-4px 2px 12px;font-size:13px;font-weight:800;color:var(--green-ink);line-height:1.6}
 .auth-preset-note svg{width:17px;height:17px;flex:none}
-.acct-intro{display:flex;gap:11px;align-items:flex-start}
-.acct-intro>svg{width:27px;height:27px;color:var(--green-ink);flex:none;margin-top:2px}
-.acct-intro .ai-title{font-size:15.5px;font-weight:900;line-height:1.4}
-.acct-intro .ai-note{font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.7;margin-top:2px}
 .acct-form-title{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;margin-bottom:12px}
 .acct-form-title svg{width:22px;height:22px;color:var(--green)}
 .acct-field{margin-bottom:11px}
@@ -3791,13 +3787,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </button>
       </div>
 
-      <div class="card acct-intro">
-        <svg class="ic"><use href="#i-shield"/></svg>
-        <div>
-          <div class="ai-title" data-ar="مين اللي بيشوف الحسابات" data-en="Who sees the accounts">مين اللي بيشوف الحسابات</div>
-          <div class="ai-note" data-ar="الإيميل اللي فتح الحساب هو اللي يشوف الحسابات ويديرها: يدخّل إيميلات، ويكتب المسمى جنب كل واحد، ويحدد له يشوف إيه — الكل، أو تحديد بالنقطة جنب كل حاجة في التطبيق، والأقسام اللي يبص عليها. الإيميل اللي تدخّله بس هو اللي يقدر يعمل حساب، وصاحبه يكتب اسمه وكلمة سره ويلاقي مسماه جاهز. الحساب بيشتغل على أي تليفون يفتح منه صاحبه بنفس الإيميل." data-en="The email that opened the account is the one that sees and manages the accounts: it enters emails, writes the title beside each one, and chooses what he sees — All, or Custom with a dot beside everything in the app, plus the departments he can look at. Only an email you enter can create an account; its owner writes his name and password and finds his title ready. The account works on any phone its owner opens with the same email.">دخّل الإيميل واكتب المسمى جنبه، وحدد له يشوف إيه: الكل، أو تحديد بالنقطة جنب كل حاجة في التطبيق، والأقسام اللي يبص عليها. الإيميل اللي تدخّله بس هو اللي يقدر يعمل حساب، وصاحبه يكتب اسمه وكلمة سره ويلاقي مسماه جاهز. الحساب بيشتغل على أي تليفون يفتح منه صاحبه بنفس الإيميل.</div>
-        </div>
-      </div>
 
       <div class="card" id="navOrderCard" hidden>
         <div class="acct-form-title"><svg class="ic"><use href="#i-sort"/></svg><span data-ar="ترتيب القائمة اللي تحت" data-en="Bottom menu order">ترتيب القائمة اللي تحت</span></div>
@@ -15785,19 +15774,17 @@ if('serviceWorker' in navigator){
 </style>
 <script>
 /* ---------- the order of the cards on the Accounts tab ----------
-   Top to bottom, the order he asked for: the form layout, who sees the
-   accounts, the bottom menu order, then the rest of the tab (adding an
-   account, the accounts themselves, the demo data), and his own name, email
-   and the password button last of all.
+   Top to bottom, the order he asked for: the form layout, the bottom menu
+   order, then adding an account, the accounts themselves, the demo data, and
+   his own name, email and the password button last of all.
 
    The form-layout card is built by its own code and lands above the page, so
    this runs after it and only touches the page when the order is not what it
    should be. */
 (function(){
-  var FIRST = ["fleEntry", "acctIntroCard", "navOrderCard"];
+  var FIRST = ["fleEntry", "navOrderCard"];
   var THEN  = ["acctFormCard", "accountsList", "demoCard", "ownerCard"];
   function pick(id){
-    if(id === "acctIntroCard") return document.querySelector("#page-accounts .acct-intro");
     return document.getElementById(id);
   }
   function arrange(){
