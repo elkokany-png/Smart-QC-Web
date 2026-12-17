@@ -7324,11 +7324,25 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      and tapping it there brings the circle back. */
   var aiOpen = false;
   var aiSummoned = false;
+  /* the assistant follows its permission dot like every other section: with
+     the dot off there is no tile, no circle and no panel */
+  function aiAllowed(){
+    try{ return canSeeSection(currentUser, "assistant"); }catch(e){ return true; }
+  }
   function syncAiEntry(){
-    document.getElementById("aiHomeEntry").hidden = aiSummoned;
-    document.getElementById("aiFab").hidden = !aiSummoned;
+    var ok = aiAllowed();
+    var entry = document.getElementById("aiHomeEntry");
+    var fab = document.getElementById("aiFab");
+    if(entry) entry.hidden = !ok || aiSummoned;
+    if(fab) fab.hidden = !ok || !aiSummoned;
+    if(!ok){
+      var panel = document.getElementById("aiPanel");
+      if(panel) panel.hidden = true;
+      aiSummoned = false;
+    }
   }
   function summonAi(){
+    if(!aiAllowed()) return;
     var fab = document.getElementById("aiFab");
     aiSummoned = true;
     syncAiEntry();
