@@ -11044,6 +11044,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function renderAcctFieldsEditor(){
     var box = document.getElementById("acctFieldList");
     if(!box) return;
+    /* «خانات الحسابات» is the app manager's tool: adding a field and deleting
+       one are his alone, so the whole card is gone for everyone else */
+    var card = document.getElementById("acctFieldsCard");
+    var builder = canBuildCustom(currentUser);
+    if(card) card.hidden = !builder;
+    if(!builder){ box.innerHTML = ""; return; }
     box.className = "acct-fields-list";
     box.innerHTML = acctFields.map(function(f){
       return '<div class="acct-fields-row"><span>' + esc(f.label) + '</span>'
@@ -11076,6 +11082,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     }).join("") + '</div>';
   }
   function addAcctField(){
+    if(!canBuildCustom(currentUser)) return;
     var nameEl = document.getElementById("acctFieldName");
     var typeEl = document.getElementById("acctFieldType");
     var label = String((nameEl || {}).value || "").trim();
@@ -11088,6 +11095,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     toast(t("اتضافت الخانة ", "Added the field ") + term(label) + " ✓");
   }
   function deleteAcctField(id){
+    if(!canBuildCustom(currentUser)) return;
     acctFields = acctFields.filter(function(f){ return f.id !== id; });
     persistNow();
     renderAccounts();
@@ -16581,7 +16589,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.19";
+  var VERSION = "1.2.20";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16742,7 +16750,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.19";
+  var BUILD = "1.2.20";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
