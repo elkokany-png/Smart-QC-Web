@@ -15680,25 +15680,32 @@ if('serviceWorker' in navigator){
   var ownPublished = false;
   function publishOwnAccount(server){
     if(ownPublished || !ROW || !ACCT) return;
-    var mine0 = ((server && server.users) || []).filter(function(u){
-      return u && String(u.email || "").toLowerCase().trim() === ACCT && u.hash;
-    })[0];
-    if(mine0){
-      /* an entry saved before the invitation was read can carry the email as
-         the name: replace it with the real one */
-      var local = String(ACCT).split("@")[0];
-      var fixed = (window.__qcUsersForSync ? window.__qcUsersForSync() : []) || [];
-      var good = fixed.filter(function(u){
-        return u && String(u.email || "").toLowerCase().trim() === ACCT;
-      })[0];
-      if(String(mine0.name || "") !== local || !good || String(good.name || "") === local){
-        ownPublished = true;
-        return;
-      }
-    }
+    var localName = String(ACCT).split("@")[0];
+    /* the name the manager wrote beside this email wins over the email */
+    var better = String(((server.account && server.account.name)
+      || (server.invite && server.invite.name) || "")).trim();
     var mine = (window.__qcUsersForSync ? window.__qcUsersForSync() : []) || [];
     if(!mine.length) return;
+    mine = mine.map(function(u){
+      if(!u || String(u.email || "").toLowerCase().trim() !== ACCT) return u;
+      if(!better) return u;
+      if(u.name && String(u.name) !== localName) return u;
+      var out = JSON.parse(JSON.stringify(u));
+      out.name = better;
+      return out;
+    });
+    var have = ((server && server.users) || []).filter(function(u){
+      return u && String(u.email || "").toLowerCase().trim() === ACCT && u.hash;
+    })[0];
+    var mineEntry = mine.filter(function(u){
+      return u && String(u.email || "").toLowerCase().trim() === ACCT;
+    })[0];
+    var same = have && mineEntry
+      && String(have.name || "") === String(mineEntry.name || "")
+      && JSON.stringify(have.perms || {}) === JSON.stringify(mineEntry.perms || {});
+    if(same){ ownPublished = true; return; }
     ownPublished = true;
+    if(window.__qcApplyRemoteUsers) window.__qcApplyRemoteUsers(mine);
     request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
       var row = (r.body && r.body[0]) || null;
       if(!row) return;
@@ -16781,7 +16788,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.30";
+  var VERSION = "1.2.31";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16942,7 +16949,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.30";
+  var BUILD = "1.2.31";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
