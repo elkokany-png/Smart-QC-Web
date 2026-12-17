@@ -4106,16 +4106,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           </div>
         </div>
         <div class="auth-field" id="authPickerField" hidden>
-          <label><svg class="ic"><use href="#i-factory"/></svg><span data-ar="اختر الإدارة" data-en="Choose the department">اختر الإدارة</span></label>
-          <button type="button" class="auth-box" id="authDeptBox" aria-expanded="false">
-            <span class="ab-val empty" id="authDeptLabel">اختر الإدارة</span>
-            <svg class="ic ab-chev"><use href="#i-chev-down"/></svg>
-          </button>
-          <div class="auth-pick-list" id="authDeptList" hidden></div>
-        </div>
-        <div class="auth-field" id="authUserField" hidden>
           <label><svg class="ic"><use href="#i-user"/></svg><span data-ar="اختر المستخدم" data-en="Choose the user">اختر المستخدم</span></label>
-          <button type="button" class="auth-box" id="authUserBox" aria-expanded="false" disabled>
+          <button type="button" class="auth-box" id="authUserBox" aria-expanded="false">
             <span class="ab-val empty" id="authUserLabel">اختر المستخدم</span>
             <svg class="ic ab-chev"><use href="#i-chev-down"/></svg>
           </button>
@@ -11659,64 +11651,25 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     }
   }
   /* ---------- who is signing in ----------
-     Everyone the manager entered, grouped by department and searchable by
-     name or department. Tapping a person leads to his password. */
+     One box: every name the manager entered in Accounts, all together. Picking
+     a name leads to that person's password. */
   var pickedEmail = "";
-  function authDeptGroup(u){
-    if(Array.isArray(u.depts) && u.depts.length){
-      return u.depts.map(function(d){ return term(deptLabel(d)); }).join(" · ");
-    }
-    return t("كل الأقسام", "All departments");
-  }
-  var authDept = "";
-  function authDepts(){
-    var seen = {}, out = [];
-    loadUsers().forEach(function(u){
-      if(!u || !u.email) return;
-      var d = authDeptGroup(u);
-      if(!seen[d]){ seen[d] = 1; out.push(d); }
-    });
-    out.sort(function(a, b){ return String(a).localeCompare(String(b), "ar"); });
-    return out;
-  }
-  function authPeopleIn(dept){
-    var list = loadUsers().filter(function(u){
-      return u && u.email && (!dept || authDeptGroup(u) === dept);
-    });
+  function authPeople(){
+    var list = loadUsers().filter(function(u){ return u && u.email; });
     list.sort(function(a, b){ return String(a.name || "").localeCompare(String(b.name || ""), "ar"); });
     return list;
   }
   function closeAuthBoxes(){
-    var dl = document.getElementById("authDeptList");
     var ul = document.getElementById("authUserList");
-    var db = document.getElementById("authDeptBox");
     var ub = document.getElementById("authUserBox");
-    if(dl) dl.hidden = true;
     if(ul) ul.hidden = true;
-    if(db) db.setAttribute("aria-expanded", "false");
     if(ub) ub.setAttribute("aria-expanded", "false");
-  }
-  function renderAuthDeptList(){
-    var box = document.getElementById("authDeptList");
-    if(!box) return;
-    var html = "";
-    authDepts().forEach(function(d){
-      html += '<button type="button" class="auth-pick-row" data-dept="' + esc(d) + '">'
-        + '<span class="apr-body"><span class="apr-name">' + esc(d) + '</span>'
-        + '<span class="apr-sub">' + esc(String(authPeopleIn(d).length)) + ' '
-        + esc(t("شخص", "people")) + '</span></span></button>';
-    });
-    box.innerHTML = html || ('<div class="auth-pick-empty">'
-      + esc(t("مفيش أقسام متسجلة لسه", "No departments yet")) + '</div>');
-    box.querySelectorAll("[data-dept]").forEach(function(b){
-      b.addEventListener("click", function(){ chooseAuthDept(b.getAttribute("data-dept")); });
-    });
   }
   function renderAuthUserList(){
     var box = document.getElementById("authUserList");
     if(!box) return;
     var html = "";
-    authPeopleIn(authDept).forEach(function(u){
+    authPeople().forEach(function(u){
       html += '<button type="button" class="auth-pick-row" data-pick="' + esc(u.email) + '">'
         + '<span class="apr-ic"><svg class="ic"><use href="#i-user"/></svg></span>'
         + '<span class="apr-body"><span class="apr-name">' + esc(term(u.name) || u.email) + '</span>'
@@ -11724,29 +11677,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + (u.hash ? '' : ' · ' + esc(t("مستني التسجيل", "Waiting to register"))) + '</span></span></button>';
     });
     box.innerHTML = html || ('<div class="auth-pick-empty">'
-      + esc(t("مفيش حد في الإدارة دي لسه", "Nobody in this department yet")) + '</div>');
+      + esc(t("مفيش حد متدخّل في الحسابات لسه", "Nobody is entered in Accounts yet")) + '</div>');
     box.querySelectorAll("[data-pick]").forEach(function(b){
       b.addEventListener("click", function(){ pickAuthPerson(b.getAttribute("data-pick")); });
     });
-  }
-  function chooseAuthDept(dept){
-    authDept = dept;
-    var lbl = document.getElementById("authDeptLabel");
-    if(lbl){ lbl.textContent = dept; lbl.classList.remove("empty"); }
-    var ub = document.getElementById("authUserBox");
-    if(ub) ub.disabled = false;
-    var uf = document.getElementById("authUserField");
-    if(uf) uf.hidden = false;
-    var ul = document.getElementById("authUserLabel");
-    if(ul){ ul.textContent = t("اختر المستخدم", "Choose the user"); ul.classList.add("empty"); }
-    pickedEmail = "";
-    var e = document.getElementById("authEmail");
-    if(e) e.value = "";
-    var pw = document.getElementById("authPasswordField");
-    if(pw) pw.hidden = true;
-    closeAuthBoxes();
-    renderAuthUserList();
-    authError("");
   }
   function pickAuthPerson(email){
     var u = loadUsers().filter(function(x){ return x.email === email; })[0];
@@ -11760,20 +11694,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var pw = document.getElementById("authPasswordField");
     if(pw) pw.hidden = false;
     authError("");
-    var box = document.getElementById("authPassword");
-    if(box && box.offsetParent !== null) box.focus();
+    var pwEl = document.getElementById("authPassword");
+    if(pwEl && pwEl.offsetParent !== null) pwEl.focus();
   }
   function clearPickedPerson(){
     pickedEmail = "";
-    authDept = "";
     var e = document.getElementById("authEmail");
     if(e) e.value = "";
-    var dl = document.getElementById("authDeptLabel");
-    if(dl){ dl.textContent = t("اختر الإدارة", "Choose the department"); dl.classList.add("empty"); }
     var ul = document.getElementById("authUserLabel");
     if(ul){ ul.textContent = t("اختر المستخدم", "Choose the user"); ul.classList.add("empty"); }
-    var ub = document.getElementById("authUserBox");
-    if(ub) ub.disabled = true;
     var pw = document.getElementById("authPasswordField");
     if(pw) pw.hidden = true;
     closeAuthBoxes();
@@ -11801,14 +11730,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     } else if(haveList){
       if(emailField) emailField.hidden = true;
       pickerField.hidden = false;
-      var userField = document.getElementById("authUserField");
-      if(userField) userField.hidden = false;
       /* the password comes after the person is chosen */
       var pwField = document.getElementById("authPasswordField");
       if(pwField) pwField.hidden = !pickedEmail;
       closeAuthBoxes();
-      renderAuthDeptList();
-      if(authDept) renderAuthUserList();
+      renderAuthUserList();
     } else {
       if(emailField) emailField.hidden = false;
       if(pickerField) pickerField.hidden = true;
@@ -11984,13 +11910,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
   })();
   (function wireAuthPicker(){
-    var db = document.getElementById("authDeptBox");
-    if(db) db.addEventListener("click", function(){
-      var list = document.getElementById("authDeptList");
-      var opening = !!(list && list.hidden);
-      closeAuthBoxes();
-      if(opening){ renderAuthDeptList(); list.hidden = false; db.setAttribute("aria-expanded", "true"); }
-    });
     var ub = document.getElementById("authUserBox");
     if(ub) ub.addEventListener("click", function(){
       var list = document.getElementById("authUserList");
@@ -16546,7 +16465,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.9";
+  var VERSION = "1.2.10";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16707,7 +16626,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.9";
+  var BUILD = "1.2.10";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
