@@ -3192,6 +3192,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span class="ub-name" id="userBarName"></span>
           <span class="ub-role" id="userBarRole"></span>
         </span>
+        <button type="button" class="ub-logout" id="ubPassBtn">
+          <svg class="ic"><use href="#i-key"/></svg>
+          <span data-ar="تغيير كلمة السر" data-en="Change password">تغيير كلمة السر</span>
+        </button>
         <button type="button" class="ub-logout" id="logoutBtn">
           <svg class="ic"><use href="#i-logout"/></svg>
           <span data-ar="تسجيل الخروج" data-en="Log out">تسجيل الخروج</span>
@@ -10093,7 +10097,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   document.getElementById("defectExcelBtn").addEventListener("click", function(){
     var d = pickedReport(false);
     if(!d.rows.length){ toast(d.empty); return; }
-    downloadCSV(d.filename, d.headers, d.rows);
+    /* same kind of file as every other Excel button on the app */
+    downloadXlsx(String(d.filename || "smart-qc-report").replace(/\.csv$/i, "") + ".xlsx",
+      d.headers, d.rows);
   });
   document.getElementById("defectPrintBtn").addEventListener("click", function(){
     var d = pickedReport(true);
@@ -12087,6 +12093,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
               " ✓ Your account was created and you are in, but device storage is blocked so it may ask you to register again after closing the app")
         : t("أهلاً بيك يا ", "Welcome, ") + term(user.name) + " ✓");
   }
+  /* every account changes its own password from its own bar, not only the
+     manager from the accounts page */
+  (function wireOwnPassword(){
+    var b = document.getElementById("ubPassBtn");
+    if(b) b.addEventListener("click", function(){ openChangePassword(); });
+  })();
   document.getElementById("authTabLogin").addEventListener("click", function(){
     setAuthMode("login");
   });
@@ -12332,7 +12344,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
            up and the manager when it was down */
         var noManagerHere = !hasAppManager(loadUsers());
         var invited = !!(inv.invite || inv.account);
-        if(noManagerHere && !invited){
+        /* the first account on a device becomes the manager only when the
+           server says this email has no row at all. An invited person always
+           keeps his own title and permissions, and a read we could not make
+           never turns anybody into a manager. */
+        if(noManagerHere && inv && inv.__missing){
           var typed = String((document.getElementById("authName") || {}).value || "").trim();
           var bossMade = { email: email, createdAt: Date.now(), salt: salt, hash: out[1],
                            name: typed || email.split("@")[0],
@@ -15919,7 +15935,10 @@ if('serviceWorker' in navigator){
     if(!id) return Promise.resolve(null);
     return request("/rest/v1/qc_sync?id=eq." + id + "&select=rev,data").then(function(r){
       var row = (r.body && r.body[0]) || null;
-      return row ? (row.data || {}) : null;
+      /* «missing» means the server says there is no row for this email; null
+         means the read failed and we know nothing, which must never be read as
+         "nobody entered this email" */
+      return row ? (row.data || {}) : { __missing: true };
     }).catch(function(){ return null; });
   };
   function authCall(path, body){
