@@ -1567,6 +1567,20 @@ input[type="number"]{font-variant-numeric:tabular-nums}
 .auth-tab svg{width:19px;height:19px}
 .auth-tab.sel{background:linear-gradient(135deg,#527fae,#386da6);color:#fff;box-shadow:0 5px 14px rgba(56,109,166,.3)}
 .auth-field{margin-bottom:12px}
+/* the extra fields of the accounts: one row to add them, one line per person */
+.acct-fields-add{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 4px}
+.acct-fields-add input{flex:1 1 130px;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14px;min-height:44px}
+.acct-fields-add select{flex:0 0 104px;border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;font-family:inherit;font-size:14px;min-height:44px}
+.acct-fields-add .small-btn{flex:0 0 auto}
+.acct-fields-list{margin-top:6px}
+.acct-fields-row{display:flex;align-items:center;gap:8px;background:#f4f8fb;border:1px solid #dfe8f2;border-radius:11px;padding:7px 10px;margin-bottom:6px;font-size:13px;font-weight:800;color:#24435f}
+.acct-fields-row span{flex:1}
+.acct-fields-row .aft{font-size:11.5px;font-weight:800;color:#6b7f93;background:#fff;border-radius:8px;padding:3px 7px}
+.acct-fields-row button{border:0;background:#fdecec;color:#a32222;border-radius:9px;width:30px;height:30px;font-weight:900}
+.acct-fields{display:flex;flex-direction:column;gap:7px;margin-top:9px;padding-top:9px;border-top:1px dashed #dfe8f2}
+.acct-f{display:flex;align-items:center;gap:8px}
+.acct-f>span{flex:0 0 40%;font-size:12.5px;font-weight:900;color:#5b6b80;line-height:1.4}
+.acct-f input,.acct-f select{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:13.5px;font-weight:700;min-height:40px}
 /* the login picker: everyone the manager entered, grouped by department */
 .auth-pick-list{max-height:250px;overflow:auto;border:1.5px solid var(--line);border-radius:13px;background:#fcfdfe;margin-top:8px}
 .auth-pick-group{position:sticky;top:0;background:#eef3f8;color:#3d6c9e;font-size:12px;font-weight:900;padding:6px 11px;border-bottom:1px solid var(--line)}
@@ -3879,6 +3893,22 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           </button>
           <button type="button" class="acct-cancel" id="acctCancelBtn" hidden><span data-ar="إلغاء التعديل" data-en="Cancel editing">إلغاء التعديل</span></button>
         </div>
+      </div>
+
+      <div class="card" id="acctFieldsCard">
+        <div class="acct-form-title"><svg class="ic"><use href="#i-plus"/></svg><span data-ar="خانات الحسابات" data-en="Account fields">خانات الحسابات</span></div>
+        <p class="perm-note" data-ar="ضيف خانة باسمها ونوعها، وتظهر في كارت كل حساب وتتعبى لكل واحد لوحده — زي رقم التليفون أو رقم العامل أو الوردية." data-en="Add a field with its name and type; it shows on every account card and is filled for each person on his own — like a phone number, an employee number or a shift.">ضيف خانة باسمها ونوعها، وتظهر في كارت كل حساب وتتعبى لكل واحد لوحده — زي رقم التليفون أو رقم العامل أو الوردية.</p>
+        <div class="acct-fields-add">
+          <input type="text" id="acctFieldName" placeholder="اسم الخانة" aria-label="اسم الخانة">
+          <select id="acctFieldType" aria-label="نوع الخانة">
+            <option value="text">نص</option>
+            <option value="number">رقم</option>
+            <option value="date">تاريخ</option>
+            <option value="yesno">نعم / لا</option>
+          </select>
+          <button type="button" class="small-btn" id="acctFieldAdd"><svg class="ic"><use href="#i-plus"/></svg><span data-ar="إضافة خانة" data-en="Add field">إضافة خانة</span></button>
+        </div>
+        <div id="acctFieldList"></div>
       </div>
 
       <div id="accountsList"></div>
@@ -11022,8 +11052,67 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + esc(permSummary(u))
       + '<br><b>' + esc(t("الأقسام:", "Departments:")) + '</b> '
       + esc(deptSummary(u)) + '</div>'
+      + acctValuesHTML(u)
       + '<div class="acct-actions">' + actions + '</div>'
       + '</div>';
+  }
+  /* ---------- the fields he adds to the accounts ---------- */
+  function acctFieldTypeLabel(type){
+    return type === "number" ? t("رقم", "Number")
+      : type === "date" ? t("تاريخ", "Date")
+      : type === "yesno" ? t("نعم / لا", "Yes / No")
+      : t("نص", "Text");
+  }
+  function renderAcctFieldsEditor(){
+    var box = document.getElementById("acctFieldList");
+    if(!box) return;
+    box.className = "acct-fields-list";
+    box.innerHTML = acctFields.map(function(f){
+      return '<div class="acct-fields-row"><span>' + esc(f.label) + '</span>'
+        + '<span class="aft">' + esc(acctFieldTypeLabel(f.type)) + '</span>'
+        + '<button type="button" data-acct-field-del="' + esc(f.id) + '" aria-label="' + esc(t("حذف الخانة", "Delete the field")) + '">✕</button></div>';
+    }).join("");
+  }
+  function acctValuesHTML(u){
+    if(!acctFields.length) return "";
+    var vals = (u.acctValues && typeof u.acctValues === "object") ? u.acctValues : {};
+    return '<div class="acct-fields">' + acctFields.map(function(f){
+      var v = vals[f.id] == null ? "" : String(vals[f.id]);
+      var attrs = ' data-acct-field="' + esc(f.id) + '" data-acct-owner="' + esc(u.email) + '"';
+      if(f.type === "yesno"){
+        return '<label class="acct-f"><span>' + esc(f.label) + '</span>'
+          + '<select' + attrs + '><option value="">—</option>'
+          + '<option value="نعم"' + (v === "نعم" ? ' selected' : '') + '>نعم</option>'
+          + '<option value="لا"' + (v === "لا" ? ' selected' : '') + '>لا</option></select></label>';
+      }
+      if(f.type === "date"){
+        return '<label class="acct-f"><span>' + esc(f.label) + '</span>'
+          + '<input type="text" placeholder="يوم/شهر/سنة"' + attrs + ' value="' + esc(v) + '"></label>';
+      }
+      if(f.type === "number"){
+        return '<label class="acct-f"><span>' + esc(f.label) + '</span>'
+          + '<input type="text" inputmode="numeric" data-num="1"' + attrs + ' value="' + esc(v) + '"></label>';
+      }
+      return '<label class="acct-f"><span>' + esc(f.label) + '</span>'
+        + '<input type="text"' + attrs + ' value="' + esc(v) + '"></label>';
+    }).join("") + '</div>';
+  }
+  function addAcctField(){
+    var nameEl = document.getElementById("acctFieldName");
+    var typeEl = document.getElementById("acctFieldType");
+    var label = String((nameEl || {}).value || "").trim();
+    if(!label){ if(nameEl) nameEl.focus(); return; }
+    acctFields.push({ id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                      label: label, type: (typeEl ? typeEl.value : "text") });
+    if(nameEl) nameEl.value = "";
+    persistNow();
+    renderAccounts();
+    toast(t("اتضافت الخانة ", "Added the field ") + term(label) + " ✓");
+  }
+  function deleteAcctField(id){
+    acctFields = acctFields.filter(function(f){ return f.id !== id; });
+    persistNow();
+    renderAccounts();
   }
   /* ---------- who has registered ----------
      A person who registers with an email the manager entered gets an account
@@ -11103,6 +11192,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     renderAcctDeptList();
     renderNavOrderList();
 
+    renderAcctFieldsEditor();
     var users = loadUsers();
     var groups = [
       {key:"app", icon:"#i-shield",
@@ -11295,6 +11385,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var page = document.getElementById("page-accounts");
     if(!page) return;
     if(!acctDraft) acctDraft = newAcctDraft();
+    page.addEventListener("change", function(ev){
+      var box = ev.target && ev.target.getAttribute
+        ? ev.target.getAttribute("data-acct-field") : null;
+      if(!box) return;
+      var owner = ev.target.getAttribute("data-acct-owner");
+      var users = loadUsers();
+      var u = users.filter(function(x){ return x.email === owner; })[0];
+      if(!u) return;
+      u.acctValues = (u.acctValues && typeof u.acctValues === "object") ? u.acctValues : {};
+      u.acctValues[box] = ev.target.value;
+      saveUsers(users);
+      persistNow();
+    });
     page.addEventListener("input", function(ev){
       if(ev.target.id === "acctEmail") acctDraft.email = ev.target.value;
       if(ev.target.id === "acctName") acctDraft.name = ev.target.value;
@@ -11391,6 +11494,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         deleteAccount(el.getAttribute("data-acct-delete"));
       } else if(el.getAttribute("data-acct-pass")){
         openChangePassword();
+      } else if(el.id === "acctFieldAdd"){
+        addAcctField();
+      } else if(el.getAttribute("data-acct-field-del")){
+        deleteAcctField(el.getAttribute("data-acct-field-del"));
       }
     });
   })();
@@ -13879,6 +13986,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       ["auditDept","القسم"],["auditAuditor","المدقق"],["auditDate","التاريخ"] ] }
   };
   var formLayout = {};
+  /* the extra fields the manager adds to the accounts: name, type, and a value
+     for every person. They travel with the account data like everything else. */
+  var acctFields = [];
   /* ---------- fields this build does not know about ----------
      Another copy of the page (a newer version, or the same app on
      another device) can add a field. This build only writes the
@@ -13951,6 +14061,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       selectedRetNcrNumber:selectedRetNcrNumber,
       selectedPriority:selectedPriority, auditState:auditState,
       customPages:customPages, navOrder:navOrder, formLayout:formLayout,
+      acctFields:acctFields,
       ncrFormOpen:ncrFormOpen,
       inputs:inputs, freeMeta:freeMeta
     };
@@ -14067,6 +14178,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     auditsList = tagStored(objs(s.auditsList));
     calTools = tagStored(objs(s.calTools));
     formLayout = (s.formLayout && typeof s.formLayout === "object") ? s.formLayout : {};
+    acctFields = Array.isArray(s.acctFields) ? s.acctFields.filter(function(f){
+      return f && f.id && f.label;
+    }) : [];
     customPages = normalizeCustomPages(s.customPages);
     /* a section saved by a newer version keeps its extra fields */
     if(Array.isArray(s.customPages)){
@@ -16179,7 +16293,7 @@ input::placeholder, textarea::placeholder{color:#8b98a6 !important; -webkit-text
    should be. */
 (function(){
   var FIRST = ["fleEntry", "navOrderCard"];
-  var THEN  = ["acctFormCard", "accountsList", "demoCard", "ownerCard"];
+  var THEN  = ["acctFormCard", "acctFieldsCard", "accountsList", "demoCard", "ownerCard"];
   function pick(id){
     return document.getElementById(id);
   }
@@ -16487,7 +16601,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.12";
+  var VERSION = "1.2.13";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16648,7 +16762,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.12";
+  var BUILD = "1.2.13";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
