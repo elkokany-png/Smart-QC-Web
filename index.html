@@ -1558,6 +1558,26 @@ input[type="number"]{font-variant-numeric:tabular-nums}
 .auth-tab svg{width:19px;height:19px}
 .auth-tab.sel{background:linear-gradient(135deg,#527fae,#386da6);color:#fff;box-shadow:0 5px 14px rgba(56,109,166,.3)}
 .auth-field{margin-bottom:12px}
+/* the login picker: everyone the manager entered, grouped by department */
+.auth-pick-list{max-height:250px;overflow:auto;border:1.5px solid var(--line);border-radius:13px;background:#fcfdfe;margin-top:8px}
+.auth-pick-group{position:sticky;top:0;background:#eef3f8;color:#3d6c9e;font-size:12px;font-weight:900;padding:6px 11px;border-bottom:1px solid var(--line)}
+.auth-pick-row{display:flex;align-items:center;gap:9px;width:100%;border:0;border-bottom:1px solid #eef2f7;background:transparent;padding:9px 11px;text-align:start;font-family:inherit}
+.auth-pick-row:last-child{border-bottom:0}
+.auth-pick-row:active{background:#e9f1f8}
+.apr-ic{width:30px;height:30px;border-radius:50%;background:#e9f1f8;display:grid;place-items:center;flex:none;color:#3d6c9e}
+.apr-ic svg{width:17px;height:17px}
+.apr-body{flex:1;min-width:0}
+.apr-name{display:block;font-size:14px;font-weight:900;color:var(--ink)}
+.apr-sub{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:1px}
+.apr-go{width:16px;height:16px;color:#9fb2c6;transform:rotate(-90deg);flex:none}
+.auth-pick-empty{padding:14px 11px;font-size:13px;font-weight:800;color:var(--muted);text-align:center}
+.auth-picked{display:flex;align-items:center;gap:10px;border:1.5px solid #bdd2e6;background:#f4f8fb;border-radius:13px;padding:9px 11px;margin-bottom:12px}
+.apk-ic{width:32px;height:32px;border-radius:50%;background:#e3eef8;display:grid;place-items:center;flex:none;color:#3d6c9e}
+.apk-ic svg{width:18px;height:18px}
+.apk-body{flex:1;min-width:0}
+.apk-name{display:block;font-size:14.5px;font-weight:900;color:var(--ink)}
+.apk-sub{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.apk-change{border:1px solid #bdd2e6;background:#fff;color:#3d6c9e;font-weight:900;font-size:12.5px;border-radius:10px;padding:7px 10px;font-family:inherit}
 .auth-field label{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:900;margin-bottom:6px}
 .auth-field label svg{width:18px;height:18px;color:var(--green)}
 .auth-input-wrap{position:relative}
@@ -4074,7 +4094,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             <input type="text" id="authName" autocomplete="name" autocomplete="name" placeholder="اكتب اسمك">
           </div>
         </div>
-        <div class="auth-field">
+        <div class="auth-field" id="authPickerField" hidden>
+          <label for="authPickSearch"><svg class="ic"><use href="#i-users"/></svg><span data-ar="اختر الإدارة والمستخدم" data-en="Choose the department and user">اختر الإدارة والمستخدم</span></label>
+          <div class="auth-input-wrap">
+            <input type="text" id="authPickSearch" autocomplete="off" placeholder="ابحث بالاسم أو القسم">
+          </div>
+          <div class="auth-pick-list" id="authPickList"></div>
+        </div>
+        <div class="auth-picked" id="authPicked" hidden>
+          <span class="apk-ic"><svg class="ic"><use href="#i-user"/></svg></span>
+          <span class="apk-body"><span class="apk-name" id="authPickedName"></span><span class="apk-sub" id="authPickedSub"></span></span>
+          <button type="button" class="apk-change" id="authPickedChange" data-ar="تغيير" data-en="Change">تغيير</button>
+        </div>
+        <div class="auth-field" id="authEmailField">
           <label for="authEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</span></label>
           <div class="auth-input-wrap">
             <input type="email" id="authEmail" autocomplete="username" autocomplete="email" dir="ltr" placeholder="name@example.com">
@@ -11608,6 +11640,78 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       note.hidden = true;
     }
   }
+  /* ---------- who is signing in ----------
+     Everyone the manager entered, grouped by department and searchable by
+     name or department. Tapping a person leads to his password. */
+  var pickedEmail = "";
+  function authDeptGroup(u){
+    if(Array.isArray(u.depts) && u.depts.length){
+      return u.depts.map(function(d){ return term(deptLabel(d)); }).join(" · ");
+    }
+    return t("كل الأقسام", "All departments");
+  }
+  function renderAuthPicker(){
+    var list = document.getElementById("authPickList");
+    if(!list) return;
+    var q = String((document.getElementById("authPickSearch") || {}).value || "").trim().toLowerCase();
+    var users = loadUsers().filter(function(u){ return u && u.email; });
+    users.sort(function(a, b){ return String(a.name || "").localeCompare(String(b.name || ""), "ar"); });
+    var groups = {}, order = [];
+    users.forEach(function(u){
+      var g = authDeptGroup(u);
+      if(!groups[g]){ groups[g] = []; order.push(g); }
+      groups[g].push(u);
+    });
+    order.sort(function(a, b){ return String(a).localeCompare(String(b), "ar"); });
+    var html = "";
+    order.forEach(function(g){
+      var people = groups[g].filter(function(u){
+        if(!q) return true;
+        return (String(u.name || "") + " " + String(u.email || "") + " " + g + " " + String(u.title || ""))
+          .toLowerCase().indexOf(q) >= 0;
+      });
+      if(!people.length) return;
+      html += '<div class="auth-pick-group">' + esc(g) + '</div>';
+      people.forEach(function(u){
+        html += '<button type="button" class="auth-pick-row" data-pick="' + esc(u.email) + '">'
+          + '<span class="apr-ic"><svg class="ic"><use href="#i-user"/></svg></span>'
+          + '<span class="apr-body"><span class="apr-name">' + esc(term(u.name) || u.email) + '</span>'
+          + '<span class="apr-sub">' + esc(term(u.title || ""))
+          + (u.hash ? '' : ' · ' + esc(t("مستني التسجيل", "Waiting to register"))) + '</span></span>'
+          + '<svg class="ic apr-go"><use href="#i-chev-down"/></svg></button>';
+      });
+    });
+    list.innerHTML = html || ('<div class="auth-pick-empty">'
+      + esc(t("مفيش حد متدخّل في الحسابات لسه", "Nobody is entered in Accounts yet")) + '</div>');
+    list.querySelectorAll("[data-pick]").forEach(function(b){
+      b.addEventListener("click", function(){ pickAuthPerson(b.getAttribute("data-pick")); });
+    });
+  }
+  function pickAuthPerson(email){
+    var u = loadUsers().filter(function(x){ return x.email === email; })[0];
+    if(!u) return;
+    pickedEmail = email;
+    document.getElementById("authEmail").value = email;
+    document.getElementById("authPickedName").textContent = term(u.name) || email;
+    document.getElementById("authPickedSub").textContent = term(u.title || "");
+    document.getElementById("authPicked").hidden = false;
+    document.getElementById("authPickerField").hidden = true;
+    authError("");
+    var pw = document.getElementById("authPassword");
+    if(pw && pw.offsetParent !== null) pw.focus();
+  }
+  function clearPickedPerson(){
+    pickedEmail = "";
+    var p = document.getElementById("authPicked");
+    if(p) p.hidden = true;
+    var e = document.getElementById("authEmail");
+    if(e) e.value = "";
+    var pf = document.getElementById("authPickerField");
+    if(pf) pf.hidden = false;
+    renderAuthPicker();
+    var s2 = document.getElementById("authPickSearch");
+    if(s2) s2.focus();
+  }
   function setAuthMode(mode){
     authMode = mode;
     var reg = mode === "register";
@@ -11617,6 +11721,25 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("authTabRegister").setAttribute("aria-selected", reg ? "true" : "false");
     document.getElementById("authNameField").hidden = !reg;
     document.getElementById("authConfirmField").hidden = !reg;
+    /* signing in: pick your name from the list; on a phone that has never seen
+       the accounts there is no list, so the email box is the way in */
+    var haveList = loadUsers().filter(function(u){ return u && u.email; }).length > 0;
+    var pickerField = document.getElementById("authPickerField");
+    var emailField = document.getElementById("authEmailField");
+    if(reg){
+      if(pickerField) pickerField.hidden = true;
+      if(emailField) emailField.hidden = false;
+      var picked = document.getElementById("authPicked");
+      if(picked) picked.hidden = true;
+      pickedEmail = "";
+    } else if(haveList){
+      if(emailField) emailField.hidden = true;
+      if(pickedEmail){ pickerField.hidden = true; document.getElementById("authPicked").hidden = false; }
+      else { pickerField.hidden = false; document.getElementById("authPicked").hidden = true; renderAuthPicker(); }
+    } else {
+      if(emailField) emailField.hidden = false;
+      if(pickerField) pickerField.hidden = true;
+    }
     document.getElementById("authPassword").setAttribute("autocomplete",
       reg ? "new-password" : "current-password");
     authError("");
@@ -11767,6 +11890,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   document.getElementById("authTabLogin").addEventListener("click", function(){
     setAuthMode("login");
   });
+  (function wireAuthPicker(){
+    var s2 = document.getElementById("authPickSearch");
+    if(s2) s2.addEventListener("input", function(){ renderAuthPicker(); });
+    var ch = document.getElementById("authPickedChange");
+    if(ch) ch.addEventListener("click", function(){ clearPickedPerson(); });
+  })();
   document.getElementById("authTabRegister").addEventListener("click", function(){
     setAuthMode("register");
   });
@@ -11905,6 +12034,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
 
     var email = document.getElementById("authEmail").value.trim().toLowerCase();
+    var pickerOpen = document.getElementById("authPickerField")
+      && !document.getElementById("authPickerField").hidden;
+    if(authMode !== "register" && pickerOpen && !email){
+      authError(t("اختار اسمك من القائمة الأول", "Choose your name from the list first"));
+      var sBox = document.getElementById("authPickSearch");
+      if(sBox) sBox.focus();
+      return;
+    }
     var password = document.getElementById("authPassword").value;
     /* kept only until the cloud sign-in uses it, then dropped */
     window.__qcLoginPassword = password;
@@ -11974,7 +12111,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
          the name he wrote and the title and permissions from Accounts — not
          the first-account manager and not the default title. */
       if(!existing && !hasAppManager(users) && window.__qcInviteRead
-         && !window["__qcInviteChecked:" + email]){
+         && !window["__qcInviteChecked:" + email]
+         && !window["__qcNoInvite:" + email]){
         window["__qcInviteChecked:" + email] = 1;
         /* the row can only be read by a signed-in phone, so the account is
            made on the server first, then the invitation is read */
@@ -11982,31 +12120,36 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           ? window.__qcSyncSignIn(email, password, "signin").catch(function(){ return null; })
           : Promise.resolve(null);
         probe.then(function(sign){
-          if(sign && sign.ok){
-            /* the email already has an account: this is a sign-in, not a new
-               account, and the usual path takes it from here */
-            delete window["__qcInviteChecked:" + email];
+          /* a person who already has an account on this phone is signing in */
+          var known = loadUsers().filter(function(u){ return u.email === email && u.hash; })[0];
+          if(known){
+            setAuthMode("login");
+            setAuthEntrance(entranceForUser(known));
+            document.getElementById("authEmail").value = email;
+            document.getElementById("authPassword").value = password;
             var f9 = document.getElementById("authForm");
             if(f9) f9.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
             return null;
           }
           /* a new account: make it on the server first (the row can only be
              read by a signed-in phone), then read the invitation */
-          return window.__qcSyncSignIn(email, password, "signup").then(function(r2){
-            if(r2 && r2.unconfirmed){
-              authError(t("الإيميل ده لسه مش متأكد — بعتالك رسالة تأكيد على بريدك، افتحها الأول وبعدها سجّل دخولك.",
-                          "This email is not confirmed yet — a confirmation message was sent to it, open it first and then sign in."));
-              return null;
-            }
-            return window.__qcInviteRead(email);
-          });
+          var make = (sign && sign.ok) ? Promise.resolve(true)
+            : window.__qcSyncSignIn(email, password, "signup").then(function(r2){
+                if(r2 && r2.unconfirmed){
+                  authError(t("الإيميل ده لسه مش متأكد — بعتالك رسالة تأكيد على بريدك، افتحها الأول وبعدها سجّل دخولك.",
+                              "This email is not confirmed yet — a confirmation message was sent to it, open it first and then sign in."));
+                  return false;
+                }
+                return true;
+              });
+          return make.then(function(go){ return go ? window.__qcInviteRead(email) : null; });
         }).then(function(inv){
           if(!(inv && inv.invite)){
             /* nobody entered this email: this is the first account on this
                phone, and the first account needs a name */
             var nf = document.getElementById("authNameField");
             if(nf) nf.hidden = false;
-            delete window["__qcInviteChecked:" + email];
+            window["__qcNoInvite:" + email] = 1;
             var f0 = document.getElementById("authForm");
             if(f0) f0.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
             return;
@@ -12020,6 +12163,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           var wantedName = normName(inv2.name);
           if(wantedName && normName(typedName) !== wantedName){
             delete window["__qcInviteChecked:" + email];
+            window["__qcNoInvite:" + email] = 0;
             authError(t("الاسم مش زي اللي مدير الحسابات كتبه — اكتب اسمك زي ما هو مكتوب عند الحسابات بالظبط",
                         "The name is not the one the manager wrote — write your name exactly as it is written in Accounts"));
             document.getElementById("authName").focus();
