@@ -14879,7 +14879,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* a narrow browser showing the computer shell pins the viewport to 1280 so the
        browser scales the whole canvas down to the screen; writing the same value
        again would make it drop that scale, so only write when it changes */
-    var want = mode === 'wide'
+    /* a narrow browser keeps the computer layout but at its own width, so the
+       page is a real page he can pinch-zoom, not the whole canvas scaled down
+       to a third of the screen */
+    var want = (mode === 'wide' && !narrowScreen())
       ? 'width=1280'
       : 'width=device-width, initial-scale=1, viewport-fit=cover';
     if(m.getAttribute('content') !== want) m.setAttribute('content', want);
@@ -14895,8 +14898,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   function pick(){
     if(forced) return forced;
-    /* installed app or a phone-sized screen -> phone layout; a computer -> computer shell */
-    return (isStandalone() || narrowScreen()) ? 'phone' : 'wide';
+    /* Karim's rule: anything opened in a browser keeps the computer layout,
+       and only the installed app gets the phone layout */
+    return isStandalone() ? 'phone' : 'wide';
   }
   root.setAttribute('data-layout', pick());
   setViewport(pick());
