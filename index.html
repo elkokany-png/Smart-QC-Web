@@ -10831,6 +10831,39 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      التحميل لأنهم جايين من المحفوظ أصلاً. ولو التعديل شال
      من صاحب الجلسة الصفحة اللي هو واقف عليها، بيتنقل لأول
      صفحة مسموحة له بدل ما يفضل واقف في صفحة اتقفلت عليه. */
+  /* the signed-in account reads the manager's edit from its own row and
+     applies it before anything is drawn, so a refresh is enough */
+  function applyAccountGrant(server){
+    var g = server && server.account;
+    if(!g || !g.email) return false;
+    if(String(g.email).toLowerCase().trim() !== String(ACCT || "").toLowerCase().trim()) return false;
+    var users = loadUsers();
+    var hit = users.filter(function(u){
+      return String(u.email || "").toLowerCase().trim() === String(ACCT).toLowerCase().trim();
+    })[0];
+    if(!hit) return false;
+    var before = JSON.stringify([hit.title, hit.name, hit.perms, hit.deptMode,
+      hit.depts, !!hit.appManager, !!hit.qualityManager, !!hit.manageApp, hit.permMode]);
+    if(g.title != null) hit.title = String(g.title);
+    if(g.name) hit.name = String(g.name);
+    if(g.permMode) hit.permMode = g.permMode;
+    if(g.perms && typeof g.perms === "object") hit.perms = g.perms;
+    if(g.deptMode) hit.deptMode = g.deptMode;
+    if(Array.isArray(g.depts)) hit.depts = g.depts;
+    if(typeof g.appManager === "boolean") hit.appManager = g.appManager;
+    if(typeof g.qualityManager === "boolean") hit.qualityManager = g.qualityManager;
+    if(typeof g.manageApp === "boolean") hit.manageApp = g.manageApp;
+    hit.role = hit.title;
+    var after = JSON.stringify([hit.title, hit.name, hit.perms, hit.deptMode,
+      hit.depts, !!hit.appManager, !!hit.qualityManager, !!hit.manageApp, hit.permMode]);
+    if(before === after) return false;
+    saveUsers(users);
+    var prevTitle = currentUser ? (currentUser.title || currentUser.role || "") : "";
+    syncCurrentUserFromAccounts(prevTitle);
+    return true;
+  }
+  window.__qcApplyAccountGrant = applyAccountGrant;
+
   function syncCurrentUserFromAccounts(prevTitle){
     if(!currentUser){ updateUserBar(); return false; }
     var email = currentUser.email;
@@ -11303,6 +11336,27 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
        من الحسابات المحفوظة على طول */
     /* the title and what he chose for this person travel with the email's own
        row, so the phone that registers with it finds them ready */
+    /* a registered account keeps its own copy of the account row: the edit
+       has to travel into that person's own row, otherwise his phone keeps
+       the permissions it was given the day it registered */
+    try{
+      if(existing && existing.hash && window.__qcAccountWrite){
+        window.__qcAccountWrite(email, {
+          email: email,
+          name: user.name,
+          title: title,
+          permMode: user.permMode,
+          perms: user.perms,
+          deptMode: user.deptMode,
+          depts: user.depts,
+          appManager: !!user.appManager,
+          qualityManager: !!user.qualityManager,
+          manageApp: !!user.manageApp,
+          by: currentUser ? currentUser.email : "",
+          at: Date.now()
+        });
+      }
+    }catch(e){}
     try{
       if((!existing || !existing.hash) && window.__qcInviteWrite){
         window.__qcInviteWrite(email, {
@@ -15574,6 +15628,46 @@ if('serviceWorker' in navigator){
       }).then(function(w){ return !!w.ok; });
     }).catch(function(){ return false; });
   };
+  /* the manager's edit to a registered account is written into that
+     account's own row: title, permissions, departments, management flags */
+  window.__qcAccountWrite = function(email, acct){
+    var id = rowOf(email);
+    if(!id || !acct) return Promise.resolve(false);
+    return request("/rest/v1/qc_sync?id=eq." + id + "&select=rev,data").then(function(r){
+      var row = (r.body && r.body[0]) || null;
+      var data = row ? JSON.parse(JSON.stringify(row.data || {})) : {};
+      data.account = acct;
+      /* the row's own copy of the accounts list carries the same edit, so
+         every reader of that row agrees */
+      if(Array.isArray(data.users)){
+        data.users = data.users.map(function(u){
+          if(!u || String(u.email || "").toLowerCase().trim()
+              !== String(email).toLowerCase().trim()) return u;
+          var out = JSON.parse(JSON.stringify(u));
+          ["name", "title", "permMode", "perms", "deptMode", "depts",
+           "appManager", "qualityManager", "manageApp"].forEach(function(k){
+            if(acct[k] !== undefined && acct[k] !== null) out[k] = acct[k];
+          });
+          out.role = out.title;
+          return out;
+        });
+      }
+      var body = { data: data, device: DEVICE, updated_at: new Date().toISOString() };
+      if(row){
+        body.rev = row.rev + 1;
+        return request("/rest/v1/qc_sync?id=eq." + id + "&rev=eq." + row.rev, {
+          method: "PATCH", headers: { "Prefer": "return=representation" },
+          body: JSON.stringify(body)
+        }).then(function(w){ return !!w.ok; });
+      }
+      body.id = id;
+      body.rev = 1;
+      return request("/rest/v1/qc_sync", {
+        method: "POST", headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify([body])
+      }).then(function(w){ return !!w.ok; });
+    }).catch(function(){ return false; });
+  };
   window.__qcInviteRead = function(email){
     var id = rowOf(email);
     if(!id) return Promise.resolve(null);
@@ -15722,6 +15816,7 @@ if('serviceWorker' in navigator){
         var ownRecords = (server.records || []).length;
         if(window.__qcApplyRemote) window.__qcApplyRemote(server);
         if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
+        if(window.__qcApplyAccountGrant) window.__qcApplyAccountGrant(server);
         rememberSnap(server);
         paintPending(server);
         if(window.__qcSyncOk) window.__qcSyncOk();
@@ -16589,7 +16684,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.20";
+  var VERSION = "1.2.21";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -16750,7 +16845,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.20";
+  var BUILD = "1.2.21";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
