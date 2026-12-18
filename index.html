@@ -13157,7 +13157,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!nav) return;
     var items = Array.prototype.slice.call(
       nav.querySelectorAll(".nav-item[data-page]"));
-    items.forEach(function(b){ b.removeAttribute("data-more-hidden"); });
+    items.forEach(function(b){
+      b.removeAttribute("data-more-hidden");
+      b.style.removeProperty("display");
+    });
     /* only what this account is allowed to see counts */
     var allowed = items.filter(function(b){ return !b.hidden; });
     var more = navMoreButton();
@@ -13175,7 +13178,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       keep[keep.length - 1] = active;
     }
     allowed.forEach(function(b){
-      if(keep.indexOf(b) === -1) b.setAttribute("data-more-hidden", "1");
+      if(keep.indexOf(b) === -1){
+        b.setAttribute("data-more-hidden", "1");
+        b.style.setProperty("display", "none", "important");
+      }
     });
     more.hidden = false;
     more.style.setProperty("display", "flex", "important");
