@@ -3198,10 +3198,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span class="ub-name" id="userBarName"></span>
           <span class="ub-role" id="userBarRole"></span>
         </span>
-        <button type="button" class="ub-logout" id="ubPassBtn">
-          <svg class="ic"><use href="#i-key"/></svg>
-          <span data-ar="تغيير كلمة السر" data-en="Change password">تغيير كلمة السر</span>
-        </button>
         <button type="button" class="ub-logout" id="logoutBtn">
           <svg class="ic"><use href="#i-logout"/></svg>
           <span data-ar="تسجيل الخروج" data-en="Log out">تسجيل الخروج</span>
@@ -12137,12 +12133,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
               " ✓ Your account was created and you are in, but device storage is blocked so it may ask you to register again after closing the app")
         : t("أهلاً بيك يا ", "Welcome, ") + term(user.name) + " ✓");
   }
-  /* every account changes its own password from its own bar, not only the
-     manager from the accounts page */
-  (function wireOwnPassword(){
-    var b = document.getElementById("ubPassBtn");
-    if(b) b.addEventListener("click", function(){ openChangePassword(); });
-  })();
+  /* changing a password lives inside the account only: nothing outside the
+     account card offers it (Karim, 18 Dec 2026) */
   document.getElementById("authTabLogin").addEventListener("click", function(){
     setAuthMode("login");
   });
@@ -17036,7 +17028,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.45";
+  var VERSION = "1.2.46";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17197,7 +17189,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.45";
+  var BUILD = "1.2.46";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }

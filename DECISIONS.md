@@ -29,7 +29,10 @@ here in the same commit as the change.
   It is not in the bottom bar and not on the home grid.
 - Custom account fields (خانات الحسابات): the manager types a name and a type,
   and the field appears on every account card, filled per person.
-- Change password lives inside the person's own card, next to «تعديل الصلاحيات».
+- Change password lives inside the person's own card, next to «تعديل الصلاحيات»,
+  and nowhere else. It is not in the sidebar, not under his name outside the
+  accounts page, and not on the home page. (Karim, 18 December 2026, 16:54:
+  «شيل كلمة تغيير السر دي من بره خالص».)
 - The card is row by row, the save button is filled blue with white text, inputs
   are white with black text, and numbers are visible, never masked.
 
