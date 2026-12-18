@@ -55,6 +55,13 @@ here in the same commit as the change.
 - Phone pages have side padding; nothing runs into the screen edges.
 - Nothing floats over form controls.
 
+## Navigation
+- Every section is listed one after another, with no «المزيد» and nothing folded
+  away: the sidebar lists them all down the side, and the bottom bar in the
+  installed app lists them all in order and scrolls sideways when they do not
+  fit. (Karim, 18 December 2026, 16:48: «شيلي كلمة المزيد وسيب كله ورا بعضه».)
+  This replaces the earlier five-slots-plus-«المزيد» arrangement.
+
 ## Never
 - No passwords through chat.
 - No uploads or posts to Karim's own accounts without asking first.

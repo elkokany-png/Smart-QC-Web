@@ -2662,8 +2662,7 @@ html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;paddin
 /* the browser page keeps the computer layout at any width: a narrow window
    scrolls sideways instead of squeezing the shell into a phone strip */
 html[data-layout="wide"] body{min-width:1180px}
-/* the bottom bar shows five entries; the rest live behind «المزيد» */
-#bottomNav .nav-item[data-more-hidden]{display:none!important}
+/* every section sits in the bar, in order; the bar scrolls sideways */
 /* the assistant circle never floats over a dialog or a form control: it steps
    out of the way while a sheet, a dialog or the layout editor is open */
 body:has(#modalOverlay.show) .ai-fab,
@@ -3187,10 +3186,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     <button class="nav-item" data-page="accounts" id="navAccounts" hidden>
       <svg class="ic"><use href="#i-users"/></svg>
       <span data-ar="الحسابات" data-en="Accounts">الحسابات</span>
-    </button>
-    <button type="button" class="nav-item nav-more" id="navMore">
-      <svg class="ic"><use href="#i-list"/></svg>
-      <span data-ar="المزيد" data-en="More">المزيد</span>
     </button>
     <button class="nav-item" id="sideAi" type="button" aria-label="المساعد الذكي">
       <svg class="ic"><use href="#i-bot"/></svg>
@@ -13160,85 +13155,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var addBtn = document.getElementById("navAddCustom");
     if(addBtn) nav.appendChild(addBtn);
   }
-  /* five entries and «المزيد»: everything else waits behind it, so nothing is
-     parked off-screen where nobody can reach it */
-  function navMoreButton(){
-    var nav = document.getElementById("bottomNav");
-    if(!nav) return null;
-    var b = document.getElementById("navMore");
-    if(b) return b;
-    b = document.createElement("button");
-    b.type = "button";
-    b.className = "nav-item";
-    b.id = "navMore";
-    b.innerHTML = '<svg class="ic"><use href="#i-layers"/></svg>'
-      + '<span>' + t("المزيد", "More") + '</span>';
-    nav.appendChild(b);
-    return b;
-  }
-  function openNavMore(){
-    var nav = document.getElementById("bottomNav");
-    if(!nav) return;
-    var rest = Array.prototype.slice.call(
-      nav.querySelectorAll(".nav-item[data-page]"))
-      .filter(function(b){ return b.getAttribute("data-more-hidden") === "1"; });
-    var html = '<div class="nav-more-list">' + rest.map(function(b){
-      var page = b.getAttribute("data-page");
-      var label = (b.querySelector("span") || {}).textContent || page;
-      return '<button type="button" class="nav-more-row" data-go="' + esc(page) + '">'
-        + '<span>' + esc(label) + '</span>'
-        + '<svg class="ic"><use href="#i-chev-down"/></svg></button>';
-    }).join("") + '</div>';
-    openModal(t("المزيد", "More"), "#i-layers", html);
-    document.querySelectorAll("#modalBody [data-go]").forEach(function(b){
-      b.addEventListener("click", function(){
-        closeModal();
-        showPage(b.getAttribute("data-go"));
-      });
-    });
-  }
+  /* every section sits in the bar, one after another, in the order he set.
+     There is no More entry and nothing is folded away: in the installed app
+     the bar scrolls sideways, and in the sidebar the list runs down the side. */
   function applyNavOverflow(){
     var nav = document.getElementById("bottomNav");
     if(!nav) return;
-    var items = Array.prototype.slice.call(
-      nav.querySelectorAll(".nav-item[data-page]"));
-    items.forEach(function(b){
-      b.removeAttribute("data-more-hidden");
-      b.style.removeProperty("display");
-    });
-    /* only what this account is allowed to see counts */
-    var allowed = items.filter(function(b){ return !b.hidden; });
-    var more = navMoreButton();
-    if(!more) return;
-    /* the bar holds five slots: whatever else lives in it (the assistant
-       entry) plus المزيد take one each, the rest are sections */
-    var extras = Array.prototype.slice.call(nav.querySelectorAll(".nav-item"))
-      .filter(function(b){
-        return !b.getAttribute("data-page") && b.id !== "navMore" && !b.hidden;
+    var more = document.getElementById("navMore");
+    if(more) more.remove();
+    Array.prototype.slice.call(nav.querySelectorAll(".nav-item[data-page]"))
+      .forEach(function(b){
+        b.removeAttribute("data-more-hidden");
+        b.style.removeProperty("display");
       });
-    var slots = Math.max(1, 5 - extras.length - 1);
-    if(allowed.length <= slots + 1){
-      more.style.setProperty("display", "none", "important");
-      return;
-    }
-    var keep = allowed.slice(0, slots);
-    /* the page he is on stays in the bar, even when it is far down the list */
-    var active = allowed.filter(function(b){
-      return b.getAttribute("data-page") === currentPage;
-    })[0];
-    if(active && keep.indexOf(active) === -1){
-      keep[keep.length - 1] = active;
-    }
-    allowed.forEach(function(b){
-      if(keep.indexOf(b) === -1){
-        b.setAttribute("data-more-hidden", "1");
-        b.style.setProperty("display", "none", "important");
-      }
-    });
-    more.hidden = false;
-    more.style.setProperty("display", "flex", "important");
-    nav.appendChild(more);
-    keep.forEach(function(){}); /* the first four stay where they are */
   }
   function renderCustomNav(){
     var wrap = document.getElementById("customPagesWrap");
@@ -15708,42 +15637,11 @@ if('serviceWorker' in navigator){
     location.reload();
   });
 }</script>
-<script>/* phone bar: five slots, a sheet for the rest, and a position that
-   follows the visible viewport instead of hiding under the browser's address bar */
+<script>/* phone bar: every section sits in the bar and the bar scrolls sideways, and
+   its position follows the visible viewport instead of hiding under the
+   browser's address bar */
 (function(){
   function phone(){ return document.documentElement.getAttribute('data-layout')==='phone'; }
-  var sheet=null;
-  function close(){ if(sheet) sheet.classList.remove('show'); }
-  function build(){
-    var nav=document.getElementById('bottomNav'), more=document.getElementById('navMore');
-    if(!nav||!more) return;
-    if(!sheet){
-      sheet=document.createElement('div');
-      sheet.className='more-sheet';
-      sheet.innerHTML='<div class="ms-back"></div><div class="ms-card"><h3></h3><div class="ms-list"></div></div>';
-      document.body.appendChild(sheet);
-      sheet.querySelector('.ms-back').addEventListener('click', close);
-    }
-    var en = document.documentElement.lang === 'en';
-    sheet.querySelector('h3').textContent = en ? 'All sections' : 'كل الصفحات';
-    var list=sheet.querySelector('.ms-list');
-    list.innerHTML='';
-    var items=[].slice.call(nav.querySelectorAll('.nav-item'));
-    items.forEach(function(it, idx){
-      if(it.id==='navMore'||it.id==='sideAi') return;
-      if(it.hidden) return;
-      var key=it.getAttribute('data-page')||'';
-      if(key==='home'||key==='inspect'||key==='records'||key==='ncr') return;
-      var u=it.querySelector('use');
-      var lbl=it.querySelector('span');
-      var b=document.createElement('button');
-      b.type='button'; b.className='more-row';
-      b.innerHTML='<svg class="ic"><use href="'+(u?u.getAttribute('href'):'#i-layers')+'"/></svg><span></span>';
-      b.querySelector('span').textContent = lbl ? lbl.textContent : '';
-      b.addEventListener('click', function(){ close(); it.click(); });
-      list.appendChild(b);
-    });
-  }
   function placeBar(){
     var nav=document.getElementById('bottomNav');
     if(!nav) return;
@@ -15756,11 +15654,6 @@ if('serviceWorker' in navigator){
     if(main) main.style.paddingBottom=(h+18)+'px';
   }
   window.__qcPlaceBar=placeBar;
-  document.addEventListener('click', function(e){
-    var t=e.target;
-    while(t && t!==document){ if(t.id==='navMore'){ build(); if(sheet) sheet.classList.add('show'); return; } t=t.parentNode; }
-  });
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
   window.addEventListener('load', function(){ setTimeout(placeBar, 80); });
   window.addEventListener('resize', function(){ setTimeout(placeBar, 80); });
   window.addEventListener('orientationchange', function(){ setTimeout(placeBar, 300); });
@@ -17140,7 +17033,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.43";
+  var VERSION = "1.2.44";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17301,7 +17194,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.43";
+  var BUILD = "1.2.44";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
