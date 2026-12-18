@@ -2664,6 +2664,7 @@ html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;paddin
 html[data-layout="wide"] body{min-width:1180px}
 /* the compliance bar under each product and each shift */
 .bd-bar{height:8px;border-radius:6px;background:var(--green-bg);overflow:hidden;margin:2px 2px 0}
+.chart-head .ch-total.bd-total{background:var(--green-bg);color:var(--green-ink)}
 .bd-bar>span{display:block;height:100%;border-radius:6px;background:var(--teal-700)}
 /* every section sits in the bar, in order; the bar scrolls sideways */
 /* the assistant circle never floats over a dialog or a form control: it steps
@@ -8653,7 +8654,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         return '<div class="chart-card">'
           + '<div class="chart-head"><svg class="ic"><use href="' + icon + '"/></svg>'
           + '<span class="ch-name">' + esc(g.label) + '</span>'
-          + '<span class="ch-total">' + esc(t("مفحوص","Inspected")) + ' ' + g.o.inspected + '</span></div>'
+          + '<span class="ch-total bd-total">' + esc(t("مفحوص","Inspected")) + ' ' + g.o.inspected + '</span></div>'
           + '<p class="chart-trend">' + esc(t("مقبول","Accepted")) + ' <b>' + g.o.accepted + '</b> · '
           + esc(t("مرفوض","Rejected")) + ' <b>' + g.o.rejected + '</b> · '
           + esc(t("نسبة المطابقة","Compliance")) + ' <b>' + pct + '%</b> · '
@@ -17107,7 +17108,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.48";
+  var VERSION = "1.2.49";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17268,7 +17269,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.48";
+  var BUILD = "1.2.49";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
