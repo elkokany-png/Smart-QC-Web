@@ -2661,8 +2661,6 @@ html[data-layout="phone"] .main{max-width:520px;margin:0 auto;padding:0 0 104px;
 html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;padding-right:14px;box-sizing:border-box}
 /* the bottom bar shows five entries; the rest live behind «المزيد» */
 #bottomNav .nav-item[data-more-hidden]{display:none!important}
-#navMore{display:none}
-#navMore.show{display:flex}
 /* the assistant circle never floats over a dialog or a form control: it steps
    out of the way while a sheet, a dialog or the layout editor is open */
 body:has(#modalOverlay.show) .ai-fab,
@@ -13130,7 +13128,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     b.id = "navMore";
     b.innerHTML = '<svg class="ic"><use href="#i-layers"/></svg>'
       + '<span>' + t("المزيد", "More") + '</span>';
-    b.addEventListener("click", openNavMore);
     nav.appendChild(b);
     return b;
   }
@@ -13166,8 +13163,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var more = navMoreButton();
     if(!more) return;
     if(allowed.length <= 5){
-      more.classList.remove("show");
-      more.hidden = true;
+      more.style.setProperty("display", "none", "important");
       return;
     }
     var keep = allowed.slice(0, 4);
@@ -13182,7 +13178,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       if(keep.indexOf(b) === -1) b.setAttribute("data-more-hidden", "1");
     });
     more.hidden = false;
-    more.classList.add("show");
+    more.style.setProperty("display", "flex", "important");
     nav.appendChild(more);
     keep.forEach(function(){}); /* the first four stay where they are */
   }
