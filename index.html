@@ -2659,23 +2659,6 @@ html[data-layout="phone"] .app{display:block;background:transparent}
 html[data-layout="phone"] .main{max-width:520px;margin:0 auto;padding:0 0 104px;display:block;background:#f5f6f8;
   min-height:100dvh;box-shadow:0 0 40px rgba(15,42,63,.14)}
 html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;padding-right:14px;box-sizing:border-box}
-/* the computer layout at phone width: the sidebar becomes a compact icon rail
-   and the content keeps the rest of the screen */
-@media (max-width: 780px){
-  html[data-layout="wide"] .side{width:64px!important;flex:0 0 64px!important;padding:10px 6px!important}
-  html[data-layout="wide"] .side .brand .name,
-  html[data-layout="wide"] .side .brand .sub,
-  html[data-layout="wide"] .side .nav-item span,
-  html[data-layout="wide"] .side-foot{display:none!important}
-  html[data-layout="wide"] .side .brand{justify-content:center;padding:2px 0 6px}
-  html[data-layout="wide"] .side .brand .brand-logo{width:34px;height:34px}
-  html[data-layout="wide"] .side .nav-item{justify-content:center;padding:8px 4px;min-height:44px}
-  html[data-layout="wide"] .side #userBar{padding:4px;justify-content:center}
-  html[data-layout="wide"] .side #userBar .ub-body{display:none}
-  html[data-layout="wide"] .side #userBar .ub-logout span{display:none}
-  html[data-layout="wide"] .main > header{padding-inline:12px}
-  html[data-layout="wide"] main{padding-inline:12px!important}
-}
 /* the bottom bar shows five entries; the rest live behind «المزيد» */
 #bottomNav .nav-item[data-more-hidden]{display:none!important}
 /* the assistant circle never floats over a dialog or a form control: it steps
@@ -15093,7 +15076,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* a narrow browser keeps the computer layout but at its own width, so the
        page is a real page he can pinch-zoom, not the whole canvas scaled down
        to a third of the screen */
-    var want = (mode === 'wide' && !narrowScreen())
+    /* a browser gets the computer page, always: at phone width the page asks
+       the browser for a 1280-wide canvas, so the whole computer layout is on
+       screen and he can pinch-zoom. Only the installed app asks for the phone
+       width. */
+    var want = (mode === 'wide')
       ? 'width=1280'
       : 'width=device-width, initial-scale=1, viewport-fit=cover';
     if(m.getAttribute('content') !== want) m.setAttribute('content', want);
@@ -15152,23 +15139,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(isStandalone()) return;
     apply('wide', true);
   }
-  /* A window that is not a full desktop (a small window, or the page zoomed in)
-     folds the sidebar to its icon rail so the content keeps the room. His own
-     choice of the sidebar stays as he left it. */
+  /* The sidebar never folds by itself. The browser shows one page at every
+     width: the computer page with its full sidebar. Only his own tap on the
+     fold button changes it. */
   function autoRail(){
     var side=document.querySelector('.side');
     if(!side) return;
-    /* once he folds or unfolds the sidebar himself, his choice stands */
+    if(root.getAttribute('data-layout')==='phone'){ side.classList.remove('collapsed'); return; }
     var mine=null; try{ mine=localStorage.getItem('qcweb_side_user'); }catch(e){}
     if(mine==='1') return;
-    var w=window.innerWidth/(parseFloat(root.style.zoom)||1);
-    if(root.getAttribute('data-layout')==='phone'){ side.classList.remove('collapsed'); return; }
-    var c = w < 1180;
-    side.classList.toggle('collapsed', c);
-    var brand=side.querySelector('.brand');
-    if(brand){
-      brand.setAttribute('aria-expanded', c ? 'false' : 'true');
-      brand.title = c ? 'توسيع الشريط' : 'تصغير الشريط';
+    if(side.classList.contains('collapsed')){
+      side.classList.remove('collapsed');
+      var brand=side.querySelector('.brand');
+      if(brand){ brand.setAttribute('aria-expanded','true'); brand.title='تصغير الشريط'; }
     }
   }
   setTimeout(function(){ keepWideInBrowser(); autoRail(); }, 700);
@@ -17154,7 +17137,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.41";
+  var VERSION = "1.2.42";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17315,7 +17298,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.41";
+  var BUILD = "1.2.42";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }

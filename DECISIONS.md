@@ -45,11 +45,13 @@ here in the same commit as the change.
   shared log when the connection returns.
 
 ## Layout
-- One shape in every browser, phone or computer: the computer layout with the
-  sidebar. At phone width the sidebar folds into a compact icon rail and the
-  content takes the rest of the screen. Do not add a separate phone design and
-  do not add a layout switch.
-- The installed app keeps the phone layout.
+- In a browser, at any width, the page is the computer page: the full wide
+  sidebar and the content beside it, exactly as on a computer. No icon rail, no
+  folding, no phone adaptation in the browser at all. If that is wider than a
+  phone screen, it is wider, and he will zoom. (Karim, 18 December 2026.)
+- The installed app keeps the phone layout. It is the only place with the phone
+  layout.
+- Do not add a layout switch.
 - Phone pages have side padding; nothing runs into the screen edges.
 - Nothing floats over form controls.
 
