@@ -2659,6 +2659,23 @@ html[data-layout="phone"] .app{display:block;background:transparent}
 html[data-layout="phone"] .main{max-width:520px;margin:0 auto;padding:0 0 104px;display:block;background:#f5f6f8;
   min-height:100dvh;box-shadow:0 0 40px rgba(15,42,63,.14)}
 html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;padding-right:14px;box-sizing:border-box}
+/* the computer layout at phone width: the sidebar becomes a compact icon rail
+   and the content keeps the rest of the screen */
+@media (max-width: 780px){
+  html[data-layout="wide"] .side{width:64px!important;flex:0 0 64px!important;padding:10px 6px!important}
+  html[data-layout="wide"] .side .brand .name,
+  html[data-layout="wide"] .side .brand .sub,
+  html[data-layout="wide"] .side .nav-item span,
+  html[data-layout="wide"] .side-foot{display:none!important}
+  html[data-layout="wide"] .side .brand{justify-content:center;padding:2px 0 6px}
+  html[data-layout="wide"] .side .brand .brand-logo{width:34px;height:34px}
+  html[data-layout="wide"] .side .nav-item{justify-content:center;padding:8px 4px;min-height:44px}
+  html[data-layout="wide"] .side #userBar{padding:4px;justify-content:center}
+  html[data-layout="wide"] .side #userBar .ub-body{display:none}
+  html[data-layout="wide"] .side #userBar .ub-logout span{display:none}
+  html[data-layout="wide"] .main > header{padding-inline:12px}
+  html[data-layout="wide"] main{padding-inline:12px!important}
+}
 /* the bottom bar shows five entries; the rest live behind «المزيد» */
 #bottomNav .nav-item[data-more-hidden]{display:none!important}
 /* the assistant circle never floats over a dialog or a form control: it steps
@@ -3218,7 +3235,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <button class="bell" id="bellBtn" aria-label="الإشعارات" title="الإشعارات">
         <svg class="ic"><use href="#i-bell"/></svg><span class="dot" id="bellDot" style="display:none"></span>
       </button>
-      <button type="button" class="theme-btn" id="layoutBtn" title="غيّر شكل الصفحة" aria-label="تبديل شكل الصفحة بين شكل التليفون وشكل الكمبيوتر"><svg class="ic"><use id="layoutIcon" href="#i-layers"/></svg></button>
       <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false" title="الوضع الداكن" aria-label="تبديل الوضع الداكن والفاتح"><svg class="ic"><use id="themeIcon" href="#i-moon"/></svg></button>
       <div class="zoom-group" role="group" aria-label="تكبير وتصغير الصفحة">
         <button type="button" class="zoom-btn" data-zoom="out" aria-label="تصغير الصفحة" title="تصغير">−</button>
@@ -15036,40 +15052,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   function pick(){
     if(forced) return forced;
-    var chosen = chosenLayout();
-    if(chosen) return chosen;
-    /* a browser on a phone opens on the phone layout (the computer shell is
-       unusable at 390px); a computer keeps the computer layout; the installed
-       app is always the phone layout */
-    return (isStandalone() || narrowScreen()) ? 'phone' : 'wide';
+    /* one shape everywhere Karim looks at it: the browser — phone or computer —
+       gets the computer layout, and the installed app keeps the phone layout.
+       At phone width the sidebar folds into an icon rail instead of the page
+       turning into a different design. */
+    return isStandalone() ? 'phone' : 'wide';
   }
   root.setAttribute('data-layout', pick());
   setViewport(pick());
   setTimeout(function(){ apply(pick()); }, 400);
-  /* one tap changes the shape and the choice is kept on this device */
-  function paintLayoutBtn(){
-    var b = document.getElementById('layoutBtn');
-    if(!b) return;
-    var phoneNow = root.getAttribute('data-layout') === 'phone';
-    b.setAttribute('title', phoneNow ? t('غيّر لشكل الكمبيوتر', 'Switch to the computer layout')
-                                     : t('غيّر لشكل التليفون', 'Switch to the phone layout'));
-    b.setAttribute('aria-pressed', phoneNow ? 'true' : 'false');
-    var ic = document.getElementById('layoutIcon');
-    if(ic) ic.setAttribute('href', phoneNow ? '#i-monitor' : '#i-phone');
-  }
-  window.__qcSetLayout = function(mode){
-    if(mode !== 'phone' && mode !== 'wide') return;
-    try{ localStorage.setItem('qcweb_layout_set', '1'); }catch(e){}
-    apply(mode, true);
-    paintLayoutBtn();
-  };
-  document.addEventListener('click', function(e){
-    var b = e.target.closest ? e.target.closest('#layoutBtn') : null;
-    if(!b) return;
-    window.__qcSetLayout(root.getAttribute('data-layout') === 'phone' ? 'wide' : 'phone');
-  });
-  setTimeout(paintLayoutBtn, 600);
-  setTimeout(paintLayoutBtn, 1800);
+
   var t=null;
   var pickedOnce = pick();
   window.addEventListener('resize', function(){

@@ -45,11 +45,11 @@ here in the same commit as the change.
   shared log when the connection returns.
 
 ## Layout
-- Opened in a browser on a phone: the phone layout. The computer layout is one
-  tap away from the switch in the header, and the choice is remembered on that
-  device. Do not flip this default again.
-- Opened in a browser on a computer: the computer layout with the sidebar.
-- The installed app: the phone layout.
+- One shape in every browser, phone or computer: the computer layout with the
+  sidebar. At phone width the sidebar folds into a compact icon rail and the
+  content takes the rest of the screen. Do not add a separate phone design and
+  do not add a layout switch.
+- The installed app keeps the phone layout.
 - Phone pages have side padding; nothing runs into the screen edges.
 - Nothing floats over form controls.
 
