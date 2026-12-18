@@ -13154,6 +13154,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     items.forEach(function(b){ nav.appendChild(b); });
     var addBtn = document.getElementById("navAddCustom");
     if(addBtn) nav.appendChild(addBtn);
+    /* the assistant entry closes the list, after every section */
+    var ai = document.getElementById("sideAi");
+    if(ai) nav.appendChild(ai);
   }
   /* every section sits in the bar, one after another, in the order he set.
      There is no More entry and nothing is folded away: in the installed app
@@ -17033,7 +17036,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.44";
+  var VERSION = "1.2.45";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17194,7 +17197,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.44";
+  var BUILD = "1.2.45";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
