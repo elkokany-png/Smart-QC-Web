@@ -45,7 +45,10 @@ here in the same commit as the change.
   shared log when the connection returns.
 
 ## Layout
-- Opened in a browser: the computer layout with the sidebar.
+- Opened in a browser on a phone: the phone layout. The computer layout is one
+  tap away from the switch in the header, and the choice is remembered on that
+  device. Do not flip this default again.
+- Opened in a browser on a computer: the computer layout with the sidebar.
 - The installed app: the phone layout.
 - Phone pages have side padding; nothing runs into the screen edges.
 - Nothing floats over form controls.
