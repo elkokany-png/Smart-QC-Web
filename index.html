@@ -5684,7 +5684,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         renderInspect();
         showPage("inspect");
         fillCustomFields("inspect", r.custom);
-        toast(t("عدّل الفحص ثم اضغط حفظ الفحص","Edit the inspection, then tap Save Inspection"));
+        toast(t("عدّل الفحص ثم دوس حفظ الفحص","Edit the inspection, then tap Save Inspection"));
       });
     });
   }
@@ -6489,7 +6489,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function renderChat(){
     var wrap = document.getElementById("chatWrap");
     if(!messages.length){
-      wrap.innerHTML = '<div class="card empty-note">' + esc(t("لا توجد رسائل بعد","No messages yet")) + '</div>';
+      wrap.innerHTML = '<div class="card empty-note">' + esc(t("لسه مفيش رسائل","No messages yet")) + '</div>';
       return;
     }
     wrap.innerHTML = messages.map(function(m){
@@ -7670,7 +7670,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         try{ bridge.postMessage(JSON.stringify({type:"micStop"})); }catch(e){}
       }
       if(micRec){ try{ micRec.stop(); }catch(e){} micRec = null; }
-      toast(t("الميك وقف لوحده عشان ما سمعش كلام — اضغط الميك واتكلم على طول",
+      toast(t("الميك وقف لوحده عشان ما سمعش كلام — دوس الميك واتكلم على طول",
               "The mic stopped by itself because it heard nothing — tap the mic and speak right away"));
     }, 20000);
   }
@@ -7680,12 +7680,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     btn.classList.toggle("listening", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.setAttribute("aria-label", on
-      ? t("بيسمعك دلوقتي، اضغط للإيقاف","Listening now, tap to stop")
+      ? t("بيسمعك دلوقتي، دوس للإيقاف","Listening now, tap to stop")
       : t("تسجيل صوتي","Voice input"));
     status.textContent = on
       ? (nativeBridge()
           ? t("بيسمعك دلوقتي... اتكلم، ولما تخلص هيبعت لوحده","Listening... speak, and it will send by itself when you finish")
-          : t("بيسمعك دلوقتي... اتكلم، ولما تخلص هيبعت لوحده. اضغط الميك تاني للإيقاف","Listening... speak, and it will send by itself when you finish. Tap the mic again to stop"))
+          : t("بيسمعك دلوقتي... اتكلم، ولما تخلص هيبعت لوحده. دوس الميك تاني للإيقاف","Listening... speak, and it will send by itself when you finish. Tap the mic again to stop"))
       : "";
     status.classList.toggle("show", on);
   }
@@ -7696,7 +7696,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     micListening = false; micRec = null; setMicUI(false);
     var q = String(text == null ? "" : text).trim();
     if(!q){
-      toast(t("ما سمعتش حاجة، اضغط الميك واتكلم على طول","I did not hear anything; tap the mic and speak right away"));
+      toast(t("ما سمعتش حاجة، دوس الميك واتكلم على طول","I did not hear anything; tap the mic and speak right away"));
       return;
     }
     var inp = document.getElementById("chatInput");
@@ -7771,7 +7771,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       if(e.error === "not-allowed" || e.error === "service-not-allowed"){
         toast(t("اسمح باستخدام الميك من إعدادات المتصفح عشان أقدر أسمعك","Allow microphone access in the browser settings so I can hear you"));
       } else if(e.error === "no-speech"){
-        toast(t("ما سمعتش حاجة، اضغط الميك واتكلم على طول","I did not hear anything; tap the mic and speak right away"));
+        toast(t("ما سمعتش حاجة، دوس الميك واتكلم على طول","I did not hear anything; tap the mic and speak right away"));
       } else if(e.error === "audio-capture"){
         toast(t("مش لاقي ميكروفون على الجهاز ده","No microphone was found on this device"));
       } else if(e.error === "network"){
@@ -7923,7 +7923,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             + esc(t("نزّل التحديث", "Download the update")) + '</a>' : '')
         + (n.time ? '<span class="n-time">' + esc(n.time) + '</span>' : '')
         + '</div></div>';
-    }).join("") : '<div class="empty-note">' + esc(t("لا توجد إشعارات","No notifications")) + '</div>';
+    }).join("") : '<div class="empty-note">' + esc(t("لسه مفيش إشعارات","No notifications")) + '</div>';
     openModal(t("الإشعارات","Notifications"), "#i-bell", html);
   }
 
@@ -7990,7 +7990,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var ht = document.getElementById("homeTotals");
     if(ht){
       if(!o.inspected){
-        ht.innerHTML = '<div class="empty-note">' + esc(t("لا توجد فحوصات مسجلة بعد","No inspections recorded yet")) + '</div>';
+        ht.innerHTML = '<div class="empty-note">' + esc(t("لسه مفيش فحوصات مسجلة","No inspections recorded yet")) + '</div>';
       } else {
         var tb = [
           {name: t("إجمالي المفحوص","Total inspected"), v: o.inspected, cls: "tt-insp"},
@@ -8624,10 +8624,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       options.forEach(function(op){ if(op.key === analysisDeptFilter) selName = op.name; });
       wrap.innerHTML = '<div class="card empty-note">'
         + esc(selName
-            ? t("لا توجد عيوب مسجلة في قسم ", "No defects recorded in department ") + term(selName)
+            ? t("لسه مفيش عيوب مسجلة في قسم ", "No defects recorded in department ") + term(selName)
               + t(" — سجّل فحصاً فيه عيب وهيظهر تحليله هنا",
                   " — save an inspection with a defect and its chart appears here")
-            : t("لا توجد عيوب مسجلة بعد — سجّل فحصاً فيه عيب وهيظهر تحليله هنا",
+            : t("لسه مفيش عيوب مسجلة — سجّل فحصاً فيه عيب وهيظهر تحليله هنا",
                 "No defects recorded yet — save an inspection with a defect and its chart appears here"))
         + '</div>';
     } else {
@@ -8697,9 +8697,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       options.forEach(function(op){ if(op.key === ncrDeptFilter) selName = op.name; });
       wrap.innerHTML = '<div class="card empty-note">'
         + esc(selName
-            ? t("لا توجد نماذج NCR مسجلة في قسم ", "No NCRs recorded in department ") + term(selName)
+            ? t("لسه مفيش نماذج NCR مسجلة في قسم ", "No NCRs recorded in department ") + term(selName)
               + t(" في الفترة دي", " in this period")
-            : t("لا توجد نماذج NCR مسجلة بعد — سجّل NCR من صفحة NCR وهيظهر هنا تحليل كل قسم وكل عيب لوحده",
+            : t("لسه مفيش نماذج NCR مسجلة — سجّل NCR من صفحة NCR وهيظهر هنا تحليل كل قسم وكل عيب لوحده",
                 "No NCRs recorded yet — save an NCR from the NCR page and each department & defect chart appears here"))
         + '</div>';
       return;
@@ -8888,7 +8888,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var shownReturns = visibleList("returns", returnsList);
     if(!shownReturns.length){
       wrap.innerHTML = '<div class="card empty-note">'
-        + esc(t("لا توجد طلبات ارتجاع مسجلة بعد","No return requests recorded yet")) + '</div>';
+        + esc(t("لسه مفيش طلبات ارتجاع مسجلة","No return requests recorded yet")) + '</div>';
       return;
     }
     wrap.innerHTML = shownReturns.map(function(r){ var i = returnsList.indexOf(r);
@@ -9057,7 +9057,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var shownComplaints = visibleList("complaints", complaintsList);
     if(!shownComplaints.length){
       wrap.innerHTML = '<div class="card empty-note">'
-        + esc(t("لا توجد شكاوى مسجلة بعد","No complaints recorded yet")) + '</div>';
+        + esc(t("لسه مفيش شكاوى مسجلة","No complaints recorded yet")) + '</div>';
       return;
     }
     wrap.innerHTML = shownComplaints.map(function(c){ var i = complaintsList.indexOf(c);
@@ -9220,7 +9220,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var wrap = document.getElementById("calList");
     if(!calTools.length){
       wrap.innerHTML = '<div class="card empty-note">'
-        + esc(t("لا توجد أدوات قياس مسجلة بعد","No measuring tools recorded yet")) + '</div>';
+        + esc(t("لسه مفيش أدوات قياس مسجلة","No measuring tools recorded yet")) + '</div>';
       return;
     }
     wrap.innerHTML = calTools.map(function(c, i){
@@ -9603,7 +9603,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function previewReport(title, headers, rows){
     var html;
     if(!rows.length){
-      html = '<div class="empty-note">' + esc(t("لا توجد بيانات في هذا التقرير بعد","No data in this report yet")) + '</div>';
+      html = '<div class="empty-note">' + esc(t("لسه مفيش بيانات في التقرير ده","No data in this report yet")) + '</div>';
     } else {
       html = '<div><table class="report-table cols-' + headers.length + '"><thead><tr>'
         + headers.map(function(h){ return '<th>' + esc(h) + '</th>'; }).join("")
@@ -9933,7 +9933,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           }).join("")
         + (options.length ? ""
             : '<div class="dept-picker-empty">'
-              + esc(t("لا توجد تسجيلات بعد — سجّل فحص وهيتزوّد هنا لوحده",
+              + esc(t("لسه مفيش تسجيلات — سجّل فحص وهيتزوّد هنا لوحده",
                       "Nothing recorded yet — save an inspection and it is added here on its own"))
               + '</div>')
         + '</div>';
@@ -9999,7 +9999,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var wrap = document.getElementById("reportResults");
     if(!groups.length){
       wrap.innerHTML = '<div class="card empty-note">'
-        + esc(t("لا توجد عيوب مسجلة على الاختيار ده بعد — سجّل فحص وهيظهر هنا",
+        + esc(t("لسه مفيش عيوب مسجلة على الاختيار ده بعد — سجّل فحص وهيظهر هنا",
                 "No defects recorded for this choice yet — save an inspection and it will show here"))
         + '</div>';
       return;
@@ -10124,7 +10124,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         row.push(linkedNcrPrintText(g));
         return row;
       }),
-      empty:t("لا توجد بيانات على الاختيار ده لطباعتها أو تنزيلها",
+      empty:t("لسه مفيش بيانات على الاختيار ده لطباعتها أو تنزيلها",
               "No data for this choice to print or download")
     };
   }
@@ -12222,7 +12222,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   document.getElementById("forgotBtn").addEventListener("click", function(){
     var email = String(document.getElementById("authEmail").value || "").trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)){
-      authError(t("اكتب بريدك الإلكتروني فوق الأول، وبعدها اضغط «نسيت كلمة السر؟»",
+      authError(t("اكتب بريدك الإلكتروني فوق الأول، وبعدها دوس «نسيت كلمة السر؟»",
                   "Write your email above first, then tap «Forgot the password?»"));
       document.getElementById("authEmail").focus();
       return;
@@ -17154,7 +17154,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.39";
+  var VERSION = "1.2.40";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17315,7 +17315,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.39";
+  var BUILD = "1.2.40";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
