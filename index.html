@@ -14775,6 +14775,16 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function applyAllFormLayouts(){
     Object.keys(FORM_DEFS).forEach(function(k){ try{ applyFormLayout(k); }catch(e){} });
     try{ hardenAutofill(); }catch(e){}
+    /* the form labels are written by the layout code after the language walk
+       has run: put the right language back on them */
+    try{
+      var en = document.documentElement.lang === "en";
+      document.querySelectorAll("[data-ar][data-en]").forEach(function(el){
+        if(el.children.length) return;
+        var want = en ? el.getAttribute("data-en") : el.getAttribute("data-ar");
+        if(want && el.textContent !== want) el.textContent = want;
+      });
+    }catch(e){}
   }
   window.__qcFormLayoutGet = function(){
     var out = {};
