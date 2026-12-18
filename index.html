@@ -3226,7 +3226,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span data-ar="تسجيل الخروج" data-en="Log out">تسجيل الخروج</span>
         </button>
       </div>
-    <div class="side-foot"><b>بياناتك على جهازك</b>البرنامج يشتغل من غير إنترنت. كل السجلات والفحوصات محفوظة على الجهاز اللي فتحت منه التطبيق.</div>
+    <div class="side-foot"><b data-ar="بياناتك على جهازك" data-en="Your data on this device">بياناتك على جهازك</b><span data-ar="البرنامج يشتغل من غير إنترنت. كل السجلات والفحوصات محفوظة على الجهاز اللي فتحت منه التطبيق." data-en="The app works without internet. Every record and inspection is saved on the device you opened the app from.">البرنامج يشتغل من غير إنترنت. كل السجلات والفحوصات محفوظة على الجهاز اللي فتحت منه التطبيق.</span></div>
   </aside>
   <div class="main">
   <header>
@@ -3875,7 +3875,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div class="acct-form-title"><svg class="ic"><use href="#i-users"/></svg><span id="acctFormTitle" data-ar="إضافة حساب" data-en="Add an account">إضافة حساب</span></div>
         <div class="acct-field">
           <label for="acctName"><svg class="ic"><use href="#i-user"/></svg><span data-ar="اسم الشخص" data-en="The person's name">اسم الشخص</span></label>
-          <input type="text" id="acctName" autocomplete="off" placeholder="اكتب اسمه هنا — بيتسجل في حسابه وهو بيسجل">
+          <input type="text" id="acctName" autocomplete="off" placeholder="اكتب الاسم هنا — بيتسجل في الحساب">
         </div>
         <div class="acct-field">
           <label for="acctEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="الإيميل" data-en="Email">الإيميل</span></label>
@@ -3989,12 +3989,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   </div>
 
   <section class="ai-panel" id="aiPanel" role="dialog" aria-label="المساعد الذكي" hidden>
-    <span class="ai-resize" id="aiResize" role="separator" aria-label="تكبير أو تصغير المربع" title="اسحب من هنا لتكبير أو تصغير المربع"></span>
+    <span class="ai-resize" id="aiResize" role="separator" aria-label="تكبير أو تصغير المربع" title="اسحب من هنا لتكبير أو تصغير المربع" data-title-ar="اسحب من هنا لتكبير أو تصغير المربع" data-title-en="Drag here to resize the box"></span>
     <div class="ai-head">
       <span class="avatar bot-av"><svg class="ic"><use href="#i-bot"/></svg></span>
       <div class="ai-head-title">
         <strong data-ar="المساعد الذكي" data-en="Smart Assistant">المساعد الذكي</strong>
-        <div class="online-row"><span class="pulse"></span><span id="aiModeLabel">مجاني من غير مفتاح</span></div>
+        <div class="online-row"><span class="pulse"></span><span id="aiModeLabel" data-ar="مجاني من غير مفتاح" data-en="Free, no key needed">مجاني من غير مفتاح</span></div>
       </div>
       <button type="button" class="ai-settings-btn" id="aiSettingsBtn" aria-label="إعدادات المساعد الذكي" aria-expanded="false" aria-controls="aiSettings">
         <svg class="ic"><use href="#i-settings"/></svg>
@@ -9953,12 +9953,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function renderReports(){
     var deptOpts = deptAggregate().map(function(a){
       return {key:a.key, name:a.name,
-        meta:a.inspections + " " + t("فحص", "inspections")};
+        meta:a.inspections + " " + t(countWord(a.inspections, "فحص", "فحوصات"),
+          a.inspections === 1 ? "inspection" : "inspections")};
     });
     var defectOpts = reportDefectAggregate().map(function(a){
       return {key:a.key, name:a.name,
         meta:t("المتأثرة", "Affected") + ": " + a.total
-          + " · " + a.count + " " + t("مرة", "times")};
+          + " · " + a.count + " " + t(countWord(a.count, "مرة", "مرات"),
+            a.count === 1 ? "time" : "times")};
     });
     if(reportDeptKey && !deptOpts.some(function(o){ return o.key === reportDeptKey; }))
       reportDeptKey = "";
@@ -10606,6 +10608,34 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.querySelectorAll("[data-ar]").forEach(function(el){
       el.textContent = lang==="en" ? el.getAttribute("data-en") : el.getAttribute("data-ar");
     });
+    /* placeholders are not text nodes: they follow the language too */
+    (function(){
+      var en = lang === "en";
+      var map = en ? {
+        acctName: "Type the name here — it is saved in the account",
+        acctTitle: "Quality manager / Quality inspector / Head of department / Worker",
+        acctNewDept: "A department not recorded yet? Type it here",
+        acctFieldName: "Field name",
+        ncrCreatorName: "Write the name",
+        authName: "Write your name",
+        chatInput: "Type your question here…"
+      } : {
+        acctName: "اكتب الاسم هنا — بيتسجل في الحساب",
+        acctTitle: "مدير الجودة / مفتش جودة / رئيس قسم / عامل",
+        acctNewDept: "قسم لسه ما اتسجلش؟ اكتبه هنا",
+        acctFieldName: "اسم الخانة",
+        ncrCreatorName: "اكتب الاسم",
+        authName: "اكتب اسمك",
+        chatInput: "اكتب سؤالك هنا…"
+      };
+      Object.keys(map).forEach(function(id){
+        var el = document.getElementById(id);
+        if(el) el.placeholder = map[id];
+      });
+      document.querySelectorAll("[data-title-ar]").forEach(function(el){
+        el.title = en ? el.getAttribute("data-title-en") : el.getAttribute("data-title-ar");
+      });
+    })();
     var scrollY = window.scrollY || 0;
     /* الصفحة المفتوحة بس بتترسم باللغة الجديدة، وباقي الصفحات
        بتترسم بلغتها أول ما تتفتح (showPage) — من غير ما نرسم
@@ -11360,7 +11390,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var typedAcctName = String((document.getElementById("acctName") || {}).value || "").trim();
     if(!typedAcctName){
       acctError(t("اكتب اسم الشخص — هو اللي بيسجل بيه حسابه",
-                  "Write the person's name — that is what he registers his account with"));
+                  "Write the person's name"));
       document.getElementById("acctName").focus();
       return;
     }
@@ -11461,7 +11491,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       ? t("اتحفظ تعديل حساب ", "Saved the changes to ") + email + " ✓"
       : t("اتضاف الإيميل ", "Added the email ") + email
         + t(" بمسمى ", " with the title ") + term(title)
-        + t(" — صاحبه يعمل حسابه بنفس الإيميل ويدخل على طول ✓",
+        + t(" — صاحب الحساب يعمل حسابه بنفس الإيميل ويدخل على طول ✓",
             " — its owner creates his account with the same email and enters right away ✓"));
   }
   function deleteAccount(email){
@@ -11870,8 +11900,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var users = loadUsers();
     if(!hasAppManager(users)){
       el.textContent = term(BOTH_MANAGER_TITLE)
-        + t(" — أول حساب، وانت اللي هتدخّل إيميلات باقي الناس من صفحة الحسابات",
-            " — the first account, and you will enter everyone else's emails from the Accounts page");
+        + t(" — أول حساب، وهو اللي يدخّل إيميلات باقي الناس من صفحة الحسابات",
+            " — the first account; it enters everyone else's emails from the Accounts page");
       note.hidden = false;
       return;
     }
@@ -17124,7 +17154,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.38";
+  var VERSION = "1.2.39";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17285,7 +17315,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.38";
+  var BUILD = "1.2.39";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
