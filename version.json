@@ -1,4 +1,4 @@
 {
-  "version": "1.2.46",
+  "version": "1.2.47",
   "note": "The version of the web build that ships with this release. The installed app reports its own version in its user agent (SmartQCApp/x.y), and that one wins inside the app."
 }

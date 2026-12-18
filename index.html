@@ -2662,6 +2662,9 @@ html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;paddin
 /* the browser page keeps the computer layout at any width: a narrow window
    scrolls sideways instead of squeezing the shell into a phone strip */
 html[data-layout="wide"] body{min-width:1180px}
+/* the compliance bar under each product and each shift */
+.bd-bar{height:8px;border-radius:6px;background:var(--green-bg);overflow:hidden;margin:2px 2px 0}
+.bd-bar>span{display:block;height:100%;border-radius:6px;background:var(--teal-700)}
 /* every section sits in the bar, in order; the bar scrolls sideways */
 /* the assistant circle never floats over a dialog or a form control: it steps
    out of the way while a sheet, a dialog or the layout editor is open */
@@ -3336,6 +3339,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
       <h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="كل قسم وتحليل عيوبه تحته" data-en="Each department with its defect charts under it">كل قسم وتحليل عيوبه تحته</span></h2>
       <div id="analysisCharts"></div>
+      <h2 class="section-title"><svg class="ic"><use href="#i-layers"/></svg><span data-ar="كل منتج وأرقامه" data-en="Each product and its numbers">كل منتج وأرقامه</span></h2>
+      <div id="analysisProductCharts"></div>
+      <h2 class="section-title"><svg class="ic"><use href="#i-calendar"/></svg><span data-ar="كل وردية وأرقامها" data-en="Each shift and its numbers">كل وردية وأرقامها</span></h2>
+      <div id="analysisShiftCharts"></div>
       <div id="customAnalysisWrap"></div>
       </div>
 
@@ -7779,7 +7786,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function parseRecDate(s){
     var p = String(s || "").split("/");
     if(p.length !== 3) return null;
-    return new Date(+p[0], +p[1] - 1, +p[2]);
+    var a = +p[0], b = +p[1], c = +p[2];
+    if(!isFinite(a) || !isFinite(b) || !isFinite(c)) return null;
+    /* the whole app writes dates day first: 17/12/2026 is 17 December 2026.
+       A four-digit first part is an old year-first value and is read as it is. */
+    if(p[0].length === 4) return new Date(a, b - 1, c);
+    return new Date(c, b - 1, a);
   }
   function todayISO(){
     var d = new Date();
@@ -8609,6 +8621,71 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '</div>';
     } else {
       wrap.innerHTML = sections;
+    }
+    /* Karim's spec asks for the analysis by department, by product, by shift
+       and by defect cause. The department and the defect cause are above;
+       these two carry the same period and the same department filter. */
+    function breakdown(list, keyFn, labelFn){
+      var map = {}, order = [];
+      list.forEach(function(r){
+        var k = keyFn(r);
+        if(!k) return;
+        if(!map[k]){
+          map[k] = {label:labelFn(r), o:{inspected:0, accepted:0, rejected:0}, defects:0};
+          order.push(k);
+        }
+        var g = map[k];
+        g.o.inspected += r.inspected || 0;
+        g.o.accepted  += r.accepted  || 0;
+        g.o.rejected  += r.rejected  || 0;
+        (r.defects || []).forEach(function(d){
+          if(d.name) g.defects += countOf(d.affected);
+        });
+      });
+      return order.map(function(k){ return map[k]; })
+        .sort(function(a, b){ return b.o.inspected - a.o.inspected; });
+    }
+    function breakdownHTML(rows, emptyText, icon){
+      if(!rows.length) return '<div class="card empty-note">' + esc(emptyText) + '</div>';
+      return rows.map(function(g){
+        var pct = g.o.inspected > 0
+          ? parseFloat((g.o.accepted / g.o.inspected * 100).toFixed(1)) : 0;
+        return '<div class="chart-card">'
+          + '<div class="chart-head"><svg class="ic"><use href="' + icon + '"/></svg>'
+          + '<span class="ch-name">' + esc(g.label) + '</span>'
+          + '<span class="ch-total">' + esc(t("مفحوص","Inspected")) + ' ' + g.o.inspected + '</span></div>'
+          + '<p class="chart-trend">' + esc(t("مقبول","Accepted")) + ' <b>' + g.o.accepted + '</b> · '
+          + esc(t("مرفوض","Rejected")) + ' <b>' + g.o.rejected + '</b> · '
+          + esc(t("نسبة المطابقة","Compliance")) + ' <b>' + pct + '%</b> · '
+          + esc(t("قطع معيبة","Defect pieces")) + ' <b>' + g.defects + '</b></p>'
+          + '<div class="bd-bar"><span style="width:'
+          + Math.max(0, Math.min(100, pct)) + '%"></span></div>'
+          + '</div>';
+      }).join("");
+    }
+    var prodWrap = document.getElementById("analysisProductCharts");
+    if(prodWrap){
+      prodWrap.innerHTML = breakdownHTML(
+        breakdown(inPeriod,
+          function(r){
+            return (translateArEn(String(r.product || "")) + "|" + String(r.code || ""))
+              .trim().toLowerCase();
+          },
+          function(r){
+            var name = term(r.product) || "—";
+            return r.code ? name + " · " + r.code : name;
+          }),
+        t("لسه مفيش منتجات مسجلة في الفترة دي", "No products recorded in this period yet"),
+        "#i-layers");
+    }
+    var shiftWrap = document.getElementById("analysisShiftCharts");
+    if(shiftWrap){
+      shiftWrap.innerHTML = breakdownHTML(
+        breakdown(inPeriod,
+          function(r){ return translateArEn(String(r.shift || "")).trim().toLowerCase(); },
+          function(r){ return term(r.shift) || "—"; }),
+        t("لسه مفيش ورديات مسجلة في الفترة دي", "No shifts recorded in this period yet"),
+        "#i-calendar");
     }
     markChartPick();
     renderNcrAnalysis();
@@ -17028,7 +17105,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.46";
+  var VERSION = "1.2.47";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17189,7 +17266,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.46";
+  var BUILD = "1.2.47";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
