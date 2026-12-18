@@ -2659,6 +2659,10 @@ html[data-layout="phone"] .app{display:block;background:transparent}
 html[data-layout="phone"] .main{max-width:520px;margin:0 auto;padding:0 0 104px;display:block;background:#f5f6f8;
   min-height:100dvh;box-shadow:0 0 40px rgba(15,42,63,.14)}
 html[data-layout="phone"] main > .page{padding-top:10px;padding-left:14px;padding-right:14px;box-sizing:border-box}
+/* the bottom bar shows five entries; the rest live behind «المزيد» */
+#bottomNav .nav-item[data-more-hidden]{display:none!important}
+#navMore{display:none}
+#navMore.show{display:flex}
 /* the assistant circle never floats over a dialog or a form control: it steps
    out of the way while a sheet, a dialog or the layout editor is open */
 body:has(#modalOverlay.show) .ai-fab,
@@ -4889,7 +4893,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
 
   function showPage(page, openNcrForm){
-    setTimeout(function(){ try{ applyAllFormLayouts(); }catch(e){} }, 0);
+    setTimeout(function(){ try{ applyAllFormLayouts(); }catch(e){}
+      try{ applyNavOverflow(); }catch(e){} }, 0);
     var cp = customPageByKey(page);
     if(currentUser && (PAGES[page] || cp)
         && !canSeeSection(currentUser, page)){
@@ -10837,6 +10842,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.querySelectorAll(".nav-item[data-page]").forEach(function(b){
       b.hidden = !canSeeSection(currentUser, b.getAttribute("data-page"));
     });
+    applyNavOverflow();
     if(currentUser && !canSeeSection(currentUser, "assistant")){
       var fab = document.getElementById("aiFab");
       if(fab) fab.hidden = true;
@@ -13111,6 +13117,75 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var addBtn = document.getElementById("navAddCustom");
     if(addBtn) nav.appendChild(addBtn);
   }
+  /* five entries and «المزيد»: everything else waits behind it, so nothing is
+     parked off-screen where nobody can reach it */
+  function navMoreButton(){
+    var nav = document.getElementById("bottomNav");
+    if(!nav) return null;
+    var b = document.getElementById("navMore");
+    if(b) return b;
+    b = document.createElement("button");
+    b.type = "button";
+    b.className = "nav-item";
+    b.id = "navMore";
+    b.innerHTML = '<svg class="ic"><use href="#i-layers"/></svg>'
+      + '<span>' + t("المزيد", "More") + '</span>';
+    b.addEventListener("click", openNavMore);
+    nav.appendChild(b);
+    return b;
+  }
+  function openNavMore(){
+    var nav = document.getElementById("bottomNav");
+    if(!nav) return;
+    var rest = Array.prototype.slice.call(
+      nav.querySelectorAll(".nav-item[data-page]"))
+      .filter(function(b){ return b.getAttribute("data-more-hidden") === "1"; });
+    var html = '<div class="nav-more-list">' + rest.map(function(b){
+      var page = b.getAttribute("data-page");
+      var label = (b.querySelector("span") || {}).textContent || page;
+      return '<button type="button" class="nav-more-row" data-go="' + esc(page) + '">'
+        + '<span>' + esc(label) + '</span>'
+        + '<svg class="ic"><use href="#i-chev-down"/></svg></button>';
+    }).join("") + '</div>';
+    openModal(t("المزيد", "More"), "#i-layers", html);
+    document.querySelectorAll("#modalBody [data-go]").forEach(function(b){
+      b.addEventListener("click", function(){
+        closeModal();
+        showPage(b.getAttribute("data-go"));
+      });
+    });
+  }
+  function applyNavOverflow(){
+    var nav = document.getElementById("bottomNav");
+    if(!nav) return;
+    var items = Array.prototype.slice.call(
+      nav.querySelectorAll(".nav-item[data-page]"));
+    items.forEach(function(b){ b.removeAttribute("data-more-hidden"); });
+    /* only what this account is allowed to see counts */
+    var allowed = items.filter(function(b){ return !b.hidden; });
+    var more = navMoreButton();
+    if(!more) return;
+    if(allowed.length <= 5){
+      more.classList.remove("show");
+      more.hidden = true;
+      return;
+    }
+    var keep = allowed.slice(0, 4);
+    /* the page he is on stays in the bar, even when it is far down the list */
+    var active = allowed.filter(function(b){
+      return b.getAttribute("data-page") === currentPage;
+    })[0];
+    if(active && keep.indexOf(active) === -1){
+      keep[keep.length - 1] = active;
+    }
+    allowed.forEach(function(b){
+      if(keep.indexOf(b) === -1) b.setAttribute("data-more-hidden", "1");
+    });
+    more.hidden = false;
+    more.classList.add("show");
+    nav.appendChild(more);
+    keep.forEach(function(){}); /* the first four stay where they are */
+  }
   function renderCustomNav(){
     var wrap = document.getElementById("customPagesWrap");
     var nav = document.getElementById("bottomNav");
@@ -13161,6 +13236,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       if(lbl) lbl.textContent = t("إضافة خانة", "Add section");
     }
     applyNavOrder();
+    applyNavOverflow();
   }
   function visibleCustomRecords(page){
     var u = currentUser;
