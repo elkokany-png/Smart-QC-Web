@@ -13165,11 +13165,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var allowed = items.filter(function(b){ return !b.hidden; });
     var more = navMoreButton();
     if(!more) return;
-    if(allowed.length <= 5){
+    /* the bar holds five slots: whatever else lives in it (the assistant
+       entry) plus المزيد take one each, the rest are sections */
+    var extras = Array.prototype.slice.call(nav.querySelectorAll(".nav-item"))
+      .filter(function(b){
+        return !b.getAttribute("data-page") && b.id !== "navMore" && !b.hidden;
+      });
+    var slots = Math.max(1, 5 - extras.length - 1);
+    if(allowed.length <= slots + 1){
       more.style.setProperty("display", "none", "important");
       return;
     }
-    var keep = allowed.slice(0, 4);
+    var keep = allowed.slice(0, slots);
     /* the page he is on stays in the bar, even when it is far down the list */
     var active = allowed.filter(function(b){
       return b.getAttribute("data-page") === currentPage;
