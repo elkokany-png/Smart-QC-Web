@@ -8668,8 +8668,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       prodWrap.innerHTML = breakdownHTML(
         breakdown(inPeriod,
           function(r){
-            return (translateArEn(String(r.product || "")) + "|" + String(r.code || ""))
-              .trim().toLowerCase();
+            var name = translateArEn(String(r.product || "")).trim().toLowerCase() || "—";
+            return name + "|" + String(r.code || "").trim().toLowerCase();
           },
           function(r){
             var name = term(r.product) || "—";
@@ -8682,7 +8682,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(shiftWrap){
       shiftWrap.innerHTML = breakdownHTML(
         breakdown(inPeriod,
-          function(r){ return translateArEn(String(r.shift || "")).trim().toLowerCase(); },
+          function(r){
+            return translateArEn(String(r.shift || "")).trim().toLowerCase() || "—";
+          },
           function(r){ return term(r.shift) || "—"; }),
         t("لسه مفيش ورديات مسجلة في الفترة دي", "No shifts recorded in this period yet"),
         "#i-calendar");
@@ -17105,7 +17107,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.47";
+  var VERSION = "1.2.48";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17266,7 +17268,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.47";
+  var BUILD = "1.2.48";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
