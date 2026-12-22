@@ -3,7 +3,7 @@
    build shows on the next open. The saved copy is only used when the network
    really fails (offline), never as a shortcut while the download is slow.
    Everything else falls back to the cache when the phone is offline. */
-const CACHE = 'smartqc-v8';
+const CACHE = 'smartqc-v9';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-mask-512.png'];
 
 self.addEventListener('install', function(e){
