@@ -3026,6 +3026,24 @@ html[data-layout="wide"] .ai-panel{
 html[data-layout="wide"] .ai-panel[hidden]{display:none}
 </style>
 <style>
+/* home cards/charts sized for a phone screen */
+#page-home .counters{grid-template-columns:1fr 1fr !important;gap:8px;margin-bottom:10px}
+#page-home .counter{padding:9px 5px 7px;border-radius:14px;min-height:0}
+#page-home .counter svg{width:20px;height:20px}
+#page-home .counter .c-label{font-size:12px;line-height:1.2}
+#page-home .counter .c-num{font-size:20px;line-height:1.15}
+#homeTotals{padding:10px 12px}
+#homeTotals svg.chart,#homeTotals svg{width:100%;height:auto;max-height:190px}
+#homeCharts .card{padding:9px 11px;margin-bottom:10px}
+#homeCharts .section-title{font-size:14px;margin:8px 2px 6px}
+@media (max-width:520px){
+  #page-home .counter{padding:8px 4px 6px}
+  #page-home .counter .c-num{font-size:18px}
+  #homeTotals svg.chart,#homeTotals svg{max-height:160px}
+}
+</style>
+
+<style>
 /* a window that is not a full desktop (a small window, or the page zoomed in)
    must not squeeze the shell: the sidebar folds to its icon rail and the
    content keeps the room, instead of the page turning into a narrow strip */
@@ -8010,10 +8028,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         var max = 1;
         pairs.forEach(function(p){ if(p[1] > max) max = p[1]; });
         var rows = pairs.length ? pairs.map(function(p, i){
-          return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0">'
-            + '<span style="flex:0 0 34%;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p[0]) + '</span>'
-            + '<span style="flex:1;background:#e9ebef;border-radius:99px;height:14px;overflow:hidden"><span style="display:block;height:100%;width:' + Math.round(p[1] / max * 100) + '%;background:' + palette[i % palette.length] + ';border-radius:99px"></span></span>'
-            + '<b style="flex:0 0 auto;font-size:12px">' + p[1] + '</b></div>';
+          return '<div style="display:flex;align-items:center;gap:6px;margin:4px 0">'
+            + '<span style="flex:0 0 30%;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p[0]) + '</span>'
+            + '<span style="flex:1;background:#e9ebef;border-radius:99px;height:8px;overflow:hidden"><span style="display:block;height:100%;width:' + Math.round(p[1] / max * 100) + '%;background:' + palette[i % palette.length] + ';border-radius:99px"></span></span>'
+            + '<b style="flex:0 0 auto;font-size:11px;min-width:22px;text-align:end">' + p[1] + '</b></div>';
         }).join("") : '<div class="empty-note">' + esc(t("لسه مفيش بيانات","No data yet")) + '</div>';
         return '<h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span>'
           + esc(t(titleAr, titleEn)) + '</span></h2><div class="card">' + rows + '</div>';
@@ -15163,7 +15181,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
        gets the computer layout, and the installed app keeps the phone layout.
        At phone width the sidebar folds into an icon rail instead of the page
        turning into a different design. */
-    return isStandalone() ? 'phone' : 'wide';
+    return (isStandalone() || narrowScreen()) ? 'phone' : 'wide';
   }
   root.setAttribute('data-layout', pick());
   setViewport(pick());
@@ -16997,7 +17015,7 @@ input[data-num="1"]{font-variant-numeric:tabular-nums}
   display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line);
 }
 .add-acct-card .aa-row .r-mail{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;direction:ltr;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.add-acct-card .aa-row .r-role{flex:0 0 auto;font-size:12px;font-weight:800;color:#0b4fd6;background:#e8f0ff;border-radius:999px;padding:4px 10px}
+.add-acct-card .aa-row .r-role{flex:0 0 auto;font-size:11px;min-width:22px;text-align:end;font-weight:800;color:#0b4fd6;background:#e8f0ff;border-radius:999px;padding:4px 10px}
 .add-acct-card .aa-row .r-del{flex:0 0 auto;border:1px solid #f3c2cc;background:#fff;color:#e11d48;border-radius:10px;padding:7px 11px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer}
 html[data-theme="dark"] .add-acct-card .aa-field input,html[data-theme="dark"] .add-acct-card .aa-field select{background:#1e2c45;border-color:#2b3f60;color:#e8eefb}
 html[data-theme="dark"] .add-acct-card .aa-row .r-role{background:#1e2c45;color:#7fb0ff}
