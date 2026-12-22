@@ -3061,6 +3061,34 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   .main > header{padding:12px 14px}
   .main > header .topbar{gap:6px}
 }
+/* Home division like the ERP picture, sized for a phone screen:
+   overview title, KPI cards, then chart panels stacked. App colours
+   outside; varied colours only inside the charts. */
+#page-home .home-overview{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px}
+#page-home .home-overview h2{margin:0;font-size:17px;color:var(--ink)}
+#page-home .home-overview .ov-date{font-size:11px;font-weight:800;color:var(--blue,#386da6);background:var(--blue-bg,#e8f0f8);border-radius:99px;padding:4px 10px;white-space:nowrap}
+#page-home .counters{grid-template-columns:1fr 1fr !important;gap:8px}
+#page-home .counter{padding:10px 8px;min-height:0}
+#page-home .counter .c-num{font-size:22px}
+#page-home .counter .c-label{font-size:11.5px}
+#page-home .counters .counter:last-child{grid-column:1 / -1}
+#page-home .erp-panel{background:var(--card,#fff);border:1px solid var(--line,#e2e7ee);border-radius:14px;padding:12px;margin-bottom:12px}
+#page-home .erp-panel h3{margin:0 0 10px;font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:6px}
+#page-home .erp-cols{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:16px}
+#page-home .erp-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+#page-home .erp-col b{font-size:10.5px;margin-bottom:3px}
+#page-home .erp-col i{display:block;width:70%;max-width:30px;border-radius:5px 5px 0 0}
+#page-home .erp-col span{font-size:9.5px;color:var(--muted,#6b7684);margin-top:4px;white-space:nowrap}
+#page-home .erp-donut{display:flex;align-items:center;gap:14px;justify-content:center}
+#page-home .erp-legend{font-size:12px;font-weight:700;line-height:2}
+#page-home .erp-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+@media (min-width:761px){
+  #page-home .counters{grid-template-columns:repeat(5,1fr) !important}
+  #page-home .counters .counter:last-child{grid-column:auto}
+  #page-home #homeCharts{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+  #page-home #homeCharts .erp-panel{margin-bottom:0}
+  #page-home .erp-cols{height:150px}
+}
 </style>
 </head>
 <body>
@@ -3259,7 +3287,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <button type="button" class="up-close" id="upClose" aria-label="إغلاق" title="إغلاق">✕</button>
     </div>
     <section class="page active" id="page-home">
-      <div class="counters" style="grid-template-columns:1fr 1fr">
+      <div class="home-overview">
+        <h2 data-ar="نظرة عامة" data-en="Overview">نظرة عامة</h2>
+        <span class="ov-date" id="homeToday"></span>
+      </div>
+      <div class="counters">
         <div class="counter c-inspected">
           <svg class="ic"><use href="#i-clipboard"/></svg>
           <div class="c-label" data-ar="إجمالي المفحوص" data-en="Total inspected">إجمالي المفحوص</div>
@@ -3275,12 +3307,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <div class="c-label" data-ar="مرفوض" data-en="Rejected">مرفوض</div>
           <div class="c-num" id="homeRejected">0</div>
         </div>
+        <div class="counter c-accepted">
+          <svg class="ic"><use href="#i-check-circle"/></svg>
+          <div class="c-label" data-ar="نسبة المطابقة" data-en="Conformity rate">نسبة المطابقة</div>
+          <div class="c-num" id="homeRate">0%</div>
+        </div>
         <div class="counter c-inspected">
           <svg class="ic"><use href="#i-file-alert"/></svg>
-          <div class="c-label" data-ar="حالات NCR" data-en="NCR cases">حالات NCR</div>
+          <div class="c-label" data-ar="حالات NCR مفتوحة" data-en="Open NCR cases">حالات NCR مفتوحة</div>
           <div class="c-num" id="homeNcr">0</div>
         </div>
       </div>
+      <div id="homeCharts"></div>
 
       <!-- The AI assistant is a square tile in the quick-access
            grid below, like every other square — no wide banner.
@@ -3290,11 +3328,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
            as this square again. -->
       <h2 class="section-title"><svg class="ic"><use href="#i-layers"/></svg><span data-ar="وصول سريع" data-en="Quick access">وصول سريع</span></h2>
       <div class="quick-grid" id="quickGrid"></div>
-
-      <h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="إجمالي الفحوصات" data-en="Inspection totals">إجمالي الفحوصات</span></h2>
-      <div class="card" id="homeTotals"></div>
-      <div id="homeCharts"></div>
-
 
       <!-- اللي مسجل دخوله وتسجيل الخروج: آخر حاجة في الصفحة
            الرئيسية تحت خالص، ومش بيظهروا في أي صفحة تانية -->
@@ -7944,6 +7977,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("homeRejected").textContent = o.rejected;
     var hn = document.getElementById("homeNcr");
     if(hn) hn.textContent = (typeof ncrEntries !== "undefined" && ncrEntries) ? visibleList("ncr", ncrEntries).length : 0;
+    var hr = document.getElementById("homeRate");
+    if(hr) hr.textContent = (o.inspected ? Math.round(o.accepted / o.inspected * 100) : 0) + "%";
+    var hd = document.getElementById("homeToday");
+    if(hd) hd.textContent = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG");
 
     var qg = document.getElementById("quickGrid");
     var quickItems = QUICK.filter(function(q){
@@ -7982,25 +8019,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var aiEntry = document.getElementById("aiHomeEntry");
     if(aiEntry) aiEntry.addEventListener("click", summonAi);
 
-    /* the chart on the first page is the same three numbers printed in the
-       counters above it: إجمالي المفحوص، المقبول، المرفوض — one source, so the
-       bars and the numbers can never disagree */
-    var ht = document.getElementById("homeTotals");
-    if(ht){
-      if(!o.inspected){
-        ht.innerHTML = '<div class="empty-note">' + esc(t("لسه مفيش فحوصات مسجلة","No inspections recorded yet")) + '</div>';
-      } else {
-        var tb = [
-          {name: t("إجمالي المفحوص","Total inspected"), v: o.inspected, cls: "tt-insp"},
-          {name: t("إجمالي المقبول","Total accepted"), v: o.accepted, cls: "tt-acc"},
-          {name: t("إجمالي المرفوض","Total rejected"), v: o.rejected, cls: "tt-rej"}
-        ];
-        ht.innerHTML = shapeButton("home-totals") + shapeMenu("home-totals")
-          + chartSVG([tb[0].v, tb[1].v, tb[2].v],
-              [t("مفحوص","Inspected"), t("مقبول","Accepted"), t("مرفوض","Rejected")], "home-totals");
-      }
-    }
-
     /* ERP-style charts on the home page: app colours outside,
        varied colours inside the charts only. Real data or zeros. */
     var hc = document.getElementById("homeCharts");
@@ -8012,11 +8030,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         var rows = pairs.length ? pairs.map(function(p, i){
           return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0">'
             + '<span style="flex:0 0 34%;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p[0]) + '</span>'
-            + '<span style="flex:1;background:#e9ebef;border-radius:99px;height:14px;overflow:hidden"><span style="display:block;height:100%;width:' + Math.round(p[1] / max * 100) + '%;background:' + palette[i % palette.length] + ';border-radius:99px"></span></span>'
+            + '<span style="flex:1;background:#e9ebef;border-radius:99px;height:8px;overflow:hidden"><span style="display:block;height:100%;width:' + Math.round(p[1] / max * 100) + '%;background:' + palette[i % palette.length] + ';border-radius:99px"></span></span>'
             + '<b style="flex:0 0 auto;font-size:12px">' + p[1] + '</b></div>';
         }).join("") : '<div class="empty-note">' + esc(t("لسه مفيش بيانات","No data yet")) + '</div>';
-        return '<h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span>'
-          + esc(t(titleAr, titleEn)) + '</span></h2><div class="card">' + rows + '</div>';
+        return '<div class="erp-panel"><h3><svg class="ic"><use href="#i-chart"/></svg>'
+          + esc(t(titleAr, titleEn)) + '</h3>' + rows + '</div>';
       }
       var byDept = {};
       homeRecords.forEach(function(r){
@@ -8035,9 +8053,34 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         homeRecords.forEach(function(r){ var rd = parseRecDate(r.date); if(rd && rd.getFullYear() === dt.getFullYear() && rd.getMonth() === dt.getMonth() && rd.getDate() === dt.getDate()) sum += r.rejected || 0; });
         days.push([iso.slice(5), sum]);
       }
-      hc.innerHTML = bars("المرفوض حسب القسم","Rejected by department", deptPairs)
-        + bars("أعلى العيوب تكراراً","Top defects", defectPairs)
-        + bars("اتجاه المرفوض اليومي","Daily rejected trend", days);
+      var dmax = 1;
+      days.forEach(function(d){ if(d[1] > dmax) dmax = d[1]; });
+      var cols = days.map(function(d, i){
+        return '<div class="erp-col"><b>' + d[1] + '</b><i style="height:'
+          + Math.max(3, Math.round(d[1] / dmax * 78)) + 'px;background:'
+          + palette[i % palette.length] + '"></i><span>' + esc(d[0]) + '</span></div>';
+      }).join("");
+      var rate = o.inspected ? o.accepted / o.inspected : 0;
+      var circ = 2 * Math.PI * 42;
+      var donut = '<div class="erp-panel"><h3><svg class="ic"><use href="#i-chart"/></svg>'
+        + esc(t("توزيع المقبول والمرفوض","Accepted vs rejected")) + '</h3>'
+        + '<div class="erp-donut"><svg width="110" height="110" viewBox="0 0 110 110">'
+        + '<circle cx="55" cy="55" r="42" fill="none" stroke="#d92d20" stroke-width="15"/>'
+        + '<circle cx="55" cy="55" r="42" fill="none" stroke="#027a48" stroke-width="15"'
+        + ' stroke-dasharray="' + (rate * circ).toFixed(1) + ' ' + circ.toFixed(1) + '"'
+        + ' transform="rotate(-90 55 55)"/>'
+        + '<text x="55" y="60" text-anchor="middle" font-size="17" font-weight="900" fill="#0e2a3f">'
+        + Math.round(rate * 100) + '%</text></svg>'
+        + '<div class="erp-legend"><div><i style="background:#027a48"></i>'
+        + esc(t("مقبول","Accepted")) + ' ' + o.accepted + '</div>'
+        + '<div><i style="background:#d92d20"></i>'
+        + esc(t("مرفوض","Rejected")) + ' ' + o.rejected + '</div></div></div></div>';
+      hc.innerHTML = '<div class="erp-panel"><h3><svg class="ic"><use href="#i-chart"/></svg>'
+        + esc(t("اتجاه المرفوض اليومي","Daily rejected trend")) + '</h3>'
+        + '<div class="erp-cols">' + cols + '</div></div>'
+        + donut
+        + bars("المرفوض حسب القسم","Rejected by department", deptPairs)
+        + bars("أعلى العيوب تكراراً","Top defects", defectPairs);
     }
 
     /* the latest inspections are no longer shown on the first page */
