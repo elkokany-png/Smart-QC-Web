@@ -3259,7 +3259,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       <button type="button" class="up-close" id="upClose" aria-label="إغلاق" title="إغلاق">✕</button>
     </div>
     <section class="page active" id="page-home">
-      <div class="counters">
+      <div class="counters" style="grid-template-columns:1fr 1fr">
         <div class="counter c-inspected">
           <svg class="ic"><use href="#i-clipboard"/></svg>
           <div class="c-label" data-ar="إجمالي المفحوص" data-en="Total inspected">إجمالي المفحوص</div>
@@ -3275,6 +3275,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <div class="c-label" data-ar="مرفوض" data-en="Rejected">مرفوض</div>
           <div class="c-num" id="homeRejected">0</div>
         </div>
+        <div class="counter c-inspected">
+          <svg class="ic"><use href="#i-file-alert"/></svg>
+          <div class="c-label" data-ar="حالات NCR" data-en="NCR cases">حالات NCR</div>
+          <div class="c-num" id="homeNcr">0</div>
+        </div>
       </div>
 
       <!-- The AI assistant is a square tile in the quick-access
@@ -3288,6 +3293,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
       <h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span data-ar="إجمالي الفحوصات" data-en="Inspection totals">إجمالي الفحوصات</span></h2>
       <div class="card" id="homeTotals"></div>
+      <div id="homeCharts"></div>
 
 
       <!-- اللي مسجل دخوله وتسجيل الخروج: آخر حاجة في الصفحة
@@ -7936,6 +7942,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("homeInspected").textContent = o.inspected;
     document.getElementById("homeAccepted").textContent = o.accepted;
     document.getElementById("homeRejected").textContent = o.rejected;
+    var hn = document.getElementById("homeNcr");
+    if(hn) hn.textContent = (typeof ncrEntries !== "undefined" && ncrEntries) ? visibleList("ncr", ncrEntries).length : 0;
 
     var qg = document.getElementById("quickGrid");
     var quickItems = QUICK.filter(function(q){
@@ -7991,6 +7999,45 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           + chartSVG([tb[0].v, tb[1].v, tb[2].v],
               [t("مفحوص","Inspected"), t("مقبول","Accepted"), t("مرفوض","Rejected")], "home-totals");
       }
+    }
+
+    /* ERP-style charts on the home page: app colours outside,
+       varied colours inside the charts only. Real data or zeros. */
+    var hc = document.getElementById("homeCharts");
+    if(hc){
+      var palette = ["#386da6","#d92d20","#b54708","#027a48","#6941c6","#0e7490"];
+      function bars(titleAr, titleEn, pairs){
+        var max = 1;
+        pairs.forEach(function(p){ if(p[1] > max) max = p[1]; });
+        var rows = pairs.length ? pairs.map(function(p, i){
+          return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0">'
+            + '<span style="flex:0 0 34%;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p[0]) + '</span>'
+            + '<span style="flex:1;background:#e9ebef;border-radius:99px;height:14px;overflow:hidden"><span style="display:block;height:100%;width:' + Math.round(p[1] / max * 100) + '%;background:' + palette[i % palette.length] + ';border-radius:99px"></span></span>'
+            + '<b style="flex:0 0 auto;font-size:12px">' + p[1] + '</b></div>';
+        }).join("") : '<div class="empty-note">' + esc(t("لسه مفيش بيانات","No data yet")) + '</div>';
+        return '<h2 class="section-title"><svg class="ic"><use href="#i-chart"/></svg><span>'
+          + esc(t(titleAr, titleEn)) + '</span></h2><div class="card">' + rows + '</div>';
+      }
+      var byDept = {};
+      homeRecords.forEach(function(r){
+        if(!r.dept) return;
+        byDept[r.dept] = (byDept[r.dept] || 0) + (r.rejected || 0);
+      });
+      var deptPairs = Object.keys(byDept).map(function(d){ return [d, byDept[d]]; })
+        .sort(function(a,b){ return b[1] - a[1]; }).slice(0, 6);
+      var defectPairs = defectAggregate(homeRecords).slice(0, 6)
+        .map(function(d){ return [d.name, d.total]; });
+      var days = [];
+      for(var di = 6; di >= 0; di--){
+        var dt = new Date(); dt.setDate(dt.getDate() - di);
+        var iso = dt.toISOString().slice(0, 10);
+        var sum = 0;
+        homeRecords.forEach(function(r){ var rd = parseRecDate(r.date); if(rd && rd.getFullYear() === dt.getFullYear() && rd.getMonth() === dt.getMonth() && rd.getDate() === dt.getDate()) sum += r.rejected || 0; });
+        days.push([iso.slice(5), sum]);
+      }
+      hc.innerHTML = bars("المرفوض حسب القسم","Rejected by department", deptPairs)
+        + bars("أعلى العيوب تكراراً","Top defects", defectPairs)
+        + bars("اتجاه المرفوض اليومي","Daily rejected trend", days);
     }
 
     /* the latest inspections are no longer shown on the first page */
