@@ -34,7 +34,22 @@ const APP_VERSION = require('./build-info').version;
    copy of the page under the plain address cannot be served it */
 const LIVE_URL = 'https://elkokany-png.github.io/Smart-QC-Web/?layout=phone&v=' + APP_VERSION;
 const LIVE_ORIGIN = 'https://elkokany-png.github.io/';
-const LIVE_HOST = 'elkokany-png.github.io';
+function isLivePage(url) {
+  try {
+    const requested = new URL(url);
+    const livePage = new URL(LIVE_URL);
+    return requested.origin === livePage.origin && requested.pathname === livePage.pathname;
+  } catch {
+    return false;
+  }
+}
+function isInternalUrl(url) {
+  try {
+    return new URL(url).origin === new URL(LIVE_ORIGIN).origin;
+  } catch {
+    return false;
+  }
+}
 /* the version the web page reads to know which build it is running in;
    written at build time from mobile/app.json so it can never drift */
 const UA_TAG = require('./build-info').userAgent;
@@ -84,6 +99,7 @@ async function saveAndShare(base64, filename, mime) {
 export default function App() {
   const ref = useRef(null);
   const savedRef = useRef(null);
+  const liveHttpError = useRef(false);
   const [ready, setReady] = useState(false);         // the boot check has finished
   const [liveUrl, setLiveUrl] = useState(LIVE_URL);  // the address this launch opens
   const [snapshot, setSnapshot] = useState(null);    // the last page pulled from the site
@@ -194,6 +210,7 @@ export default function App() {
 
   /* the live page did not load: the saved copy stays on screen with a banner */
   const liveFailed = useCallback(() => {
+    setLiveOk(false);
     setOffline(true);
     if (!everLoaded.current && !savedRef.current) setFatal(true);
   }, []);
@@ -267,19 +284,26 @@ export default function App() {
                 mediaPlaybackRequiresUserAction={false}
                 setSupportMultipleWindows={false}
                 onMessage={onMessage}
-                onLoadEnd={liveLoaded}
+                onLoadStart={(e) => {
+                  if (isLivePage(e.nativeEvent.url)) liveHttpError.current = false;
+                }}
+                onLoad={() => {
+                  if (!liveHttpError.current) liveLoaded();
+                }}
                 onError={(e) => {
                   const u = (e.nativeEvent && e.nativeEvent.url) || '';
-                  if (u && u.indexOf(LIVE_HOST) === -1) return;
-                  liveFailed();
+                  if (!u || isLivePage(u)) liveFailed();
                 }}
                 onHttpError={(e) => {
                   const u = (e.nativeEvent && e.nativeEvent.url) || '';
-                  if (u.indexOf(LIVE_HOST) !== -1) liveFailed();
+                  if (isLivePage(u)) {
+                    liveHttpError.current = true;
+                    liveFailed();
+                  }
                 }}
                 onShouldStartLoadWithRequest={(req) => {
                   const url = req.url || '';
-                  if (/^https?:/i.test(url) && url.indexOf(LIVE_HOST) === -1) {
+                  if (/^https?:/i.test(url) && !isInternalUrl(url)) {
                     Linking.openURL(url).catch(() => {});
                     return false;
                   }
@@ -301,7 +325,7 @@ export default function App() {
                   onMessage={onMessage}
                   onShouldStartLoadWithRequest={(req) => {
                     const url = req.url || '';
-                    if (/^https?:/i.test(url) && url.indexOf(LIVE_HOST) === -1) {
+                    if (/^https?:/i.test(url) && !isInternalUrl(url)) {
                       Linking.openURL(url).catch(() => {});
                       return false;
                     }

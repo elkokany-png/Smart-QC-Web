@@ -17,3 +17,8 @@ The APK is a thin WebView around the live web app.
 
 Built by `.github/workflows/build-apk.yml` on every push that touches `mobile/` or the
 workflow: `expo prebuild` → `gradlew assembleRelease` → GitHub Release asset `smart-qc.apk`.
+The workflow signs every release with the repository's Android release keystore. Configure
+the GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`; builds fail rather than publishing an APK
+signed with the debug key when any of them is missing. The keystore must match the signing
+certificate on the APK already installed by users, or Android will reject the update.

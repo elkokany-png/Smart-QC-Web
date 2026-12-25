@@ -92,20 +92,42 @@ jobs:
           exit 1
         working-directory: mobile/android
 
-      - name: Check the APK is signed
+      - name: Sign the APK with the release key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
           APK=$(ls mobile/android/app/build/outputs/apk/release/*.apk | head -1)
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
-          echo "APK: $APK"
-          if ! "${BT}apksigner" verify "$APK"; then
-            echo "unsigned — signing with the project debug keystore"
-            KS=mobile/android/app/debug.keystore
-            "${BT}zipalign" -f 4 "$APK" "${APK%.apk}-aligned.apk"
-            "${BT}apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
-              --ks-key-alias androiddebugkey --out "$APK" "${APK%.apk}-aligned.apk"
-            rm -f "${APK%.apk}-aligned.apk"
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Configure the ANDROID_KEYSTORE_BASE64 GitHub Actions secret."
+            exit 1
           fi
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Configure the ANDROID_KEYSTORE_PASSWORD GitHub Actions secret."
+            exit 1
+          fi
+          if [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo "::error::Configure the ANDROID_KEY_ALIAS GitHub Actions secret."
+            exit 1
+          fi
+          if [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Configure the ANDROID_KEY_PASSWORD GitHub Actions secret."
+            exit 1
+          fi
+          KS="$RUNNER_TEMP/smart-qc-release.keystore"
+          ALIGNED="$RUNNER_TEMP/smart-qc-aligned.apk"
+          SIGNED="$RUNNER_TEMP/smart-qc-signed.apk"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KS"
+          "${BT}zipalign" -f 4 "$APK" "$ALIGNED"
+          "${BT}apksigner" sign --ks "$KS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --out "$SIGNED" "$ALIGNED"
+          mv "$SIGNED" "$APK"
+          rm -f "$KS" "$ALIGNED"
           "${BT}apksigner" verify --verbose --print-certs "$APK"
           "${BT}aapt" dump badging "$APK" | grep -E '^(package|application-label|sdkVersion|targetSdkVersion)' || true
           ls -l "$APK"
