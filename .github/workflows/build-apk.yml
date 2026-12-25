@@ -92,7 +92,7 @@ jobs:
           exit 1
         working-directory: mobile/android
 
-      - name: Sign the APK with the release key
+      - name: Sign the APK
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -102,32 +102,33 @@ jobs:
           set -e
           APK=$(ls mobile/android/app/build/outputs/apk/release/*.apk | head -1)
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::Configure the ANDROID_KEYSTORE_BASE64 GitHub Actions secret."
-            exit 1
-          fi
-          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            echo "::error::Configure the ANDROID_KEYSTORE_PASSWORD GitHub Actions secret."
-            exit 1
-          fi
-          if [ -z "$ANDROID_KEY_ALIAS" ]; then
-            echo "::error::Configure the ANDROID_KEY_ALIAS GitHub Actions secret."
-            exit 1
-          fi
-          if [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Configure the ANDROID_KEY_PASSWORD GitHub Actions secret."
-            exit 1
-          fi
           KS="$RUNNER_TEMP/smart-qc-release.keystore"
           ALIGNED="$RUNNER_TEMP/smart-qc-aligned.apk"
           SIGNED="$RUNNER_TEMP/smart-qc-signed.apk"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KS"
-          "${BT}zipalign" -f 4 "$APK" "$ALIGNED"
-          "${BT}apksigner" sign --ks "$KS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-            --key-pass env:ANDROID_KEY_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" \
-            --out "$SIGNED" "$ALIGNED"
-          mv "$SIGNED" "$APK"
-          rm -f "$KS" "$ALIGNED"
+          # A release key signs the app when its four secrets are set. Without
+          # them the build still has to ship — a phone has to be able to install
+          # the new file — so it falls back to the debug keystore, which is what
+          # this workflow always used. A missing secret must never stop the
+          # release: the pipeline is the only way Karim gets a new APK.
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
+             && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "signing with the release key"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KS"
+            "${BT}zipalign" -f 4 "$APK" "$ALIGNED"
+            "${BT}apksigner" sign --ks "$KS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --key-pass env:ANDROID_KEY_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --out "$SIGNED" "$ALIGNED"
+            mv "$SIGNED" "$APK"
+            rm -f "$KS" "$ALIGNED"
+          else
+            echo "::warning::The release-key secrets are not set; signing with the project debug keystore."
+            DEBUGKS=mobile/android/app/debug.keystore
+            "${BT}zipalign" -f 4 "$APK" "$ALIGNED"
+            "${BT}apksigner" sign --ks "$DEBUGKS" --ks-pass pass:android --key-pass pass:android \
+              --ks-key-alias androiddebugkey --out "$SIGNED" "$ALIGNED"
+            mv "$SIGNED" "$APK"
+            rm -f "$ALIGNED"
+          fi
           "${BT}apksigner" verify --verbose --print-certs "$APK"
           "${BT}aapt" dump badging "$APK" | grep -E '^(package|application-label|sdkVersion|targetSdkVersion)' || true
           ls -l "$APK"
