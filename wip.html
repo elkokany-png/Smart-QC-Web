@@ -4021,13 +4021,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div class="auth-field" id="authNameField" hidden>
           <label for="authName"><svg class="ic"><use href="#i-user"/></svg><span data-ar="الاسم" data-en="Name">الاسم</span></label>
           <div class="auth-input-wrap">
-            <input type="text" id="authName" autocomplete="name" autocomplete="name" placeholder="اكتب اسمك">
+            <input type="text" id="authName" autocomplete="name" placeholder="اكتب اسمك">
           </div>
         </div>
         <div class="auth-field">
           <label for="authEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</span></label>
           <div class="auth-input-wrap">
-            <input type="email" id="authEmail" autocomplete="username" autocomplete="email" dir="ltr" placeholder="name@example.com">
+            <input type="email" id="authEmail" autocomplete="username" dir="ltr" placeholder="name@example.com">
           </div>
           <div class="email-mismatch" id="emailMismatch" hidden>غير مطابق</div>
         </div>
@@ -4043,7 +4043,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div class="auth-field" id="authConfirmField" hidden>
           <label for="authConfirm"><svg class="ic"><use href="#i-check-circle"/></svg><span data-ar="تأكيد كلمة السر" data-en="Confirm password">تأكيد كلمة السر</span></label>
           <div class="auth-input-wrap">
-            <input type="password" id="authConfirm" autocomplete="new-password" autocomplete="new-password" dir="ltr" placeholder="••••••••">
+            <input type="password" id="authConfirm" autocomplete="new-password" dir="ltr" placeholder="••••••••">
           </div>
         </div>
         <button type="submit" class="save-btn auth-submit" id="authSubmit">
@@ -9531,8 +9531,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* Every tap writes its result here, inside the sheet, so
        nothing ever looks like a dead tap. */
     function setStatus(msg){
-      var el = document.getElementById("pdfStatus");
-      if(el){ el.textContent = msg; el.hidden = false; }
+      document.querySelectorAll(".pdf-status").forEach(function(el){
+        el.textContent = msg; el.hidden = false;
+      });
       toast(msg);
     }
     function downloadFile(url, name){
@@ -9628,7 +9629,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '<span>' + esc(t("دي نسخة الطباعة — دوس «فتح PDF للطباعة» واطبع من هناك، أو احفظ PDF على الجهاز واطبعه من ملفات موبايلك.",
                            "This is the print copy — tap Open PDF to print and print from there, or save the PDF to your device and print it from your phone files."))
         + '</span></div>'
-        + '<p class="pdf-status" id="pdfStatus" hidden></p>'
+        + '<p class="pdf-status" id="pdfStatusPrint" hidden></p>'
         + '<div class="pdf-actions print-view-actions">'
         + '<a class="pdf-action primary" href="' + currentPdfUrl
         + '" target="_blank" rel="noopener"><svg class="ic"><use href="#i-printer"/></svg>'
@@ -11364,7 +11365,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           var done = function(okServer){
             say(okServer
               ? (en ? "The password is changed ✓" : "\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u2713")
-              : (en ? "Changed on this phone. The server will take it next time you sign in." : "\u0627\u062a\u063a\u064a\u0631\u062a \u0639\u0644\u0649 \u0627\u0644\u062a\u0644\u064a\u0641\u0648\u0646\u060c \u0648\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0647\u064a\u062e\u062f\u0647\u0627 \u0645\u0639 \u0623\u0648\u0644 \u062f\u062e\u0648\u0644 \u062c\u062f\u064a\u062f.")), true);
+              : (en ? "Changed on this phone. The server will take it next time you sign in." : "\u0627\u062a\u063a\u064a\u0631\u062a \u0639\u0644\u0649 \u0627\u0644\u062a\u0644\u064a\u0641\u0648\u0646\u060c \u0648\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0647\u064a\u062e\u062f\u0647\u0627 \u0645\u0639 \u0623\u0648\u0644 \u062f\u062e\u0648\u0644 \u062c\u062f\u064a\u062f."), true);
           };
           try{
             if(window.__qcChangeServerPassword){

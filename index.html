@@ -4194,7 +4194,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div class="auth-field" id="authNameField" hidden>
           <label for="authName"><svg class="ic"><use href="#i-user"/></svg><span data-ar="الاسم" data-en="Name">الاسم</span></label>
           <div class="auth-input-wrap">
-            <input type="text" id="authName" autocomplete="name" autocomplete="name" placeholder="اكتب اسمك">
+            <input type="text" id="authName" autocomplete="name" placeholder="اكتب اسمك">
           </div>
         </div>
         <div class="auth-field" id="authPickerField" hidden>
@@ -4209,7 +4209,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div class="auth-field" id="authEmailField">
           <label for="authEmail"><svg class="ic"><use href="#i-mail"/></svg><span data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</span></label>
           <div class="auth-input-wrap">
-            <input type="email" id="authEmail" autocomplete="username" autocomplete="email" dir="ltr" placeholder="name@example.com">
+            <input type="email" id="authEmail" autocomplete="username" dir="ltr" placeholder="name@example.com">
           </div>
           <div class="email-mismatch" id="emailMismatch" hidden>غير مطابق</div>
         </div>
@@ -4225,7 +4225,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div class="auth-field" id="authConfirmField" hidden>
           <label for="authConfirm"><svg class="ic"><use href="#i-check-circle"/></svg><span data-ar="تأكيد كلمة السر" data-en="Confirm password">تأكيد كلمة السر</span></label>
           <div class="auth-input-wrap">
-            <input type="password" id="authConfirm" autocomplete="new-password" autocomplete="new-password" dir="ltr" placeholder="••••••••">
+            <input type="password" id="authConfirm" autocomplete="new-password" dir="ltr" placeholder="••••••••">
           </div>
         </div>
         <button type="submit" class="save-btn auth-submit" id="authSubmit">
@@ -10530,8 +10530,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* Every tap writes its result here, inside the sheet, so
        nothing ever looks like a dead tap. */
     function setStatus(msg){
-      var el = document.getElementById("pdfStatus");
-      if(el){ el.textContent = msg; el.hidden = false; }
+      document.querySelectorAll(".pdf-status").forEach(function(el){
+        el.textContent = msg; el.hidden = false;
+      });
       toast(msg);
     }
     function downloadFile(url, name){
@@ -10637,7 +10638,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '<span>' + esc(t("دي نسخة الطباعة — دوس «فتح PDF للطباعة» واطبع من هناك، أو احفظ PDF على الجهاز واطبعه من ملفات موبايلك.",
                            "This is the print copy — tap Open PDF to print and print from there, or save the PDF to your device and print it from your phone files."))
         + '</span></div>'
-        + '<p class="pdf-status" id="pdfStatus" hidden></p>'
+        + '<p class="pdf-status" id="pdfStatusPrint" hidden></p>'
         + '<div class="pdf-actions print-view-actions">'
         + '<a class="pdf-action primary" href="' + currentPdfUrl
         + '" target="_blank" rel="noopener"><svg class="ic"><use href="#i-printer"/></svg>'

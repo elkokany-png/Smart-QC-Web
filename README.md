@@ -15,6 +15,6 @@ One app, one file. `index.html` is the whole application:
   `smartqc-session-v1`, `smartqc-freellmapi`, `smartqc-theme-v1`
 
 Files: `manifest.json`, `sw.js` and the icons are the installable PWA (network-first page,
-cache `smartqc-v2`).
+cache `smartqc-v11`).
 
 Live: https://elkokany-png.github.io/Smart-QC-Web/
