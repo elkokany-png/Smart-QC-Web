@@ -4993,7 +4993,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
     window.scrollTo(0,0);
   }
-  document.querySelectorAll(".nav-item[data-page]").forEach(function(b){
+  document.querySelectorAll(".nav-item").forEach(function(b){
     b.addEventListener("click", function(){ showPage(b.getAttribute("data-page")); });
   });
   document.getElementById("bellBtn").addEventListener("click", function(){
@@ -10727,10 +10727,56 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     el.textContent = phone ? (lang==="en" ? "ع" : "EN") : (lang==="en" ? "عربي" : "English");
   }
   window.__qcLangLabel = syncLangLabel;
+  /* the hover tips and screen-reader names are written in the markup once, in
+     Arabic, so a page switched to English kept Arabic tooltips on the sidebar,
+     the bell, the theme button and the zoom buttons. Each one remembers its
+     Arabic text on first use and follows the language like the visible labels. */
+  var CHROME_LABELS = {
+    "الإشعارات": "Notifications",
+    "الوضع الداكن": "Dark mode",
+    "تبديل الوضع الداكن والفاتح": "Switch between dark and light",
+    "تصغير": "Zoom out",
+    "تصغير الصفحة": "Zoom out",
+    "تكبير": "Zoom in",
+    "تكبير الصفحة": "Zoom in",
+    "إخفاء المساعد": "Hide the assistant"
+  };
+  function syncChromeLabels(){
+    try{
+      document.querySelectorAll("[title],[aria-label]").forEach(function(el){
+        ["title","aria-label"].forEach(function(attr){
+          if(!el.hasAttribute(attr)) return;
+          var v = el.getAttribute(attr);
+          if(!v) return;
+          if(!el.hasAttribute("data-ar-label") && CHROME_LABELS[v]){
+            el.setAttribute("data-ar-label", v);
+            el.setAttribute(attr, lang==="en" ? CHROME_LABELS[v] : v);
+            return;
+          }
+          if(el.hasAttribute("data-ar-label")){
+            var ar = el.getAttribute("data-ar-label");
+            el.setAttribute(attr, lang==="en" ? (CHROME_LABELS[ar] || v) : ar);
+          }
+        });
+      });
+      /* the sidebar entries carry the Arabic label as their tooltip */
+      document.querySelectorAll(".nav-item").forEach(function(b){
+        var sp = b.querySelector("span");
+        if(!sp) return;
+        if(!b.hasAttribute("data-ar-label")) b.setAttribute("data-ar-label", (sp.textContent||"").trim());
+        b.title = lang==="en" ? (sp.textContent||"").trim() : (b.getAttribute("data-ar-label")||"");
+      });
+    }catch(e){}
+  }
+  window.__qcSyncChromeLabels = syncChromeLabels;
   function applyLang(){
     document.documentElement.lang = lang;
     document.documentElement.dir = lang==="en" ? "ltr" : "rtl";
     syncLangLabel();
+    syncChromeLabels();
+    /* the section list is redrawn after this point, so the tooltips are taken
+       from the fresh labels once that redraw has happened */
+    setTimeout(syncChromeLabels, 60);
     syncThemeButtons();
     document.title = lang==="en" ? "Smart QC — Quality Control System" : "Smart QC — نظام ضبط الجودة";
     document.getElementById("aiFab").setAttribute("aria-label", aiOpen
@@ -11046,7 +11092,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   function applyPermissionUI(){
     renderCustomNav();
-    document.querySelectorAll(".nav-item[data-page]").forEach(function(b){
+    document.querySelectorAll(".nav-item").forEach(function(b){
       b.hidden = !canSeeSection(currentUser, b.getAttribute("data-page"));
     });
     applyNavOverflow();
@@ -16693,7 +16739,7 @@ if('serviceWorker' in navigator){
       + '<option value="text">' + L("نص","Text") + '</option><option value="number">' + L("رقم","Number") + '</option>'
       + '<option value="date">' + L("تاريخ","Date") + '</option><option value="yesno">' + L("نعم/لا","Yes/No") + '</option>'
       + '</select>'
-      + '<select id="fleNewIcon" aria-label="علامة الخانة">'
+      + '<select id="fleNewIcon" aria-label="' + L("علامة الخانة","Field icon") + '">'
       + '<option value="#i-list">' + L("قائمة","List") + '</option><option value="#i-tag">' + L("تصنيف","Type") + '</option>'
       + '<option value="#i-user">' + L("شخص","Person") + '</option><option value="#i-box">' + L("منتج","Product") + '</option>'
       + '<option value="#i-clock">' + L("وقت","Time") + '</option><option value="#i-alert">' + L("تنبيه","Alert") + '</option>'
