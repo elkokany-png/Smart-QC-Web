@@ -3326,8 +3326,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
            with you on every page; drag that circle down to the
            X at the very bottom to delete it, and it comes back
            as this square again. -->
-      <h2 class="section-title"><svg class="ic"><use href="#i-layers"/></svg><span data-ar="وصول سريع" data-en="Quick access">وصول سريع</span></h2>
-      <div class="quick-grid" id="quickGrid"></div>
+      <!-- وصول سريع اتشال بطلب كريم ٢٥ ديسمبر ٢٠٢٦ -->
 
       <!-- اللي مسجل دخوله وتسجيل الخروج: آخر حاجة في الصفحة
            الرئيسية تحت خالص، ومش بيظهروا في أي صفحة تانية -->
@@ -8000,7 +7999,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       if(b.ai) return -1;
       return navOrderIndex(a.page) - navOrderIndex(b.page);
     });
-    qg.innerHTML = quickItems.map(function(q){
+    if(qg) qg.innerHTML = quickItems.map(function(q){
       if(q.ai){
         return '<button type="button" class="quick-item" id="aiHomeEntry"'
           + (aiSummoned ? " hidden" : "")
@@ -8013,7 +8012,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '<svg class="ic"><use href="' + q.icon + '"/></svg>'
         + '<span>' + esc(q.label) + '</span></button>';
     }).join("");
-    qg.querySelectorAll("[data-go]").forEach(function(b){
+    if(qg) qg.querySelectorAll("[data-go]").forEach(function(b){
       b.addEventListener("click", function(){ showPage(b.getAttribute("data-go")); });
     });
     var aiEntry = document.getElementById("aiHomeEntry");
@@ -10802,6 +10801,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   document.getElementById("langBtn").addEventListener("click", function(){
     lang = lang==="ar" ? "en" : "ar";
     applyLang();
+    /* the choice belongs to this device: save it at once, otherwise a refresh
+       reads the older saved copy (Arabic) and the page flips back */
+    try{ persistSoon(); }catch(e){}
   });
 
   /* ============================================================
@@ -14691,6 +14693,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     try{ keepY = window.scrollY || document.documentElement.scrollTop || 0; }catch(e){}
     try{
       window.__qcRemoteApplying = true;
+      /* the language is this device's own choice, never the other device's:
+         a copy that arrives from the cloud must not switch the page back */
+      payload.lang = lang;
       storeSet(DATA_STORE, JSON.stringify(payload));
       loadPersisted();
       persistHash = "";
