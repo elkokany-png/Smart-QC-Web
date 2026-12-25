@@ -1286,11 +1286,9 @@ html[dir="ltr"] .ai-voice-row[aria-checked="true"] .ai-switch::after{transform:t
    with Karim on every page. Dragging the circle right down to
    the X that appears at the very bottom deletes the circle;
    dragging it away from the X again brings it back unharmed,
-   and after deleting it, the assistant is waiting on the home
-   page — tap it there and the circle returns. ===== */
-/* the assistant square in the quick-access grid hides while
-   the floating circle is out, and returns when it is deleted */
-.quick-item[hidden],.ai-fab[hidden]{display:none !important}
+   and after deleting it, tap the assistant in the menu and
+   the circle returns. ===== */
+.ai-fab[hidden]{display:none !important}
 @keyframes aiPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
 .ai-fab.pop{animation:aiPop .32s ease}
 .ai-fab.over-dismiss{transform:scale(.82)}
@@ -3319,15 +3317,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </div>
       </div>
       <div id="homeCharts"></div>
-
-      <!-- The AI assistant is a square tile in the quick-access
-           grid below, like every other square — no wide banner.
-           Tap it and it turns into a floating circle that stays
-           with you on every page; drag that circle down to the
-           X at the very bottom to delete it, and it comes back
-           as this square again. -->
-      <h2 class="section-title"><svg class="ic"><use href="#i-layers"/></svg><span data-ar="وصول سريع" data-en="Quick access">وصول سريع</span></h2>
-      <div class="quick-grid" id="quickGrid"></div>
 
       <!-- اللي مسجل دخوله وتسجيل الخروج: آخر حاجة في الصفحة
            الرئيسية تحت خالص، ومش بيظهروا في أي صفحة تانية -->
@@ -7389,8 +7378,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      in the panel head, or Escape to close the panel. Dragging the
      circle right down to the X at the very bottom and letting go
      deletes the circle; dragging it away from the X again keeps
-     it. After deleting, the assistant is back on the home page,
-     and tapping it there brings the circle back. */
+     it. After deleting, tapping the assistant in the side menu
+     brings the circle back. */
   var aiOpen = false;
   var aiSummoned = false;
   /* the assistant follows its permission dot like every other section: with
@@ -7400,9 +7389,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   function syncAiEntry(){
     var ok = aiAllowed();
-    var entry = document.getElementById("aiHomeEntry");
     var fab = document.getElementById("aiFab");
-    if(entry) entry.hidden = !ok || aiSummoned;
     if(fab) fab.hidden = !ok || !aiSummoned;
     if(!ok){
       var panel = document.getElementById("aiPanel");
@@ -7428,6 +7415,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       toast(t("المساعد بقى دايرة معاك في كل الصفحات — دوس عليها عشان تفتحه، واسحبها لتحت عند علامة X عشان تمسحها",
               "The assistant is now a circle with you on every page — tap it to open it, and drag it down to the X to remove it"));
   }
+  window.__qcSummonAi = summonAi;
   function dismissAi(){
     var fab = document.getElementById("aiFab");
     setAiPanel(false);
@@ -7435,8 +7423,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("aiDismissTarget").classList.remove("show", "armed");
     fab.classList.remove("dismissing", "over-dismiss", "dragging", "pop");
     syncAiEntry();
-    toast(t("اتمسحت الدايرة — المساعد موجود في الصفحة الرئيسية، دوس عليه هناك وهيرجع لك تاني",
-            "The circle is removed — the assistant is on the home page; tap it there and it will come back"));
+    toast(t("اتمسحت الدايرة — المساعد موجود في القائمة، دوس عليه هناك وهيرجع لك تاني",
+            "The circle is removed — the assistant is in the menu; tap it there and it will come back"));
   }
   var chatRendered = false;
   function setAiPanel(open){
@@ -7957,18 +7945,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
 
   /* ---------- Home ---------- */
-  var QUICK = [
-    {page:"inspect",   icon:"#i-clipboard", ar:"فحص",       en:"Inspect"},
-    {page:"ncr",       icon:"#i-file",      ar:"NCR",       en:"NCR"},
-    {page:"records",   icon:"#i-history",   ar:"السجل",     en:"Records"},
-    {page:"analysis",  icon:"#i-chart",     ar:"التحليل",   en:"Analysis"},
-    {page:"returns",   icon:"#i-return",    ar:"الارتجاع",en:"Returns"},
-    {page:"complaints",icon:"#i-complaint", ar:"شكاوى",     en:"Complaints"},
-    {page:"audit",     icon:"#i-audit",     ar:"تدقيق",     en:"Audit"},
-    {page:"reports",   icon:"#i-file",      ar:"تقارير",    en:"Reports"},
-    {page:"accounts",  icon:"#i-users",     ar:"الحسابات",  en:"Accounts"},
-    {ai:true,          icon:"#i-bot",       ar:"المساعد الذكي", en:"Smart Assistant"}
-  ];
   function renderHome(){
     var homeRecords = visibleRecords("home");
     var o = totalsOf(homeRecords);
@@ -7981,43 +7957,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(hr) hr.textContent = (o.inspected ? Math.round(o.accepted / o.inspected * 100) : 0) + "%";
     var hd = document.getElementById("homeToday");
     if(hd) hd.textContent = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG");
-
-    var qg = document.getElementById("quickGrid");
-    var quickItems = QUICK.filter(function(q){
-      return q.ai ? canSeeSection(currentUser, "assistant")
-        : canSeeSection(currentUser, q.page);
-    }).map(function(q){
-      return {page:q.page || "", icon:q.icon, ai:!!q.ai,
-              label:lang === "en" ? q.en : q.ar};
-    });
-    (customPages || []).forEach(function(cp){
-      if(canSeeSection(currentUser, cp.id))
-        quickItems.push({page:cp.id, icon:"#i-layers", ai:false,
-                         label:cp.name});
-    });
-    quickItems.sort(function(a, b){
-      if(a.ai) return 1;
-      if(b.ai) return -1;
-      return navOrderIndex(a.page) - navOrderIndex(b.page);
-    });
-    qg.innerHTML = quickItems.map(function(q){
-      if(q.ai){
-        return '<button type="button" class="quick-item" id="aiHomeEntry"'
-          + (aiSummoned ? " hidden" : "")
-          + ' aria-label="' + esc(t("المساعد الذكي — دوس عليه وهيتحول لدايرة تفضل معاك",
-              "Smart Assistant — tap it and it becomes a circle that stays with you")) + '">'
-          + '<svg class="ic"><use href="' + q.icon + '"/></svg>'
-          + '<span>' + esc(q.label) + '</span></button>';
-      }
-      return '<button type="button" class="quick-item" data-go="' + q.page + '">'
-        + '<svg class="ic"><use href="' + q.icon + '"/></svg>'
-        + '<span>' + esc(q.label) + '</span></button>';
-    }).join("");
-    qg.querySelectorAll("[data-go]").forEach(function(b){
-      b.addEventListener("click", function(){ showPage(b.getAttribute("data-go")); });
-    });
-    var aiEntry = document.getElementById("aiHomeEntry");
-    if(aiEntry) aiEntry.addEventListener("click", summonAi);
 
     /* ERP-style charts on the home page: app colours outside,
        varied colours inside the charts only. Real data or zeros. */
@@ -10741,10 +10680,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("aiFab").title = t(
       "دوس عشان تفتح المساعد، واسحب الدايرة لتحت عند علامة X عشان تمسحها",
       "Tap to open the assistant; drag the circle down to the X to remove it");
-    var aiHomeEntryEl = document.getElementById("aiHomeEntry");
-    if(aiHomeEntryEl) aiHomeEntryEl.setAttribute("aria-label", t(
-      "المساعد الذكي — دوس عليه وهيتحول لدايرة تفضل معاك",
-      "Smart Assistant — tap it and it becomes a circle that stays with you"));
     document.getElementById("aiClose").setAttribute("aria-label", t("إغلاق المساعد","Close the assistant"));
     document.getElementById("chatInput").placeholder = t("اكتب سؤالك هنا…","Type your question here…");
     syncAiMode();
@@ -15629,7 +15564,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 </script>
 
 <script>/* keep the assistant ball the same size on the glass at any zoom,
-   and show it from the first load instead of waiting for the home tile */
+   and show it from the first load */
 (function(){
   var root=document.documentElement;
   function k(){ var v=(window.visualViewport && visualViewport.scale) || 1;
@@ -15654,8 +15589,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   window.addEventListener('orientationchange', setK);
   if(window.visualViewport){ visualViewport.addEventListener('resize', setK); visualViewport.addEventListener('scroll', setK); }
   function showBall(){
-    var fab=document.getElementById('aiFab'), entry=document.getElementById('aiHomeEntry');
-    if(fab && fab.hidden && entry){ entry.click(); }
+    var fab=document.getElementById('aiFab');
+    if(fab && fab.hidden && window.__qcSummonAi){ window.__qcSummonAi(); }
     setK();
   }
   setTimeout(showBall, 700); setTimeout(showBall, 1600);
@@ -15736,9 +15671,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return;
     }
     var fab=document.getElementById('aiFab');
-    if(fab && fab.hidden){
-      var entry=document.getElementById('aiHomeEntry');
-      if(entry) entry.click();
+    if(fab && fab.hidden && window.__qcSummonAi){
+      window.__qcSummonAi();
     }
     setTimeout(function(){
       var f=document.getElementById('aiFab');
