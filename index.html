@@ -1286,9 +1286,11 @@ html[dir="ltr"] .ai-voice-row[aria-checked="true"] .ai-switch::after{transform:t
    with Karim on every page. Dragging the circle right down to
    the X that appears at the very bottom deletes the circle;
    dragging it away from the X again brings it back unharmed,
-   and after deleting it, tap the assistant in the menu and
-   the circle returns. ===== */
-.ai-fab[hidden]{display:none !important}
+   and after deleting it, the assistant is waiting on the home
+   page — tap it there and the circle returns. ===== */
+/* the assistant square in the quick-access grid hides while
+   the floating circle is out, and returns when it is deleted */
+.quick-item[hidden],.ai-fab[hidden]{display:none !important}
 @keyframes aiPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
 .ai-fab.pop{animation:aiPop .32s ease}
 .ai-fab.over-dismiss{transform:scale(.82)}
@@ -3317,6 +3319,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </div>
       </div>
       <div id="homeCharts"></div>
+
+      <!-- The AI assistant is a square tile in the quick-access
+           grid below, like every other square — no wide banner.
+           Tap it and it turns into a floating circle that stays
+           with you on every page; drag that circle down to the
+           X at the very bottom to delete it, and it comes back
+           as this square again. -->
+      <h2 class="section-title"><svg class="ic"><use href="#i-layers"/></svg><span data-ar="وصول سريع" data-en="Quick access">وصول سريع</span></h2>
+      <div class="quick-grid" id="quickGrid"></div>
 
       <!-- اللي مسجل دخوله وتسجيل الخروج: آخر حاجة في الصفحة
            الرئيسية تحت خالص، ومش بيظهروا في أي صفحة تانية -->
@@ -7378,8 +7389,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      in the panel head, or Escape to close the panel. Dragging the
      circle right down to the X at the very bottom and letting go
      deletes the circle; dragging it away from the X again keeps
-     it. After deleting, tapping the assistant in the side menu
-     brings the circle back. */
+     it. After deleting, the assistant is back on the home page,
+     and tapping it there brings the circle back. */
   var aiOpen = false;
   var aiSummoned = false;
   /* the assistant follows its permission dot like every other section: with
@@ -7389,7 +7400,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   function syncAiEntry(){
     var ok = aiAllowed();
+    var entry = document.getElementById("aiHomeEntry");
     var fab = document.getElementById("aiFab");
+    if(entry) entry.hidden = !ok || aiSummoned;
     if(fab) fab.hidden = !ok || !aiSummoned;
     if(!ok){
       var panel = document.getElementById("aiPanel");
@@ -7415,7 +7428,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       toast(t("المساعد بقى دايرة معاك في كل الصفحات — دوس عليها عشان تفتحه، واسحبها لتحت عند علامة X عشان تمسحها",
               "The assistant is now a circle with you on every page — tap it to open it, and drag it down to the X to remove it"));
   }
-  window.__qcSummonAi = summonAi;
   function dismissAi(){
     var fab = document.getElementById("aiFab");
     setAiPanel(false);
@@ -7423,8 +7435,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("aiDismissTarget").classList.remove("show", "armed");
     fab.classList.remove("dismissing", "over-dismiss", "dragging", "pop");
     syncAiEntry();
-    toast(t("اتمسحت الدايرة — المساعد موجود في القائمة، دوس عليه هناك وهيرجع لك تاني",
-            "The circle is removed — the assistant is in the menu; tap it there and it will come back"));
+    toast(t("اتمسحت الدايرة — المساعد موجود في الصفحة الرئيسية، دوس عليه هناك وهيرجع لك تاني",
+            "The circle is removed — the assistant is on the home page; tap it there and it will come back"));
   }
   var chatRendered = false;
   function setAiPanel(open){
@@ -7945,6 +7957,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
 
   /* ---------- Home ---------- */
+  var QUICK = [
+    {page:"inspect",   icon:"#i-clipboard", ar:"فحص",       en:"Inspect"},
+    {page:"ncr",       icon:"#i-file",      ar:"NCR",       en:"NCR"},
+    {page:"records",   icon:"#i-history",   ar:"السجل",     en:"Records"},
+    {page:"analysis",  icon:"#i-chart",     ar:"التحليل",   en:"Analysis"},
+    {page:"returns",   icon:"#i-return",    ar:"الارتجاع",en:"Returns"},
+    {page:"complaints",icon:"#i-complaint", ar:"شكاوى",     en:"Complaints"},
+    {page:"audit",     icon:"#i-audit",     ar:"تدقيق",     en:"Audit"},
+    {page:"reports",   icon:"#i-file",      ar:"تقارير",    en:"Reports"},
+    {page:"accounts",  icon:"#i-users",     ar:"الحسابات",  en:"Accounts"},
+    {ai:true,          icon:"#i-bot",       ar:"المساعد الذكي", en:"Smart Assistant"}
+  ];
   function renderHome(){
     var homeRecords = visibleRecords("home");
     var o = totalsOf(homeRecords);
@@ -7957,6 +7981,43 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(hr) hr.textContent = (o.inspected ? Math.round(o.accepted / o.inspected * 100) : 0) + "%";
     var hd = document.getElementById("homeToday");
     if(hd) hd.textContent = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG");
+
+    var qg = document.getElementById("quickGrid");
+    var quickItems = QUICK.filter(function(q){
+      return q.ai ? canSeeSection(currentUser, "assistant")
+        : canSeeSection(currentUser, q.page);
+    }).map(function(q){
+      return {page:q.page || "", icon:q.icon, ai:!!q.ai,
+              label:lang === "en" ? q.en : q.ar};
+    });
+    (customPages || []).forEach(function(cp){
+      if(canSeeSection(currentUser, cp.id))
+        quickItems.push({page:cp.id, icon:"#i-layers", ai:false,
+                         label:cp.name});
+    });
+    quickItems.sort(function(a, b){
+      if(a.ai) return 1;
+      if(b.ai) return -1;
+      return navOrderIndex(a.page) - navOrderIndex(b.page);
+    });
+    qg.innerHTML = quickItems.map(function(q){
+      if(q.ai){
+        return '<button type="button" class="quick-item" id="aiHomeEntry"'
+          + (aiSummoned ? " hidden" : "")
+          + ' aria-label="' + esc(t("المساعد الذكي — دوس عليه وهيتحول لدايرة تفضل معاك",
+              "Smart Assistant — tap it and it becomes a circle that stays with you")) + '">'
+          + '<svg class="ic"><use href="' + q.icon + '"/></svg>'
+          + '<span>' + esc(q.label) + '</span></button>';
+      }
+      return '<button type="button" class="quick-item" data-go="' + q.page + '">'
+        + '<svg class="ic"><use href="' + q.icon + '"/></svg>'
+        + '<span>' + esc(q.label) + '</span></button>';
+    }).join("");
+    qg.querySelectorAll("[data-go]").forEach(function(b){
+      b.addEventListener("click", function(){ showPage(b.getAttribute("data-go")); });
+    });
+    var aiEntry = document.getElementById("aiHomeEntry");
+    if(aiEntry) aiEntry.addEventListener("click", summonAi);
 
     /* ERP-style charts on the home page: app colours outside,
        varied colours inside the charts only. Real data or zeros. */
@@ -10680,6 +10741,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("aiFab").title = t(
       "دوس عشان تفتح المساعد، واسحب الدايرة لتحت عند علامة X عشان تمسحها",
       "Tap to open the assistant; drag the circle down to the X to remove it");
+    var aiHomeEntryEl = document.getElementById("aiHomeEntry");
+    if(aiHomeEntryEl) aiHomeEntryEl.setAttribute("aria-label", t(
+      "المساعد الذكي — دوس عليه وهيتحول لدايرة تفضل معاك",
+      "Smart Assistant — tap it and it becomes a circle that stays with you"));
     document.getElementById("aiClose").setAttribute("aria-label", t("إغلاق المساعد","Close the assistant"));
     document.getElementById("chatInput").placeholder = t("اكتب سؤالك هنا…","Type your question here…");
     syncAiMode();
@@ -15564,7 +15629,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 </script>
 
 <script>/* keep the assistant ball the same size on the glass at any zoom,
-   and show it from the first load */
+   and show it from the first load instead of waiting for the home tile */
 (function(){
   var root=document.documentElement;
   function k(){ var v=(window.visualViewport && visualViewport.scale) || 1;
@@ -15589,8 +15654,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   window.addEventListener('orientationchange', setK);
   if(window.visualViewport){ visualViewport.addEventListener('resize', setK); visualViewport.addEventListener('scroll', setK); }
   function showBall(){
-    var fab=document.getElementById('aiFab');
-    if(fab && fab.hidden && window.__qcSummonAi){ window.__qcSummonAi(); }
+    var fab=document.getElementById('aiFab'), entry=document.getElementById('aiHomeEntry');
+    if(fab && fab.hidden && entry){ entry.click(); }
     setK();
   }
   setTimeout(showBall, 700); setTimeout(showBall, 1600);
@@ -15671,8 +15736,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return;
     }
     var fab=document.getElementById('aiFab');
-    if(fab && fab.hidden && window.__qcSummonAi){
-      window.__qcSummonAi();
+    if(fab && fab.hidden){
+      var entry=document.getElementById('aiHomeEntry');
+      if(entry) entry.click();
     }
     setTimeout(function(){
       var f=document.getElementById('aiFab');
@@ -16526,12 +16592,14 @@ if('serviceWorker' in navigator){
    Hiding a field hides it from the form only. Values already saved in old
    records stay in those records, and the field can be shown again any time. */
 (function(){
+  function en(){ return document.documentElement.lang === "en"; }
+  function L(a,b){ return en() ? b : a; }
   var FORMS = [
-    { key: "inspect",   name: "نموذج الفحص" },
-    { key: "ncr",       name: "نموذج NCR" },
-    { key: "return",    name: "طلب الرد والارتجاع" },
-    { key: "complaint", name: "الشكاوى" },
-    { key: "audit",     name: "التدقيق الداخلي" }
+    { key: "inspect",   ar: "نموذج الفحص",        en: "Inspection form" },
+    { key: "ncr",       ar: "نموذج NCR",          en: "NCR form" },
+    { key: "return",    ar: "طلب الرد والارتجاع", en: "Return request" },
+    { key: "complaint", ar: "الشكاوى",            en: "Complaints" },
+    { key: "audit",     ar: "التدقيق الداخلي",    en: "Internal audit" }
   ];
   var overlay = null, current = "inspect";
 
@@ -16562,6 +16630,16 @@ if('serviceWorker' in navigator){
 
   function draw(){
     if(!overlay) return;
+    /* the panel's own head is written once, so the language switch refreshes it
+       here — the body below is redrawn anyway */
+    var panel = overlay.querySelector(".fle-panel");
+    if(panel) panel.setAttribute("aria-label", L("تخطيط النماذج","Form layout"));
+    var titleEl = overlay.querySelector(".fle-title");
+    if(titleEl) titleEl.textContent = L("تخطيط النماذج","Form layout");
+    var noteEl = overlay.querySelector(".fle-note");
+    if(noteEl) noteEl.textContent = L("رتّب الخانات، غيّر اسمها، أو خبّي اللي مش محتاجه. اللي بتخبّيه بيتشال من النموذج بس، والبيانات القديمة بتفضل في السجلات.","Reorder the fields, rename them, or hide what you do not need. A hidden field leaves the form only; the data already saved stays in the records.");
+    var closeEl = overlay.querySelector(".fle-close");
+    if(closeEl) closeEl.setAttribute("aria-label", L("إغلاق","Close"));
     var all = model();
     var f = FORMS.filter(function(x){ return x.key === current; })[0] || FORMS[0];
     var data = all[f.key];
@@ -16569,59 +16647,59 @@ if('serviceWorker' in navigator){
     var byId = {};
     data.fields.forEach(function(x){ byId[x.id] = x; });
     var tabs = FORMS.map(function(x){
-      return '<button type="button" class="fle-tab' + (x.key === current ? ' sel' : '') + '" data-tab="' + x.key + '">' + esc2(x.name) + '</button>';
+      return '<button type="button" class="fle-tab' + (x.key === current ? ' sel' : '') + '" data-tab="' + x.key + '">' + esc2(L(x.ar, x.en)) + '</button>';
     }).join("");
     var rows = lay.order.map(function(id, i){
       var label = (lay.labels[id] || (byId[id] ? byId[id].label : id) || id);
       var hidden = !!lay.hidden[id];
       return '<div class="fle-row' + (hidden ? ' off' : '') + '">'
         + '<input class="fle-name" data-rename="' + esc2(id) + '" value="' + esc2(label) + '">'
-        + '<button type="button" class="fle-btn" data-up="' + esc2(id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="فوق">▲</button>'
-        + '<button type="button" class="fle-btn" data-down="' + esc2(id) + '"' + (i === lay.order.length - 1 ? ' disabled' : '') + ' aria-label="تحت">▼</button>'
-        + '<button type="button" class="fle-btn eye' + (hidden ? ' off' : '') + '" data-toggle="' + esc2(id) + '" aria-label="إظهار أو إخفاء">' + (hidden ? 'مخفي' : 'ظاهر') + '</button>'
+        + '<button type="button" class="fle-btn" data-up="' + esc2(id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="' + L("فوق","Up") + '">▲</button>'
+        + '<button type="button" class="fle-btn" data-down="' + esc2(id) + '"' + (i === lay.order.length - 1 ? ' disabled' : '') + ' aria-label="' + L("تحت","Down") + '">▼</button>'
+        + '<button type="button" class="fle-btn eye' + (hidden ? ' off' : '') + '" data-toggle="' + esc2(id) + '" aria-label="' + L("إظهار أو إخفاء","Show or hide") + '">' + (hidden ? L("مخفي","Hidden") : L("ظاهر","Shown")) + '</button>'
         + '</div>';
     }).join("");
-    var ICONS = [["#i-list","قائمة"],["#i-tag","تصنيف العيب"],["#i-user","شخص"],["#i-box","منتج"],
-      ["#i-clock","وقت"],["#i-alert","تنبيه"],["#i-target","هدف"],["#i-wrench","إصلاح"],
-      ["#i-shield","حماية"],["#i-layers","طبقات"],["#i-calendar","تاريخ"],["#i-barcode","باركود"]];
-    var STYLES = [["","عادي"],["strong","بارز"],["compact","صغير"]];
+    var ICONS = [["#i-list",L("قائمة","List")],["#i-tag",L("تصنيف العيب","Defect type")],["#i-user",L("شخص","Person")],["#i-box",L("منتج","Product")],
+      ["#i-clock",L("وقت","Time")],["#i-alert",L("تنبيه","Alert")],["#i-target",L("هدف","Target")],["#i-wrench",L("إصلاح","Fix")],
+      ["#i-shield",L("حماية","Protection")],["#i-layers",L("طبقات","Layers")],["#i-calendar",L("تاريخ","Date")],["#i-barcode",L("باركود","Barcode")]];
+    var STYLES = [["",L("عادي","Normal")],["strong",L("بارز","Bold")],["compact",L("صغير","Small")]];
     var customs = lay.custom.map(function(cf){
-      var iconSel = '<select class="fle-sel" data-cicon="' + esc2(cf.id) + '" aria-label="علامة الخانة">'
+      var iconSel = '<select class="fle-sel" data-cicon="' + esc2(cf.id) + '" aria-label="' + L("علامة الخانة","Field icon") + '">'
         + ICONS.map(function(ic){
             return '<option value="' + ic[0] + '"' + ((cf.icon || "#i-list") === ic[0] ? ' selected' : '') + '>' + ic[1] + '</option>';
           }).join("") + '</select>';
-      var styleSel = '<select class="fle-sel" data-cstyle="' + esc2(cf.id) + '" aria-label="شكل الخانة">'
+      var styleSel = '<select class="fle-sel" data-cstyle="' + esc2(cf.id) + '" aria-label="' + L("شكل الخانة","Field style") + '">'
         + STYLES.map(function(st){
             return '<option value="' + st[0] + '"' + ((cf.style || "") === st[0] ? ' selected' : '') + '>' + st[1] + '</option>';
           }).join("") + '</select>';
       return '<div class="fle-row custom">'
         + '<input class="fle-name" data-crename="' + esc2(cf.id) + '" value="' + esc2(cf.label) + '">'
         + iconSel + styleSel
-        + '<span class="fle-type">' + esc2(cf.type === 'number' ? 'رقم' : cf.type === 'date' ? 'تاريخ' : cf.type === 'yesno' ? 'نعم/لا' : 'نص') + '</span>'
-        + '<button type="button" class="fle-btn del" data-delcf="' + esc2(cf.id) + '" aria-label="حذف">✕</button>'
+        + '<span class="fle-type">' + esc2(cf.type === 'number' ? L('رقم','Number') : cf.type === 'date' ? L('تاريخ','Date') : cf.type === 'yesno' ? L('نعم/لا','Yes/No') : L('نص','Text')) + '</span>'
+        + '<button type="button" class="fle-btn del" data-delcf="' + esc2(cf.id) + '" aria-label="' + L("حذف","Delete") + '">✕</button>'
         + '</div>';
     }).join("");
     overlay.querySelector(".fle-body").innerHTML =
         '<div class="fle-tabs">' + tabs + '</div>'
-      + '<div class="fle-sub">ضيف خانة من عندك</div>'
+      + '<div class="fle-sub">' + L("ضيف خانة من عندك","Add a field of your own") + '</div>'
       + '<div class="fle-add">'
-      + '<input id="fleNewLabel" type="text" placeholder="اسم الخانة الجديدة" aria-label="اسم الخانة الجديدة">'
-      + '<select id="fleNewType" aria-label="نوع الخانة">'
-      + '<option value="text">نص</option><option value="number">رقم</option>'
-      + '<option value="date">تاريخ</option><option value="yesno">نعم/لا</option>'
+      + '<input id="fleNewLabel" type="text" placeholder="' + L("اسم الخانة الجديدة","New field name") + '" aria-label="' + L("اسم الخانة الجديدة","New field name") + '">'
+      + '<select id="fleNewType" aria-label="' + L("نوع الخانة","Field type") + '">'
+      + '<option value="text">' + L("نص","Text") + '</option><option value="number">' + L("رقم","Number") + '</option>'
+      + '<option value="date">' + L("تاريخ","Date") + '</option><option value="yesno">' + L("نعم/لا","Yes/No") + '</option>'
       + '</select>'
       + '<select id="fleNewIcon" aria-label="علامة الخانة">'
-      + '<option value="#i-list">قائمة</option><option value="#i-tag">تصنيف</option>'
-      + '<option value="#i-user">شخص</option><option value="#i-box">منتج</option>'
-      + '<option value="#i-clock">وقت</option><option value="#i-alert">تنبيه</option>'
-      + '<option value="#i-target">هدف</option><option value="#i-wrench">إصلاح</option>'
-      + '<option value="#i-shield">حماية</option><option value="#i-layers">طبقات</option>'
-      + '<option value="#i-calendar">تاريخ</option><option value="#i-barcode">باركود</option>'
+      + '<option value="#i-list">' + L("قائمة","List") + '</option><option value="#i-tag">' + L("تصنيف","Type") + '</option>'
+      + '<option value="#i-user">' + L("شخص","Person") + '</option><option value="#i-box">' + L("منتج","Product") + '</option>'
+      + '<option value="#i-clock">' + L("وقت","Time") + '</option><option value="#i-alert">' + L("تنبيه","Alert") + '</option>'
+      + '<option value="#i-target">' + L("هدف","Target") + '</option><option value="#i-wrench">' + L("إصلاح","Fix") + '</option>'
+      + '<option value="#i-shield">' + L("حماية","Protection") + '</option><option value="#i-layers">' + L("طبقات","Layers") + '</option>'
+      + '<option value="#i-calendar">' + L("تاريخ","Date") + '</option><option value="#i-barcode">' + L("باركود","Barcode") + '</option>'
       + '</select>'
-      + '<button type="button" class="fle-addbtn" id="fleAdd">إضافة خانة</button>'
+      + '<button type="button" class="fle-addbtn" id="fleAdd">' + L("إضافة خانة","Add field") + '</button>'
       + '</div>'
-      + '<div class="fle-list">' + rows + (customs ? '<div class="fle-sub">خانات ضفتها بنفسك</div>' + customs : '') + '</div>'
-      + '<div class="fle-foot"><button type="button" class="fle-reset" id="fleReset">رجّع النموذج زي الأصل</button></div>';
+      + '<div class="fle-list">' + rows + (customs ? '<div class="fle-sub">' + L("خانات ضفتها بنفسك","Fields you added") + '</div>' + customs : '') + '</div>'
+      + '<div class="fle-foot"><button type="button" class="fle-reset" id="fleReset">' + L("رجّع النموذج زي الأصل","Reset the form") + '</button></div>';
     wire();
   }
 
@@ -16709,10 +16787,10 @@ if('serviceWorker' in navigator){
     if(!overlay){
       overlay = document.createElement("div");
       overlay.className = "fle-overlay";
-      overlay.innerHTML = '<div class="fle-panel" role="dialog" aria-label="تخطيط النماذج">'
-        + '<div class="fle-head"><span class="fle-title">تخطيط النماذج</span>'
-        + '<button type="button" class="fle-close" aria-label="إغلاق">✕</button></div>'
-        + '<p class="fle-note">رتّب الخانات، غيّر اسمها، أو خبّي اللي مش محتاجه. اللي بتخبّيه بيتشال من النموذج بس، والبيانات القديمة بتفضل في السجلات.</p>'
+      overlay.innerHTML = '<div class="fle-panel" role="dialog" aria-label="' + L("تخطيط النماذج","Form layout") + '">'
+        + '<div class="fle-head"><span class="fle-title">' + L("تخطيط النماذج","Form layout") + '</span>'
+        + '<button type="button" class="fle-close" aria-label="' + L("إغلاق","Close") + '">✕</button></div>'
+        + '<p class="fle-note">' + L("رتّب الخانات، غيّر اسمها، أو خبّي اللي مش محتاجه. اللي بتخبّيه بيتشال من النموذج بس، والبيانات القديمة بتفضل في السجلات.","Reorder the fields, rename them, or hide what you do not need. A hidden field leaves the form only; the data already saved stays in the records.") + '</p>'
         + '<div class="fle-body"></div></div>';
       document.body.appendChild(overlay);
     }
@@ -16736,14 +16814,25 @@ if('serviceWorker' in navigator){
     var card = document.createElement("div");
     card.id = "fleEntry";
     card.className = "card fle-entry";
-    card.innerHTML = '<div class="fle-entry-t"><svg class="ic"><use href="#i-list"/></svg><span>تخطيط النماذج</span></div>'
-      + '<p>رتّب خانات أي نموذج، غيّر أسمائها، خبّي اللي مش محتاجه، وضيف خانات من عندك.</p>'
-      + '<button type="button" class="fle-open">افتح تخطيط النماذج</button>';
+    card.innerHTML = '<div class="fle-entry-t"><svg class="ic"><use href="#i-list"/></svg><span>' + L("تخطيط النماذج","Form layout") + '</span></div>'
+      + '<p>' + L("رتّب خانات أي نموذج، غيّر أسمائها، خبّي اللي مش محتاجه، وضيف خانات من عندك.","Reorder any form's fields, rename them, hide what you do not need, and add fields of your own.") + '</p>'
+      + '<button type="button" class="fle-open">' + L("افتح تخطيط النماذج","Open form layout") + '</button>';
     host.insertBefore(card, host.firstChild);
     card.querySelector(".fle-open").addEventListener("click", openEditor);
   }
   setInterval(ensureEntry, 900);
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) ensureEntry(); });
+  /* the editor is drawn once when it opens, so a language switch has to redraw
+     it and its card — otherwise the English page keeps Arabic inside it */
+  var langSwitch = document.getElementById("langBtn");
+  if(langSwitch) langSwitch.addEventListener("click", function(){
+    setTimeout(function(){
+      var card = document.getElementById("fleEntry");
+      if(card) card.remove();
+      ensureEntry();
+      if(overlay && overlay.classList.contains("show")) draw();
+    }, 40);
+  });
   window.__qcOpenFormLayout = openEditor;
 })();
 </script>
