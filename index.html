@@ -911,6 +911,12 @@ html[data-theme="dark"] svg.totals-chart .tt-lab{fill:#a3b4c7}
 .fishbone-card text{font-family:"Cairo",sans-serif}
 .fishbone-card .fish-why{font-size:9.5px;font-weight:800;fill:#24425f}
 .fishbone-card #fishHeadText{font-size:11px}
+/* الخمس ليه في بوكس واحد بعنوان فوقه */
+.whys-box{background:#fff;border:1.5px solid #dee9f3;border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 4px;margin-bottom:10px}
+html[data-theme="dark"] .whys-box{background:#132234;border-color:#2a4159}
+.whys-box .whys-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:var(--ink);margin:0 0 10px;line-height:1.4}
+.whys-box .whys-title svg{width:20px;height:20px;color:var(--teal-800);flex:none}
+.whys-box .why-cols{margin-bottom:7px}
 .why-cols{
   display:grid;grid-template-columns:1fr 1.12fr;gap:8px;margin-bottom:7px;
 }
@@ -3654,11 +3660,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         </svg>
       </div>
 
-      <div class="why-cols">
-        <span data-ar="السؤال: لماذا؟" data-en="The question: Why?">السؤال: لماذا؟</span>
-        <span data-ar="الإجابة المحتملة (ما الذي أدى إلى ذلك؟)" data-en="Possible answer (what led to that?)">الإجابة المحتملة (ما الذي أدى إلى ذلك؟)</span>
+      <!-- الخمس ليه في بوكس واحد لوحده، وعنوانه فوقه -->
+      <div class="whys-box" id="whysBox">
+        <div class="whys-title"><svg class="ic"><use href="#i-target"/></svg><span data-ar="السبب الجذري لحالة عدم المطابقة" data-en="Root cause of the nonconformance">السبب الجذري لحالة عدم المطابقة</span></div>
+        <div class="why-cols">
+          <span data-ar="السؤال: لماذا؟" data-en="The question: Why?">السؤال: لماذا؟</span>
+          <span data-ar="الإجابة المحتملة (ما الذي أدى إلى ذلك؟)" data-en="Possible answer (what led to that?)">الإجابة المحتملة (ما الذي أدى إلى ذلك؟)</span>
+        </div>
+        <div id="whysWrap"></div>
       </div>
-      <div id="whysWrap"></div>
 
       <div class="ncr-row">
         <div class="n-label"><svg class="ic"><use href="#i-target"/></svg><span data-ar="السبب الجذري" data-en="Root cause">السبب الجذري</span></div>
@@ -15144,12 +15154,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var custom = (saved && saved !== f[1]) ? saved : "";
       /* A name longer than the narrow name column can hold goes above its
          field, with the field full width under it, instead of squeezing
-         into the column beside it. The containment field always does,
-         whatever it has been renamed to. Short names keep the row the
-         manager chose. */
+         into the column beside it. The containment and corrective-action
+         fields always do, whatever they have been renamed to. Short names
+         keep the row the manager chose. */
       var shownName = String(custom || f[1] || "").replace(/\s+/g, " ").trim();
       var longName = key === "ncr" && shownName.length > 22;
-      if(!hidden[f[0]] && (f[0] === "ncrContain" || longName)){
+      if(!hidden[f[0]] && (f[0] === "ncrContain" || f[0] === "ncrCorrective" || longName)){
         w.classList.add("ncr-stack");
         w.style.setProperty("display", "block", "important");
         el.style.display = "block";
@@ -15248,7 +15258,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           });
         }
         /* a box left empty by the move must not sit there as a shell */
-        ["caseDescFrame","whysWrap"].forEach(function(id){
+        ["caseDescFrame","whysBox"].forEach(function(id){
           var box = document.getElementById(id);
           if(box) box.style.display =
             box.querySelector("[data-field]") ? "" : "none";
@@ -16214,7 +16224,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
    worker with a new saved copy, and the old copy is thrown away — nothing
    keeps serving the build before it. */
 if('serviceWorker' in navigator){
-  var SW_BUILD = "1.2.66";
+  var SW_BUILD = "1.2.68";
   var hadController = !!navigator.serviceWorker.controller, swDone = false;
   function wake(w){ try{ if(w) w.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
   window.addEventListener('load', function(){
@@ -17878,7 +17888,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.66";
+  var VERSION = "1.2.68";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -18039,7 +18049,8 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.66";
+  var BUILD = "1.2.68";
+  try{ window.__qcBuild = BUILD; }catch(e){}
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v, n){
