@@ -17894,7 +17894,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.73";
+  var VERSION = "1.2.75";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -18055,7 +18055,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.73";
+  var BUILD = "1.2.75";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
@@ -18124,6 +18124,46 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
       })
       .catch(function(){});
   }
+  /* The site's own version.json sits behind a ten-minute edge cache that
+     ignores query strings, so a fresh answer needs a different address. The
+     repository's own contents API is not behind that cache: ask it directly,
+     with a unique stamp, on open and whenever he comes back to the page.
+     It is a handful of calls a day, not a poll. */
+  function askRepo(){
+    if(navigator.onLine === false) return;
+    var url = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/contents/version.json?ref=main&t=" + Date.now();
+    fetch(url, {cache:"no-store", headers:{"Accept":"application/vnd.github.raw"}})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        var live = (j && j.version) ? String(j.version) : "";
+        if(!live || live === BUILD) return;
+        /* only a build that is actually newer moves the page */
+        var a = live.split(".").map(Number), b = BUILD.split(".").map(Number);
+        for(var i = 0; i < Math.max(a.length, b.length); i++){
+          var x = a[i] || 0, y = b[i] || 0;
+          if(x > y) break;
+          if(x < y) return;
+          if(i === Math.max(a.length, b.length) - 1) return;
+        }
+        if(triedRecently(live)) return;
+        mark(live, triesFor(live) + 1);
+        var here = location.href.split("#")[0];
+        var hash = location.hash || "";
+        var base = here.split("?")[0];
+        var q = "v=" + encodeURIComponent(live) + "&t=" + Date.now();
+        try{
+          var params = new URLSearchParams(here.split("?")[1] || "");
+          params.set("v", live); params.set("t", String(Date.now()));
+          q = params.toString();
+        }catch(e){}
+        try{ location.replace(base + "?" + q + hash); }catch(e){}
+      })
+      .catch(function(){});
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden) askRepo();
+  });
+  setTimeout(askRepo, 1500);
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", ask);
   else ask();
   /* a page left open while a newer build is published checks again when
