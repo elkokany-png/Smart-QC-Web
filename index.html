@@ -864,11 +864,16 @@ html[data-theme="dark"] svg.totals-chart .tt-lab{fill:#a3b4c7}
 /* منشئ الحالة: tap it and choose one of the three roles
    (مدير الجودة / مشرف الجودة / مفتش الجودة), with the name
    written in the box right beside the choice. */
-.creator-field{grid-column:1/-1}
-.creator-fields{display:grid;grid-template-columns:1fr;gap:10px}
-.creator-fields input{min-height:54px;font-size:16px;padding:13px 14px}
+/* أطراف NCR مترتبة جنب بعض بحجم معقول: منشئ الحالة جنب
+   رئيس القسم، ومشرف القسم جنب تاريخ الإغلاق، مش كل خانة
+   في سطر ضخم لوحدها. */
 .ncr-bottom{grid-template-columns:1fr;gap:14px}
+.ncr-parties{grid-template-columns:1fr 1fr;gap:12px 11px}
+.ncr-parties>div{min-width:0}
+.creator-fields{display:grid;grid-template-columns:1fr;gap:8px}
+.ncr-parties input{min-height:46px;font-size:15px;padding:9px 11px}
 .ncr-bottom>div>input{min-height:54px;font-size:16px;padding:13px 14px}
+.ncr-parties>div>input{min-height:46px;font-size:15px;padding:9px 11px}
 .creator-select-wrap{position:relative}
 .creator-select-wrap select{appearance:none;-webkit-appearance:none;padding-inline-end:34px}
 .creator-select-wrap .chev{
@@ -3645,8 +3650,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <textarea id="ncrPreventive" aria-label="الإجراء الوقائي"></textarea>
       </div>
 
-      <div class="ncr-bottom">
-        <!-- منشئ الحالة: أي حد، الاسم كتابة حرة في خانة واسعة،
+      <div class="ncr-bottom ncr-parties">
+        <!-- منشئ الحالة: أي حد، الاسم كتابة حرة،
              والمسمى اختياري وكتابة حرة برضه، مش اختيار من قائمة. -->
         <div class="creator-field">
           <div class="nb-label"><svg class="ic"><use href="#i-user"/></svg><span data-ar="منشئ الحالة" data-en="Case creator">منشئ الحالة</span></div>
@@ -17747,7 +17752,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.57";
+  var VERSION = "1.2.58";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17908,7 +17913,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.57";
+  var BUILD = "1.2.58";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
