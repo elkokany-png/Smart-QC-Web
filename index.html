@@ -3105,6 +3105,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   .c-label{font-size:11.5px}
   .c-num{font-size:18px}
   .ncr-row{grid-template-columns:96px minmax(0,1fr) !important;gap:7px}
+  /* الاحتواء الفوري استثناء صريح حتى في العرض الضيق:
+     الاسم فوق الخانة، مش جنبها مهما كان اسمه طويل */
+  .ncr-row.ncr-contain-row{grid-template-columns:1fr !important}
   .n-label span{font-size:12.5px}
   .defect-head{flex-wrap:wrap;gap:6px}
   .defect-block{padding-top:8px;margin-top:6px}
@@ -17800,7 +17803,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.61";
+  var VERSION = "1.2.62";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17961,10 +17964,22 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.61";
+  var BUILD = "1.2.62";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
-  function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
+  function mark(v){
+    try{ sessionStorage.setItem(KEY, v + "|" + Date.now()); }catch(e){}
+  }
+  /* One reload that still came back as the old build (a cached copy
+     served once) must not lock this tab on the old build for good:
+     the mark carries its time, and after two minutes on the old
+     build the page tries once more. Still never a loop. */
+  function triedRecently(live){
+    var parts = reloaded().split("|");
+    if(parts[0] !== live) return false;
+    var at = parseInt(parts[1], 10) || 0;
+    return Date.now() - at < 120000;
+  }
   function ask(){
     if(navigator.onLine === false) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -17973,7 +17988,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
         var live = (j && j.version) ? String(j.version) : "";
         if(!live || live === BUILD) return;
         /* the site carries a newer build than the one running here */
-        if(reloaded() === live) return;
+        if(triedRecently(live)) return;
         mark(live);
         /* the rest of the address stays: inside the app it carries
            layout=phone, and losing it would open the wide page */
@@ -17995,6 +18010,11 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
      the person comes back to it, so it never sits on the old build */
   document.addEventListener("visibilitychange", function(){
     if(!document.hidden) ask();
+  });
+  /* a page restored from the browser's back/forward cache is the
+     old build again without a fresh load: check then too */
+  window.addEventListener("pageshow", function(e){
+    if(e.persisted) ask();
   });
   window.addEventListener("online", ask);
 })();
