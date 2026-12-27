@@ -865,7 +865,10 @@ html[data-theme="dark"] svg.totals-chart .tt-lab{fill:#a3b4c7}
    (مدير الجودة / مشرف الجودة / مفتش الجودة), with the name
    written in the box right beside the choice. */
 .creator-field{grid-column:1/-1}
-.creator-fields{display:grid;grid-template-columns:1fr 1.15fr;gap:8px}
+.creator-fields{display:grid;grid-template-columns:1fr;gap:10px}
+.creator-fields input{min-height:54px;font-size:16px;padding:13px 14px}
+.ncr-bottom{grid-template-columns:1fr;gap:14px}
+.ncr-bottom>div>input{min-height:54px;font-size:16px;padding:13px 14px}
 .creator-select-wrap{position:relative}
 .creator-select-wrap select{appearance:none;-webkit-appearance:none;padding-inline-end:34px}
 .creator-select-wrap .chev{
@@ -881,6 +884,8 @@ html[data-theme="dark"] svg.totals-chart .tt-lab{fill:#a3b4c7}
 }
 .fishbone-card svg{width:100%;height:auto;display:block}
 .fishbone-card text{font-family:"Cairo",sans-serif}
+.fishbone-card .fish-why{font-size:9.5px;font-weight:800;fill:#24425f}
+.fishbone-card #fishHeadText{font-size:11px}
 .why-cols{
   display:grid;grid-template-columns:1fr 1.12fr;gap:8px;margin-bottom:7px;
 }
@@ -3577,7 +3582,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
 
       <div class="fishbone-card" id="fishboneCard" aria-hidden="true">
-        <svg viewBox="0 0 360 150" role="img">
+        <svg viewBox="0 -36 360 222" role="img">
           <defs>
             <linearGradient id="fishHeadGrad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stop-color="#527fae"/><stop offset="1" stop-color="#386da6"/>
@@ -3608,6 +3613,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             <circle cx="112" cy="126" r="11" fill="#fff" stroke="#386da6" stroke-width="2"/><text x="112" y="130.5" fill="#3d6c9e">4</text>
             <circle cx="80" cy="24" r="11" fill="#fff" stroke="#386da6" stroke-width="2"/><text x="80" y="28.5" fill="#3d6c9e">5</text>
           </g>
+          <!-- what he writes in each «لماذا» shows here, at its number -->
+          <text class="fish-why" id="fishWhy0" x="208" y="-24" text-anchor="middle"></text>
+          <text class="fish-why" id="fishWhy1" x="176" y="150" text-anchor="middle"></text>
+          <text class="fish-why" id="fishWhy2" x="144" y="-24" text-anchor="middle"></text>
+          <text class="fish-why" id="fishWhy3" x="112" y="150" text-anchor="middle"></text>
+          <text class="fish-why" id="fishWhy4" x="80" y="-24" text-anchor="middle"></text>
           <!-- head: the problem / defect -->
           <rect x="266" y="46" width="88" height="58" rx="14" fill="url(#fishHeadGrad)"/>
           <text id="fishHeadLabel" x="310" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="rgba(255,255,255,.85)">المشكلة</text>
@@ -3635,22 +3646,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
 
       <div class="ncr-bottom">
-        <!-- منشئ الحالة: دوس عليها واختار من التلاتة (مدير الجودة /
-             مشرف الجودة / مفتش الجودة)، والخانة اللي جنبها تكتب
-             فيها اسم منشئ الحالة. -->
+        <!-- منشئ الحالة: أي حد، الاسم كتابة حرة في خانة واسعة،
+             والمسمى اختياري وكتابة حرة برضه، مش اختيار من قائمة. -->
         <div class="creator-field">
           <div class="nb-label"><svg class="ic"><use href="#i-user"/></svg><span data-ar="منشئ الحالة" data-en="Case creator">منشئ الحالة</span></div>
           <div class="creator-fields">
-            <div class="creator-select-wrap">
-              <select id="ncrCreator" aria-label="منشئ الحالة">
-                <option value="" data-ar="اختيار" data-en="Choose">اختيار</option>
-                <option value="مدير الجودة" data-ar="مدير الجودة" data-en="Quality Manager">مدير الجودة</option>
-                <option value="مشرف الجودة" data-ar="مشرف الجودة" data-en="Quality Supervisor">مشرف الجودة</option>
-                <option value="مفتش جودة" data-ar="مفتش جودة" data-en="Quality Inspector">مفتش جودة</option>
-              </select>
-              <svg class="ic chev"><use href="#i-chev-down"/></svg>
-            </div>
-            <input type="text" id="ncrCreatorName" aria-label="اسم منشئ الحالة" placeholder="اكتب الاسم">
+            <input type="text" id="ncrCreatorName" aria-label="اسم منشئ الحالة" placeholder="اكتب اسم منشئ الحالة — أي حد">
+            <input type="text" id="ncrCreator" aria-label="مسمى منشئ الحالة (اختياري)" placeholder="المسمى (اختياري) — اكتبه زي ما هو">
           </div>
         </div>
         <div>
@@ -5874,6 +5876,33 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     {ar:"لماذا لم توجد إجراءات أو أنظمة تمنع حدوثه؟",
      en:"Why were there no procedures or systems to prevent it?"}
   ];
+  function fishWrap(text, maxChars, maxLines){
+    var words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    var lines = [], cur = "";
+    words.forEach(function(w){
+      if(cur && (cur + " " + w).length > maxChars){ lines.push(cur); cur = w; }
+      else cur = cur ? cur + " " + w : w;
+      while(cur.length > maxChars){ lines.push(cur.slice(0, maxChars)); cur = cur.slice(maxChars); }
+    });
+    if(cur) lines.push(cur);
+    if(lines.length > maxLines){
+      lines = lines.slice(0, maxLines);
+      lines[maxLines-1] = lines[maxLines-1].slice(0, maxChars-1) + "…";
+    }
+    return lines;
+  }
+  function fishSetText(el, text, maxChars, baseY){
+    if(!el) return;
+    var lines = fishWrap(text, maxChars, 2);
+    el.textContent = "";
+    lines.forEach(function(line, i){
+      var ts = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+      ts.setAttribute("x", el.getAttribute("x"));
+      ts.setAttribute("y", String(baseY + i * 13));
+      ts.textContent = line;
+      el.appendChild(ts);
+    });
+  }
   function updateFishHead(){
     var defect = ncrFormDefect();
     var fhSaved = (typeof formLayout !== "undefined" && formLayout.ncr
@@ -5881,9 +5910,17 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("fishHeadLabel").textContent =
       (fhSaved && fhSaved !== "مخطط عظمة السمكة (السبب)")
         ? fhSaved : t("المشكلة","The problem");
+    /* the problem he writes in «ماذا؟» sits in the head of the fish */
+    var headEl = document.getElementById("fishHeadText");
     var head = defect ? term(defect) : t("عدم المطابقة","Nonconformance");
-    if(head.length > 16) head = head.slice(0,16) + "…";
-    document.getElementById("fishHeadText").textContent = head;
+    fishSetText(headEl, head, 10, fishWrap(head, 10, 2).length > 1 ? 84 : 92);
+    /* and each «لماذا» answer shows at its own number on the bones,
+       updating as he types */
+    var whyY = [-24, 150, -24, 150, -24];
+    for(var i = 0; i < 5; i++){
+      fishSetText(document.getElementById("fishWhy" + i),
+        term(WHYS[i] || ""), 10, whyY[i]);
+    }
   }
   document.getElementById("ncrDesc").addEventListener("input", updateFishHead);
   function renderWhys(){
@@ -5900,7 +5937,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '</div>';
     }).join("");
     document.querySelectorAll("[data-why]").forEach(function(inp){
-      inp.addEventListener("input", function(){ WHYS[+inp.getAttribute("data-why")] = inp.value; });
+      inp.addEventListener("input", function(){ WHYS[+inp.getAttribute("data-why")] = inp.value; updateFishHead(); });
     });
     try{
       if(window.__qcApplyFormLayout) window.__qcApplyFormLayout("ncr");
@@ -6013,10 +6050,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function ncrFormProduct(){
     return pendingNcrLink ? (pendingNcrLink.product || "") : "";
   }
-  /* منشئ الحالة: choose one of the three roles (مدير الجودة /
-     مشرف الجودة / مفتش الجودة) and write the person's name in
-     the box beside it. The saved creator is role + name, so the
-     records show — and can be searched by — who created the case. */
+  /* منشئ الحالة: anyone at all — the name is free text in a wide
+     box, and the title beside it is optional free text too, never
+     a fixed list of roles. The saved creator is title + name, so
+     the records show — and can be searched by — who created it. */
   function ncrCreatorParts(){
     return {
       role: document.getElementById("ncrCreator").value.trim(),
@@ -6027,11 +6064,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var roleText = window.__qcStripAppManager ? window.__qcStripAppManager(parts.role) : parts.role;
     return [term(roleText), term(parts.name)].filter(Boolean).join(": ");
   }
-  /* After picking the role, go straight to the name box. */
-  document.getElementById("ncrCreator").addEventListener("change", function(){
-    if(this.value) document.getElementById("ncrCreatorName").focus();
-    syncNcrWhoFromCreator();
-  });
+  document.getElementById("ncrCreator").addEventListener("input",
+    syncNcrWhoFromCreator);
   /* «من؟» in وصف الحالة is the person who recorded the defects —
      the same person as منشئ الحالة (each person signs in with
      their own email). Writing the creator role/name fills «من؟»
@@ -6451,9 +6485,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     }
     var product = ncrFormProduct();
     /* منشئ الحالة is kept on the saved record itself, so the
-       records can be searched by who created the case: the role
-       chosen from the three (مدير الجودة / مشرف الجودة /
-       مفتش الجودة) plus the name written beside it. */
+       records can be searched by who created the case: the free
+       name he wrote, plus the optional free title. */
     var creatorParts = ncrCreatorParts();
     var creator = [creatorParts.role, creatorParts.name]
       .filter(Boolean).join(": ");
@@ -10760,7 +10793,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      all; text edited while in English is translated back. */
   var FREE_INPUTS = ["ncrWhere","ncrDesc",
     "ncrWhen","ncrWho",
-    "ncrContain","ncrRoot","ncrCorrective","ncrPreventive","ncrCreatorName","ncrDeptHead",
+    "ncrContain","ncrRoot","ncrCorrective","ncrPreventive","ncrCreator","ncrCreatorName","ncrDeptHead",
     "ncrDeptSupervisor","retItem","retSerial","retReason",
     "retTransferStore","compCustomer",
     "compProduct","compType","compDesc","auditDept","auditAuditor","calTool",
@@ -10882,7 +10915,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     document.getElementById("chatInput").placeholder = t("اكتب سؤالك هنا…","Type your question here…");
     syncAiMode();
     document.getElementById("aiSettingsBtn").setAttribute("aria-label", t("إعدادات المساعد الذكي","Smart Assistant settings"));
-    document.getElementById("ncrCreatorName").placeholder = t("اكتب الاسم","Write the name");
+    document.getElementById("ncrCreatorName").placeholder = t("اكتب اسم منشئ الحالة — أي حد","Write the case creator\u2019s name — anyone");
+    document.getElementById("ncrCreator").placeholder = t("المسمى (اختياري) — اكتبه زي ما هو","Title (optional) — write it as it is");
     renderAuthTexts();
     updateUserBar();
     translateFreeInputs();
@@ -10897,7 +10931,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         acctTitle: "Quality manager / Quality inspector / Head of department / Worker",
         acctNewDept: "A department not recorded yet? Type it here",
         acctFieldName: "Field name",
-        ncrCreatorName: "Write the name",
+        ncrCreatorName: "Write the case creator’s name — anyone",
+        ncrCreator: "Title (optional) — write it as it is",
         authName: "Write your name",
         chatInput: "Type your question here…"
       } : {
@@ -10905,7 +10940,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         acctTitle: "مدير الجودة / مفتش جودة / رئيس قسم / عامل",
         acctNewDept: "قسم لسه ما اتسجلش؟ اكتبه هنا",
         acctFieldName: "اسم الخانة",
-        ncrCreatorName: "اكتب الاسم",
+        ncrCreatorName: "اكتب اسم منشئ الحالة — أي حد",
+        ncrCreator: "المسمى (اختياري) — اكتبه زي ما هو",
         authName: "اكتب اسمك",
         chatInput: "اكتب سؤالك هنا…"
       };
@@ -11274,7 +11310,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var nameEl = document.getElementById("ncrCreatorName");
     if(roleEl && nameEl && prevTitle && roleEl.value === prevTitle
         && nameEl.value.trim() === String(currentUser.name || "").trim()){
-      roleEl.value = INSPECTOR_TITLES.indexOf(currentUser.title) !== -1 ? currentUser.title : "";
+      roleEl.value = stripAppManager(currentUser.title || "");
       syncNcrWhoFromCreator();
     }
     refreshAllDataViews();
@@ -12409,9 +12445,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var nameEl = document.getElementById("ncrCreatorName");
     var roleEl = document.getElementById("ncrCreator");
     if(nameEl && !nameEl.value.trim()){
-      if(roleEl && !roleEl.value
-          && INSPECTOR_TITLES.indexOf(currentUser.title) !== -1)
-        roleEl.value = currentUser.title;
+      if(roleEl && !roleEl.value)
+        roleEl.value = stripAppManager(currentUser.title || currentUser.role || "");
       nameEl.value = currentUser.name;
       syncNcrWhoFromCreator();
     }
@@ -15049,7 +15084,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var saved = lay.labels && lay.labels[f[0]];
       var custom = (saved && saved !== f[1]) ? saved : "";
       if(f[0] === "ncrCreatorName"){
-        el.placeholder = custom || t("اكتب الاسم","Write the name");
+        el.placeholder = custom || t("اكتب اسم منشئ الحالة — أي حد","Write the case creator\u2019s name — anyone");
       } else if(f[0] === "ncrUnit"){
         el.setAttribute("aria-label", custom || "الوحدة — عدد أو وزن");
         el.title = custom || "";
@@ -17712,7 +17747,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.56";
+  var VERSION = "1.2.57";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17873,7 +17908,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.56";
+  var BUILD = "1.2.57";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
