@@ -65,6 +65,17 @@ here in the same commit as the change.
   fit. (Karim, 18 December 2026, 16:48: «شيلي كلمة المزيد وسيب كله ورا بعضه».)
   This replaces the earlier five-slots-plus-«المزيد» arrangement.
 
+## Home page
+- The first page is about today, not a second menu: today's numbers, the same
+  numbers department by department, the last few inspections saved, and a
+  «فحص جديد» button that opens the inspection form. Moving around stays in the
+  sidebar (and the bottom bar in the app); the page never repeats it.
+  (Karim approved these fixes on 27 December 2026.)
+- Until the account's copy has come down, the page says «بيجيب بياناتك…» and
+  nothing else: no zeros and no «مفيش فحوصات» before the records arrive.
+- The word «السيرفر» never appears on a screen an inspector sees. The notice
+  when the records cannot be reached says «مش قادر أجيب سجلاتك دلوقتي».
+
 ## Never
 - No passwords through chat.
 - No uploads or posts to Karim's own accounts without asking first.
