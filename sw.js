@@ -8,7 +8,7 @@
    page registers this file as sw.js?v=<build>, and a new build therefore
    installs a new worker with an empty saved copy and deletes the older ones.
    That is what makes a plain refresh pick up a new build — no /reset/. */
-const BUILD = '1.2.68';
+const BUILD = '1.2.69';
 const CACHE = 'smartqc-' + BUILD;
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-mask-512.png'];
 
@@ -41,48 +41,25 @@ self.addEventListener('fetch', function(e){
   }
   var isPage = e.request.mode === 'navigate' || /\.html?$/.test(url.pathname) || url.pathname.endsWith('/');
   if(isPage){
-    /* the saved copy of one page, whatever address it was saved under */
+    /* no-store: the browser's own HTTP cache (the site allows ten minutes)
+       is bypassed, so what opens is always what is on the site now. The
+       saved copy is only reached when the fetch fails, which means the phone
+       is offline. */
     function cachedPage(){
       return caches.match(e.request, {ignoreSearch:true}).then(function(hit){
         return hit || caches.match('./index.html');
       });
     }
-    function save(res){
-      if(res && res.ok){
-        var one = res.clone(), two = res.clone();
-        caches.open(CACHE).then(function(c){
-          try{ c.put(e.request, one); }catch(err){}
-          try{ c.put(new Request('./index.html'), two); }catch(err){}
-        }).catch(function(){});
-      }
-      return res;
-    }
-    /* A reload that is chasing a newer build carries ?v=<build>: it must come
-       from the site itself, never from the saved copy — that is how a new
-       build lands on a plain refresh without /reset/. */
-    if(url.searchParams.has('v')){
-      e.respondWith(
-        fetch(e.request, {cache:'no-store'}).then(save).catch(function(){
-          return cachedPage().then(function(hit){
-            return hit || new Response('', {status:503});
-          });
-        })
-      );
-      return;
-    }
-    /* Every other open or reload draws the saved copy at once — no waiting
-       for the network, so no logo flash on a reload — and the fresh copy is
-       fetched behind it and saved for the next open. The page checks
-       version.json itself and moves to a newer build when there is one. */
     e.respondWith(
-      cachedPage().then(function(hit){
-        var fresh = fetch(e.request, {cache:'no-store'}).then(save).catch(function(){ return null; });
-        if(hit){
-          e.waitUntil(fresh);
-          return hit;
+      fetch(e.request, {cache:'no-store'}).then(function(res){
+        if(res && res.ok){
+          var copy = res.clone();
+          caches.open(CACHE).then(function(c){ try{ c.put(e.request, copy); }catch(err){} });
         }
-        return fresh.then(function(res){
-          return res || new Response('', {status:503});
+        return res;
+      }).catch(function(){
+        return cachedPage().then(function(hit){
+          return hit || new Response('', {status:503});
         });
       })
     );

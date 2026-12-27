@@ -16224,7 +16224,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
    worker with a new saved copy, and the old copy is thrown away — nothing
    keeps serving the build before it. */
 if('serviceWorker' in navigator){
-  var SW_BUILD = "1.2.68";
+  var SW_BUILD = "1.2.69";
   var hadController = !!navigator.serviceWorker.controller, swDone = false;
   function wake(w){ try{ if(w) w.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
   window.addEventListener('load', function(){
@@ -17888,7 +17888,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.68";
+  var VERSION = "1.2.69";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -18049,7 +18049,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.68";
+  var BUILD = "1.2.69";
   try{ window.__qcBuild = BUILD; }catch(e){}
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
