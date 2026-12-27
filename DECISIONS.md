@@ -76,6 +76,16 @@ here in the same commit as the change.
 - The word «السيرفر» never appears on a screen an inspector sees. The notice
   when the records cannot be reached says «مش قادر أجيب سجلاتك دلوقتي».
 
+## Refreshing and updates
+- The address carries the page he is on (`#/ncr`, `#/records`): a refresh, a
+  reopened tab, or a link he sends someone lands on that same page, never back
+  on الرئيسية. (Karim, 27 December 2026: refreshing threw him back to the home
+  page every time.)
+- A plain refresh opens the build that is on the site. The saved copy is named
+  after the build number and an older one is thrown away, so nobody has to
+  visit `/reset/` after an update. (Karim, 27 December 2026: a refresh kept
+  showing the old layout.)
+
 ## Never
 - No passwords through chat.
 - No uploads or posts to Karim's own accounts without asking first.

@@ -5029,6 +5029,27 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     return !!document.querySelector("#ncrPhotos .ncr-photo-item");
   }
 
+  /* الصفحة المفتوحة بتتكتب في عنوان الصفحة نفسها (#/ncr مثلًا)، فلو
+     عمل تحديث للصفحة أو فتح نفس اللينك تاني، يرجع لنفس الصفحة اللي
+     كان فيها، مش للرئيسية. اللينك اللي يتبعت لحد بيفتح نفس الصفحة. */
+  function setUrlPage(page){
+    try{
+      var want = "#/" + page;
+      if(location.hash === want) return;
+      history.replaceState(null, "", location.pathname + location.search + want);
+    }catch(e){}
+  }
+  function pageFromUrl(){
+    try{
+      var raw = String(location.hash || "").replace(/^#\/?/, "");
+      if(!raw) return "";
+      raw = decodeURIComponent(raw);
+      if(PAGES[raw]) return raw;
+      var cp = customPageByKey(raw);
+      if(cp) return cp.id;
+    }catch(e){}
+    return "";
+  }
   function showPage(page, openNcrForm){
     setTimeout(function(){ try{ applyAllFormLayouts(); }catch(e){}
       try{ applyNavOverflow(); }catch(e){} }, 0);
@@ -5055,6 +5076,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(cp) renderCustomPage(cp);
     var prevPage = currentPage;
     currentPage = page;
+    setUrlPage(page);
     if(page === "ncr"){
       if(openNcrForm) setNcrFormOpen(true);
       else if(prevPage !== "ncr" && !ncrFormHasContent())
@@ -5088,6 +5110,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   }
   document.querySelectorAll(".nav-item").forEach(function(b){
     b.addEventListener("click", function(){ showPage(b.getAttribute("data-page")); });
+  });
+  /* لينك فيه صفحة معينة اتفتح أو العنوان اتغير من بره: نروح للصفحة دي */
+  window.addEventListener("hashchange", function(){
+    var p = pageFromUrl();
+    if(p && p !== currentPage) showPage(p);
   });
   document.getElementById("bellBtn").addEventListener("click", function(){
     openNotifications();
@@ -12489,7 +12516,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     prefillNcrCreator();
     renderInspect();
     refreshAllDataViews();
-    showPage(firstAllowedPage());
+    showPage(pageFromUrl() || firstAllowedPage());
     if(welcome)
       toast(storeDegraded
         ? t("أهلاً بيك يا ", "Welcome, ") + term(user.name)
@@ -15358,11 +15385,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
      والمحادثة أول ما لوحة المساعد تتفتح. */
   if(restoredData && lang === "en"){
     applyLang();
-    showPage(firstAllowedPage());
+    showPage(pageFromUrl() || firstAllowedPage());
   } else {
     applyPermissionUI();
     syncStaticValues();
-    showPage(firstAllowedPage());
+    showPage(pageFromUrl() || firstAllowedPage());
   }
   (function hideSplash(){
     clearTimeout(window.__splashFailsafe);
@@ -16162,12 +16189,29 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 })();
 </script>
 <script>/* the app keeps itself up to date: the worker is asked for from the network
-   on every open, and when a new one takes over the page reloads once onto it */
+   on every open, and when a new one takes over the page reloads once onto it.
+   The worker's address carries the build number, so every deploy is a new
+   worker with a new saved copy, and the old copy is thrown away — nothing
+   keeps serving the build before it. */
 if('serviceWorker' in navigator){
+  var SW_BUILD = "1.2.65";
   var hadController = !!navigator.serviceWorker.controller, swDone = false;
+  function wake(w){ try{ if(w) w.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js', {updateViaCache:'none'})
-      .then(function(reg){ try{ reg.update(); }catch(e){} })
+    navigator.serviceWorker.register('sw.js?v=' + SW_BUILD, {updateViaCache:'none'})
+      .then(function(reg){
+        try{ reg.update(); }catch(e){}
+        wake(reg.waiting);
+        if(reg.installing) reg.installing.addEventListener('statechange', function(){
+          if(reg.installing && reg.installing.state === 'installed') wake(reg.waiting || reg.installing);
+        });
+        reg.addEventListener('updatefound', function(){
+          var w = reg.installing;
+          if(w) w.addEventListener('statechange', function(){
+            if(w.state === 'installed') wake(w);
+          });
+        });
+      })
       .catch(function(){});
   });
   navigator.serviceWorker.addEventListener('controllerchange', function(){
@@ -17814,7 +17858,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.64";
+  var VERSION = "1.2.65";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17975,21 +18019,41 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.64";
+  var BUILD = "1.2.65";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
-  function mark(v){
-    try{ sessionStorage.setItem(KEY, v + "|" + Date.now()); }catch(e){}
+  function mark(v, n){
+    try{ sessionStorage.setItem(KEY, v + "|" + Date.now() + "|" + (n || 1)); }catch(e){}
   }
-  /* One reload that still came back as the old build (a cached copy
-     served once) must not lock this tab on the old build for good:
-     the mark carries its time, and after two minutes on the old
-     build the page tries once more. Still never a loop. */
+  /* A reload that still came back as the old build (a cached copy served
+     once) must not lock the tab on the old build for good, and it must not
+     sit there for minutes either: it tries again a few seconds later, up to
+     four times, then leaves a two-minute gap. Still never a loop. */
+  function triesFor(live){
+    var parts = reloaded().split("|");
+    if(parts[0] !== live) return 0;
+    return parseInt(parts[2], 10) || 1;
+  }
   function triedRecently(live){
     var parts = reloaded().split("|");
     if(parts[0] !== live) return false;
     var at = parseInt(parts[1], 10) || 0;
-    return Date.now() - at < 120000;
+    var n = parseInt(parts[2], 10) || 1;
+    if(n >= 4) return Date.now() - at < 120000;
+    return Date.now() - at < 8000;
+  }
+  /* the saved copies this browser holds belong to the build that made them;
+     throwing them away before the reload means the new shell really comes
+     down from the site instead of the old one being handed back */
+  function dropSaved(){
+    var jobs = [];
+    try{
+      if(window.caches && caches.keys) jobs.push(caches.keys().then(function(keys){
+        return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){}));
+    }catch(e){}
+    jobs.push(new Promise(function(r){ setTimeout(r, 1500); }));
+    return Promise.race(jobs);
   }
   function ask(){
     if(navigator.onLine === false) return;
@@ -18000,10 +18064,12 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
         if(!live || live === BUILD) return;
         /* the site carries a newer build than the one running here */
         if(triedRecently(live)) return;
-        mark(live);
+        mark(live, triesFor(live) + 1);
         /* the rest of the address stays: inside the app it carries
-           layout=phone, and losing it would open the wide page */
+           layout=phone, and losing it would open the wide page. The
+           page he is on stays too (#/ncr), so the reload lands on it. */
         var here = location.href.split("#")[0];
+        var hash = location.hash || "";
         var base = here.split("?")[0];
         var q = "v=" + encodeURIComponent(live);
         try{
@@ -18015,7 +18081,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
           params.set("t", String(Date.now()));
           q = params.toString();
         }catch(e){}
-        location.replace(base + "?" + q);
+        dropSaved().then(function(){ location.replace(base + "?" + q + hash); });
       })
       .catch(function(){});
   }

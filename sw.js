@@ -2,17 +2,30 @@
    A page always comes from the network, never from the HTTP cache, so a new
    build shows on the next open. The saved copy is only used when the network
    really fails (offline), never as a shortcut while the download is slow.
-   Everything else falls back to the cache when the phone is offline. */
-const CACHE = 'smartqc-v25';
+   Everything else falls back to the cache when the phone is offline.
+
+   The saved copy belongs to one build: the build number is in its name, the
+   page registers this file as sw.js?v=<build>, and a new build therefore
+   installs a new worker with an empty saved copy and deletes the older ones.
+   That is what makes a plain refresh pick up a new build — no /reset/. */
+const BUILD = '1.2.65';
+const CACHE = 'smartqc-' + BUILD;
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-mask-512.png'];
 
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES); }).then(function(){ return self.skipWaiting(); }));
+  /* cache:'reload' asks the site itself, not the HTTP cache, so the copy
+     saved here is the build that is on the site now */
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return c.addAll(FILES.map(function(u){ return new Request(u, {cache:'reload'}); }));
+  }).then(function(){ return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(keys){
     return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
   }).then(function(){ return self.clients.claim(); }));
+});
+self.addEventListener('message', function(e){
+  if(e.data && e.data.type === 'SKIP_WAITING'){ try{ self.skipWaiting(); }catch(err){} }
 });
 self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;
