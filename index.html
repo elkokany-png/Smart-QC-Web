@@ -5876,13 +5876,22 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   ];
   function updateFishHead(){
     var defect = ncrFormDefect();
-    document.getElementById("fishHeadLabel").textContent = t("المشكلة","The problem");
+    var fhSaved = (typeof formLayout !== "undefined" && formLayout.ncr
+      && formLayout.ncr.labels) ? formLayout.ncr.labels.fishboneCard : "";
+    document.getElementById("fishHeadLabel").textContent =
+      (fhSaved && fhSaved !== "مخطط عظمة السمكة (السبب)")
+        ? fhSaved : t("المشكلة","The problem");
     var head = defect ? term(defect) : t("عدم المطابقة","Nonconformance");
     if(head.length > 16) head = head.slice(0,16) + "…";
     document.getElementById("fishHeadText").textContent = head;
   }
   document.getElementById("ncrDesc").addEventListener("input", updateFishHead);
   function renderWhys(){
+    /* a reordered layout moves the why rows out of their box; the old
+       rows must go before new ones are drawn, or they pile up */
+    document.querySelectorAll("#page-ncr .why-row").forEach(function(r){
+      if(!r.closest("#whysWrap")) r.remove();
+    });
     document.getElementById("whysWrap").innerHTML = WHYS.map(function(w,i){
       var q = WHY_QUESTIONS[i];
       return '<div class="why-row">'
@@ -14892,6 +14901,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   };
   /* ---------- form layout: order, hidden fields, renamed labels ---------- */
   function fieldWrapper(el){
+    if(el.id === "ncrCreator" || el.id === "ncrCreatorName")
+      return el.closest(".creator-field") || el.parentElement;
     return el.closest(".ncr-row, .case-desc-row, .field-card, .f-body, .why-row, .fishbone-card")
         || el.closest(".card") || el.parentElement;
   }
@@ -14991,7 +15002,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + input.replace('<input ', '<input aria-label="' + esc(f.label || "") + '" ')
         + '</div>';
     }).join("");
-    anchor.parentElement.insertBefore(box, anchor.nextSibling);
+    if(anchor.parentElement.classList.contains("ncr-bottom"))
+      anchor.parentElement.parentElement.insertBefore(box, anchor.parentElement.nextSibling);
+    else
+      anchor.parentElement.insertBefore(box, anchor.nextSibling);
   }
   function applyFormLayout(key){
     var def = FORM_DEFS[key];
@@ -15000,6 +15014,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var order = (Array.isArray(lay.order) && lay.order.length) ? lay.order.slice() : def.fields.map(function(f){ return f[0]; });
     def.fields.forEach(function(f){ if(order.indexOf(f[0]) === -1) order.push(f[0]); });
     var hidden = lay.hidden || {};
+    /* two fields can share one row on the page (كم + الوحدة,
+       منشئ الحالة + اسمه): hiding one must not hide the other */
+    var PAIR = {ncrQty:"ncrUnit", ncrUnit:"ncrQty",
+                ncrCreator:"ncrCreatorName", ncrCreatorName:"ncrCreator"};
     var wraps = {};
     def.fields.forEach(function(f){
       var el = (f[0].charAt(0) === "@")
@@ -15009,24 +15027,103 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var w = fieldWrapper(el);
       if(!w) return;
       wraps[f[0]] = w;
-      w.setAttribute("data-field", f[0]);
-      w.style.display = hidden[f[0]] ? "none" : "";
-      var lab = w.querySelector(".n-label span, .cd-label span, label span");
-      if(lab){
-        if(!lab.dataset.origLabel) lab.dataset.origLabel = lab.textContent;
-        lab.textContent = (lay.labels && lay.labels[f[0]]) ? lay.labels[f[0]] : lab.dataset.origLabel;
+      if(!w.__qcOrigParent && w.parentElement){
+        w.__qcOrigParent = w.parentElement;
+        w.__qcOrigNext = w.nextSibling;
+      }
+      if(!w.getAttribute("data-field")) w.setAttribute("data-field", f[0]);
+      var pair = PAIR[f[0]];
+      if(pair){
+        /* the shared row stays while either half is shown */
+        w.style.display = (hidden[f[0]] && hidden[pair]) ? "none" : "";
+        var own = (f[0] === "ncrCreator")
+          ? (el.closest(".creator-select-wrap") || el) : el;
+        own.style.display = hidden[f[0]] ? "none" : "";
+      } else {
+        w.style.display = hidden[f[0]] ? "none" : "";
+      }
+      /* a name he typed in the layout editor wins on the form itself.
+         The editor saves every row's name, changed or not, so a saved
+         name equal to the editor's own default is not a rename — the
+         page keeps its original wording (ماذا؟, الاحتواء الفوري…). */
+      var saved = lay.labels && lay.labels[f[0]];
+      var custom = (saved && saved !== f[1]) ? saved : "";
+      if(f[0] === "ncrCreatorName"){
+        el.placeholder = custom || t("اكتب الاسم","Write the name");
+      } else if(f[0] === "ncrUnit"){
+        el.setAttribute("aria-label", custom || "الوحدة — عدد أو وزن");
+        el.title = custom || "";
+      } else if(f[0] === "fishboneCard"){
+        var fh = document.getElementById("fishHeadLabel");
+        if(fh) fh.textContent = custom || t("المشكلة","The problem");
+      } else {
+        var lab = w.querySelector(
+          ".n-label span, .cd-label span, .nb-label span, .why-q span:not(.why-num), label span");
+        if(lab){
+          if(custom){
+            if(!lab.dataset.origLabel && !lab.getAttribute("data-ar"))
+              lab.dataset.origLabel = lab.textContent;
+            lab.dataset.layoutLabel = "1";
+            lab.textContent = custom;
+          } else {
+            delete lab.dataset.layoutLabel;
+            var orig = lab.getAttribute(lang === "en" ? "data-en" : "data-ar");
+            if(orig) lab.textContent = orig;
+            else if(lab.dataset.origLabel) lab.textContent = lab.dataset.origLabel;
+            else lab.dataset.origLabel = lab.textContent;
+          }
+        }
       }
     });
-    var prev = null;
-    order.forEach(function(id){
-      var w = wraps[id];
-      if(!w || !w.parentElement) return;
-      if(!prev){ prev = w; return; }
-      if(prev.parentElement === w.parentElement){
-        prev.parentElement.insertBefore(w, prev.nextSibling);
-        prev = w;
-      } else { prev = w; }
-    });
+    var defOrder = def.fields.map(function(f){ return f[0]; });
+    var reordered = order.join("|") !== defOrder.join("|");
+    if(key === "ncr"){
+      /* the NCR fields live in different boxes on the page (وصف الحالة
+         frame, the why list, the bottom grid), so moving a field only
+         inside its own box never showed. Once he drags a field, the
+         whole form follows his order in one list above the save row;
+         back at the original order, every field returns to its box. */
+      var formWrap = document.getElementById("ncrFormWrap");
+      var saveRow = formWrap && formWrap.querySelector(".ncr-save-row");
+      if(formWrap && saveRow){
+        if(reordered){
+          order.forEach(function(id){
+            var w = wraps[id];
+            if(w) formWrap.insertBefore(w, saveRow);
+          });
+        } else {
+          defOrder.slice().reverse().forEach(function(id){
+            var w = wraps[id];
+            if(w && w.__qcOrigParent)
+              w.__qcOrigParent.insertBefore(w, w.__qcOrigNext || null);
+          });
+        }
+        /* a box left empty by the move must not sit there as a shell */
+        ["caseDescFrame","whysWrap"].forEach(function(id){
+          var box = document.getElementById(id);
+          if(box) box.style.display =
+            box.querySelector("[data-field]") ? "" : "none";
+        });
+        var whyCols = formWrap.querySelector(".why-cols");
+        var whys = document.getElementById("whysWrap");
+        if(whyCols) whyCols.style.display =
+          (whys && whys.querySelector("[data-field]")) ? "" : "none";
+        var bottom = formWrap.querySelector(".ncr-bottom");
+        if(bottom) bottom.style.display =
+          bottom.querySelector("[data-field]") ? "" : "none";
+      }
+    } else {
+      var prev = null;
+      order.forEach(function(id){
+        var w = wraps[id];
+        if(!w || !w.parentElement) return;
+        if(!prev){ prev = w; return; }
+        if(prev.parentElement === w.parentElement){
+          prev.parentElement.insertBefore(w, prev.nextSibling);
+          prev = w;
+        } else { prev = w; }
+      });
+    }
     renderCustomFields(key);
   }
   /* ---------- keep the browser's password manager off the app's fields ----------
@@ -15065,6 +15162,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var en = document.documentElement.lang === "en";
       document.querySelectorAll("[data-ar][data-en]").forEach(function(el){
         if(el.children.length) return;
+        if(el.dataset && el.dataset.layoutLabel) return;
         var want = en ? el.getAttribute("data-en") : el.getAttribute("data-ar");
         if(want && el.textContent !== want) el.textContent = want;
       });
@@ -17614,7 +17712,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.55";
+  var VERSION = "1.2.56";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17775,7 +17873,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.55";
+  var BUILD = "1.2.56";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
