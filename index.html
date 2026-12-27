@@ -5192,19 +5192,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return '<button type="button" class="dept-tab'+(i===activeForm?" sel":"")+'" data-tab="'+i+'">'
         + '<svg class="ic"><use href="#i-factory"/></svg>'+esc(label)+'</button>';
     }).join("");
-    var meTitle = "";
-    try{
-      meTitle = (currentUser && window.__qcAccountTitleForRecord)
-        ? (window.__qcAccountTitleForRecord(currentUser.email, currentUser.name) || "") : "";
-    }catch(e){ meTitle = ""; }
     var html = '<div class="dept-tabs">' + tabs
       + '<button type="button" class="tab-add" id="addFormBtn" aria-label="'+esc(t("فتح فحص آخر","Open another inspection"))+'"><svg class="ic"><use href="#i-plus"/></svg></button>'
       + '</div>'
       + '<div class="form-meta"><svg class="ic"><use href="#i-calendar"/></svg>'
       + '<span>'+esc(t("التاريخ","Date"))+': '+esc(f.date)+'</span>'
-      + (currentUser
-        ? '<span>· '+(meTitle ? esc(term(meTitle))+' — ' : '')+esc(term(currentUser.name))+'</span>'
-        : '')
       + '<span>· '+esc(t("يُحفظ تلقائياً أثناء الكتابة","Auto-saved while typing"))+'</span>'
       + (forms.length > 1 ? '<button type="button" class="small-btn plain" id="delFormBtn"><svg class="ic"><use href="#i-trash"/></svg>'+esc(t("حذف النموذج","Delete form"))+'</button>' : '')
       + '</div>'
@@ -5695,7 +5687,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
 
     list.innerHTML = groups.map(function(g){
       var title = g.product || g.code || g.dept || t("فحص","Inspection");
+      /* whose form this is, on the face of the record itself: the title
+         and name live here in the log, not above the inspection form */
+      var owners = [];
+      g.items.forEach(function(x){
+        if(!x.r.inspector) return;
+        var ti = window.__qcStripAppManager
+          ? window.__qcStripAppManager(x.r.inspectorRole) : (x.r.inspectorRole || "");
+        var who = (ti ? term(ti) + " — " : "") + term(x.r.inspector);
+        if(owners.indexOf(who) === -1) owners.push(who);
+      });
       var face = [
+        owners.length ? esc(owners.join("، ")) : '',
         (g.product && g.dept) ? esc(term(g.dept)) : '',
         g.date ? esc(g.date) : '',
         (g.ins != null
@@ -14913,6 +14916,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       try{ renderAnalysis(); }catch(e){}
       try{ renderReports(); }catch(e){}
       try{ renderHome(); }catch(e){}
+      /* the layout that just arrived has to show on the open form,
+         not only after the next page switch */
+      try{ applyAllFormLayouts(); }catch(e){}
       if(window.__qcLangLabel) window.__qcLangLabel();
       /* redrawing must not move the page: put the scroll back where it was */
       try{ window.scrollTo(0, keepY); }catch(e){}
@@ -16145,6 +16151,39 @@ if('serviceWorker' in navigator){
     return pendingFrom(state).length;
   }
 
+  /* ---------- the settings the manager edits ----------
+     The form layout, his own sections and fields are not records, so
+     pendingFrom never sees them: an edit there used to stay on the
+     device, never go up, and the next read of the server's copy wiped
+     it. Their stamp is kept beside the record stamps, so a settings
+     edit is pending until the server confirms it, exactly like a
+     record. */
+  var SETTINGS = ["formLayout", "customPages", "navOrder", "acctFields"];
+  var SETSTORE = "smartqc-sync-settings-v1";
+  function settingsStamp(state){
+    var o = {};
+    SETTINGS.forEach(function(k){
+      o[k] = (state && state[k] !== undefined) ? state[k] : null;
+    });
+    try{ return hash(JSON.stringify(o)); }catch(e){ return ""; }
+  }
+  function settingsDirty(state){
+    if(!state) return false;
+    var saved = null;
+    try{ saved = localStorage.getItem(SETSTORE); }catch(e){}
+    if(saved) return saved !== settingsStamp(state);
+    /* nothing confirmed yet on this device: an edit already sitting
+       here is pending, but an empty device must take the server's
+       settings, never wipe them with its own emptiness */
+    return ["formLayout", "customPages", "acctFields"].some(function(k){
+      var v = state[k];
+      return !!(v && (Array.isArray(v) ? v.length : Object.keys(v).length));
+    });
+  }
+  function rememberSettings(state){
+    try{ localStorage.setItem(SETSTORE, settingsStamp(state)); }catch(e){}
+  }
+
   /* ---------- the little line that says what is waiting ---------- */
   var pill = null, pillTimer = null;
   function pillEl(){
@@ -16458,21 +16497,30 @@ if('serviceWorker' in navigator){
     var local = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
     if(!local) return Promise.resolve();
     var pending = pendingFrom(local);
-    if(!pending.length){ paintPending(local); return Promise.resolve(); }
+    var dirty = settingsDirty(local);
+    if(!pending.length && !dirty){ paintPending(local); return Promise.resolve(); }
     if(navigator.onLine === false){ paintPending(local); return Promise.resolve(); }
     flushing = true;
     return ensureAuth().then(function(ok){
       if(!ok){ flushing = false; paintPending(local); return; }
       /* the records go to the team's row first */
-      return writeTeamLists(pending, local).then(function(teamRow){
+      return (pending.length ? writeTeamLists(pending, local)
+                             : Promise.resolve(null)).then(function(teamRow){
       return request("/rest/v1/qc_sync?id=eq." + ROW + "&select=rev,data").then(function(r){
         var row = (r.body && r.body[0]) || null;
         var server = row ? (row.data || {}) : {};
         var keep = {};
         pending.forEach(function(x){ keep[x.sid] = 1; });
         var merged = JSON.parse(JSON.stringify(server));
-        /* settings: this device's copy wins while it has something pending */
-        Object.keys(local).forEach(function(k){ if(LISTS.indexOf(k) === -1) merged[k] = local[k]; });
+        /* settings: this device's copy wins only while its own edit is
+           still unconfirmed; a device with nothing pending must not
+           overwrite a newer edit from another device with its stale
+           copy just because it saved a record */
+        Object.keys(local).forEach(function(k){
+          if(LISTS.indexOf(k) !== -1) return;
+          if(SETTINGS.indexOf(k) !== -1 && !dirty) return;
+          merged[k] = local[k];
+        });
         /* the lists are not kept in the account row any more: they are the
            team's, and the team row was written just above */
         LISTS.forEach(function(list){ delete merged[list]; });
@@ -16503,6 +16551,7 @@ if('serviceWorker' in navigator){
             if(teamRow && teamRow.data) LISTS.forEach(function(list){ saved[list] = teamRow.data[list] || []; });
             if(window.__qcApplyRemote) window.__qcApplyRemote(saved);
             rememberSnap(saved);
+            rememberSettings(saved);
             var en = document.documentElement.lang === "en";
             showPill(en ? "Saved ✓" : "اتحفظ ✓", "ok", false);
           } else {
@@ -16527,11 +16576,21 @@ if('serviceWorker' in navigator){
            an empty log (this happens when the account's email on this phone is
            not exactly the one the old shared copy knows) */
         if(!row){ if(window.__qcSyncOk) window.__qcSyncOk(); fallbackToLegacy(); return; }
+        /* a read that started before this device's own write landed can
+           come back older than what the server already confirmed here:
+           applying it would wipe the edit that was just saved */
+        if(row.rev < rev) return;
         /* the grant is applied before the "nothing changed" check: a fresh
            device signs in after this pull has already run once, and its
            account entry only exists from then on */
         if(window.__qcApplyAccountGrant) window.__qcApplyAccountGrant(row.data || {});
-        if(row.rev === rev && !force){ if(window.__qcSyncOk) window.__qcSyncOk(); return; }
+        if(row.rev === rev && !force){
+          if(window.__qcSyncOk) window.__qcSyncOk();
+          /* an unconfirmed settings edit still has to go up */
+          var st0 = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
+          if(settingsDirty(st0)) setTimeout(function(){ flush(); }, 300);
+          return;
+        }
         rev = row.rev;
         var server = row.data || {};
         /* the records come from the team's row */
@@ -16554,11 +16613,22 @@ if('serviceWorker' in navigator){
             server[list] = mergeLists(teamData[list], (local || {})[list], keep2);
           });
           var ownRecords = (server.records || []).length;
+          /* an edit the server has not confirmed yet stays on top of
+             the server's copy instead of being wiped by it, and goes
+             up right after; it is read again here so an edit made
+             while this read was in flight is covered too */
+          var nowLocal = window.__qcCollectForSync ? window.__qcCollectForSync() : local;
+          var dirty = settingsDirty(nowLocal);
+          if(dirty && nowLocal) SETTINGS.forEach(function(k){
+            if(nowLocal[k] !== undefined) server[k] = nowLocal[k];
+          });
           if(window.__qcApplyRemote) window.__qcApplyRemote(server);
           if(window.__qcApplyRemoteUsers && server.users) window.__qcApplyRemoteUsers(server.users);
           if(window.__qcApplyAccountGrant) window.__qcApplyAccountGrant(server);
           publishOwnAccount(server);
           rememberSnap(server);
+          if(dirty) setTimeout(function(){ flush(); }, 300);
+          else rememberSettings(server);
           paintPending(server);
           if(window.__qcSyncOk) window.__qcSyncOk();
           /* An account row that holds no records while the old shared row still
@@ -16642,7 +16712,8 @@ if('serviceWorker' in navigator){
     setTimeout(dataReady, 15000);
     snap = readJson(SNAP, {}) || {};
     if(navigator.onLine !== false){
-      seedOwnRow().then(function(){ flush(); pull(true); });
+      seedOwnRow().then(function(){ return flush(); })
+        .then(function(){ pull(true); });
     }
     else {
       var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
@@ -16653,7 +16724,7 @@ if('serviceWorker' in navigator){
       if(document.hidden) return;
       if(navigator.onLine === false) return;
       var st = window.__qcCollectForSync ? window.__qcCollectForSync() : null;
-      if(st && pendingCount(st) > 0){ flush(); return; }
+      if(st && (pendingCount(st) > 0 || settingsDirty(st))){ flush(); return; }
       pull(false);
     }, 2000);
     document.addEventListener("visibilitychange", function(){
@@ -17460,7 +17531,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.50";
+  var VERSION = "1.2.51";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17621,7 +17692,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.50";
+  var BUILD = "1.2.51";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
