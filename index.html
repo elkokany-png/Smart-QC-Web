@@ -874,6 +874,13 @@ html[data-theme="dark"] svg.totals-chart .tt-lab{fill:#a3b4c7}
 .ncr-parties input{min-height:46px;font-size:15px;padding:9px 11px}
 .ncr-bottom>div>input{min-height:54px;font-size:16px;padding:13px 14px}
 .ncr-parties>div>input{min-height:46px;font-size:15px;padding:9px 11px}
+/* لما ترتيبه المعدّل يطلّع الخانات بره شبكتها، الزوج اللي جنب
+   بعض في ترتيبه يفضل جنب بعض في شبكة صغيرة زي الأصل. */
+.ncr-parties-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px 11px;margin:4px 0 14px}
+.ncr-parties-pair>div{min-width:0}
+.ncr-parties-pair input{width:100%;min-height:46px;font-size:15px;padding:9px 11px;border:1.5px solid var(--line);background:#fff;border-radius:13px;box-shadow:var(--shadow);font-weight:700;outline:none}
+.ncr-parties-pair .nb-label{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:900;margin-bottom:7px}
+.ncr-parties-pair .nb-label svg{width:20px;height:20px;color:var(--green)}
 .creator-select-wrap{position:relative}
 .creator-select-wrap select{appearance:none;-webkit-appearance:none;padding-inline-end:34px}
 .creator-select-wrap .chev{
@@ -15126,11 +15133,44 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       var formWrap = document.getElementById("ncrFormWrap");
       var saveRow = formWrap && formWrap.querySelector(".ncr-save-row");
       if(formWrap && saveRow){
+        /* pair boxes from an earlier pass: the wraps inside are
+           re-inserted below, so the empty shells go first */
+        formWrap.querySelectorAll("[data-qc-pair]").forEach(function(b){ b.remove(); });
         if(reordered){
-          order.forEach(function(id){
-            var w = wraps[id];
-            if(w) formWrap.insertBefore(w, saveRow);
-          });
+          /* منشئ الحالة جنب رئيس القسم ومشرف القسم جنب تاريخ
+             الإغلاق حتى وهو مرتّب النموذج بنفسه: الزوج اللي
+             ورا بعض في ترتيبه يفضل جنب بعض، مش كل خانة
+             في سطر كامل لوحدها. */
+          var PAIRUP = {ncrCreator:"ncrDeptHead", ncrCreatorName:"ncrDeptHead",
+                        ncrDeptHead:"ncrCreator",
+                        ncrDeptSupervisor:"ncrDate", ncrDate:"ncrDeptSupervisor"};
+          var placed = [];
+          for(var i = 0; i < order.length; i++){
+            var w = wraps[order[i]];
+            if(!w || placed.indexOf(w) > -1) continue;
+            var j = i + 1;
+            while(j < order.length && wraps[order[j]] === w) j++;
+            var partner = PAIRUP[order[i]];
+            var nextId = (j < order.length) ? order[j] : null;
+            var isPair = partner && nextId && wraps[nextId] &&
+              (nextId === partner ||
+               (partner === "ncrCreator" && nextId === "ncrCreatorName"));
+            if(isPair){
+              var box = document.createElement("div");
+              box.className = "ncr-parties-pair";
+              box.setAttribute("data-qc-pair", "1");
+              formWrap.insertBefore(box, saveRow);
+              box.appendChild(w);
+              box.appendChild(wraps[nextId]);
+              if(w.style.display === "none" &&
+                 wraps[nextId].style.display === "none")
+                box.style.display = "none";
+              placed.push(w); placed.push(wraps[nextId]);
+            } else {
+              formWrap.insertBefore(w, saveRow);
+              placed.push(w);
+            }
+          }
         } else {
           defOrder.slice().reverse().forEach(function(id){
             var w = wraps[id];
@@ -17752,7 +17792,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.58";
+  var VERSION = "1.2.59";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17913,7 +17953,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.58";
+  var BUILD = "1.2.59";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
