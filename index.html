@@ -4080,6 +4080,13 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         <div id="acctFieldList"></div>
       </div>
 
+      <!-- نسخة التطبيق: تظهر لصاحب الحساب اللي بيدير التطبيق بس -->
+      <div class="card" id="buildStampCard" hidden>
+        <div class="acct-form-title"><svg class="ic"><use href="#i-clipboard"/></svg><span data-ar="نسخة التطبيق" data-en="App build">نسخة التطبيق</span></div>
+        <p class="perm-note" data-ar="النسخة اللي المتصفح شايفها دلوقتي" data-en="The build this browser is showing now">النسخة اللي المتصفح شايفها دلوقتي</p>
+        <div id="buildStampText" style="font-weight:900;font-size:20px;color:#386da6;letter-spacing:.5px"></div>
+      </div>
+
       <div id="accountsList"></div>
 
       <div class="card" id="demoCard">
@@ -11673,6 +11680,15 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   function renderAccounts(){
     var list = document.getElementById("accountsList");
     if(!list) return;
+    /* نسخة التطبيق: صاحب الحساب اللي بيدير التطبيق بس هو اللي بيشوفها */
+    try{
+      var bsc = document.getElementById("buildStampCard");
+      if(bsc){
+        bsc.hidden = !(currentUser && (currentUser.appManager || currentUser.manageApp));
+        var bst = document.getElementById("buildStampText");
+        if(bst && window.__qcBuild) bst.textContent = window.__qcBuild;
+      }
+    }catch(e){}
     try{ inviteCheckSoon(); }catch(e){}
     if(!canManageAccounts(currentUser)){
       list.innerHTML = "";
@@ -17878,7 +17894,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.71";
+  var VERSION = "1.2.73";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -18039,8 +18055,10 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.71";
+  var BUILD = "1.2.73";
   try{ window.__qcBuild = BUILD; }catch(e){}
+  /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
+  try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v, n){
