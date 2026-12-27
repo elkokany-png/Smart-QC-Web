@@ -15099,6 +15099,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       } else {
         w.style.display = hidden[f[0]] ? "none" : "";
       }
+      /* This one long containment field must stay above its textarea,
+         even when the manager changes the form layout. The other NCR rows
+         keep the layout the manager chose. */
+      if(f[0] === "ncrContain" && !hidden[f[0]]){
+        w.style.setProperty("display", "block", "important");
+        el.style.display = "block";
+        el.style.width = "100%";
+      }
       /* a name he typed in the layout editor wins on the form itself.
          The editor saves every row's name, changed or not, so a saved
          name equal to the editor's own default is not a rename — the
@@ -17806,7 +17814,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.63";
+  var VERSION = "1.2.64";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17967,7 +17975,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.63";
+  var BUILD = "1.2.64";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){
