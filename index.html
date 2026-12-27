@@ -15138,34 +15138,38 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         formWrap.querySelectorAll("[data-qc-pair]").forEach(function(b){ b.remove(); });
         if(reordered){
           /* منشئ الحالة جنب رئيس القسم ومشرف القسم جنب تاريخ
-             الإغلاق حتى وهو مرتّب النموذج بنفسه: الزوج اللي
-             ورا بعض في ترتيبه يفضل جنب بعض، مش كل خانة
-             في سطر كامل لوحدها. */
+             الإغلاق دايمًا، حتى وهو مرتّب النموذج بنفسه ومهما
+             كان ترتيبه: الزوج بيتحط عند أول خانة منه في
+             ترتيبه، والتانية تيجي جنبها على طول. قبل كده كان
+             الزوج بيتلضم بس لو ورا بعض في ترتيبه، فلو حط
+             التاريخ بين منشئ الحالة ورئيس القسم كانت الخانات
+             بتقع بره شبكتها وتتزنق ضيقة على اليمين. */
           var PAIRUP = {ncrCreator:"ncrDeptHead", ncrCreatorName:"ncrDeptHead",
-                        ncrDeptHead:"ncrCreator",
+                        ncrDeptHead:"ncrCreatorName",
                         ncrDeptSupervisor:"ncrDate", ncrDate:"ncrDeptSupervisor"};
           var placed = [];
           for(var i = 0; i < order.length; i++){
             var w = wraps[order[i]];
             if(!w || placed.indexOf(w) > -1) continue;
-            var j = i + 1;
-            while(j < order.length && wraps[order[j]] === w) j++;
             var partner = PAIRUP[order[i]];
-            var nextId = (j < order.length) ? order[j] : null;
-            var isPair = partner && nextId && wraps[nextId] &&
-              (nextId === partner ||
-               (partner === "ncrCreator" && nextId === "ncrCreatorName"));
-            if(isPair){
+            var pw = partner ? wraps[partner] : null;
+            if(pw && pw !== w && placed.indexOf(pw) === -1){
               var box = document.createElement("div");
               box.className = "ncr-parties-pair";
               box.setAttribute("data-qc-pair", "1");
               formWrap.insertBefore(box, saveRow);
-              box.appendChild(w);
-              box.appendChild(wraps[nextId]);
-              if(w.style.display === "none" &&
-                 wraps[nextId].style.display === "none")
+              /* جوّه الزوج الترتيب ثابت ومترتب: منشئ الحالة
+                 وبعده رئيس القسم، ومشرف القسم وبعده التاريخ،
+                 مهما كان ترتيبه هو. */
+              var first = (order[i] === "ncrDeptHead" || order[i] === "ncrDate")
+                ? pw : w;
+              box.appendChild(first);
+              box.appendChild(first === w ? pw : w);
+              if(w.style.display === "none" && pw.style.display === "none")
                 box.style.display = "none";
-              placed.push(w); placed.push(wraps[nextId]);
+              else if(w.style.display === "none" || pw.style.display === "none")
+                box.style.gridTemplateColumns = "1fr";
+              placed.push(w); placed.push(pw);
             } else {
               formWrap.insertBefore(w, saveRow);
               placed.push(w);
@@ -17792,7 +17796,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.59";
+  var VERSION = "1.2.60";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17953,7 +17957,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.59";
+  var BUILD = "1.2.60";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
