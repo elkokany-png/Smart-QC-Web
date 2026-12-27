@@ -3325,14 +3325,10 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     </div>
     <section class="page active" id="page-home">
       <div class="home-overview">
-        <h2 data-ar="اليوم" data-en="Today">اليوم</h2>
+        <h2 data-ar="نظرة عامة" data-en="Overview">نظرة عامة</h2>
         <span class="ov-date" id="homeToday"></span>
       </div>
 
-      <button type="button" class="save-btn home-new-btn" id="homeNewBtn">
-        <svg class="ic"><use href="#i-clipboard"/></svg>
-        <span data-ar="فحص جديد" data-en="New inspection">فحص جديد</span>
-      </button>
 
       <!-- أول ما الصفحة تفتح بنجيب نسخة الحساب، فبنقول إننا بنجيبها
            بدل ما نعرض أصفار و«مفيش فحوصات» كأن السجلات راحت -->
@@ -3342,10 +3338,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       </div>
 
       <div id="homeBody">
+        <h2 class="section-title"><svg class="ic"><use href="#i-gauge"/></svg><span data-ar="مؤشرات الأداء" data-en="Performance indicators">مؤشرات الأداء</span></h2>
         <div class="counters">
           <div class="counter c-inspected">
             <svg class="ic"><use href="#i-clipboard"/></svg>
-            <div class="c-label" data-ar="مفحوص النهارده" data-en="Inspected today">مفحوص النهارده</div>
+            <div class="c-label" data-ar="إجمالي المفحوص" data-en="Total inspected">إجمالي المفحوص</div>
             <div class="c-num" id="homeInspected">0</div>
           </div>
           <div class="counter c-accepted">
@@ -3358,13 +3355,17 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             <div class="c-label" data-ar="مرفوض" data-en="Rejected">مرفوض</div>
             <div class="c-num" id="homeRejected">0</div>
           </div>
+          <div class="counter c-accepted">
+            <svg class="ic"><use href="#i-gauge"/></svg>
+            <div class="c-label" data-ar="نسبة المطابقة" data-en="Compliance rate">نسبة المطابقة</div>
+            <div class="c-num" id="homeCompliance">0%</div>
+          </div>
+          <div class="counter c-rejected">
+            <svg class="ic"><use href="#i-file-alert"/></svg>
+            <div class="c-label" data-ar="حالات NCR" data-en="NCR cases">حالات NCR</div>
+            <div class="c-num" id="homeNcr">0</div>
+          </div>
         </div>
-
-        <h2 class="section-title"><svg class="ic"><use href="#i-factory"/></svg><span data-ar="أرقام الأقسام النهارده" data-en="Today by department">أرقام الأقسام النهارده</span></h2>
-        <div id="homeDepts"></div>
-
-        <h2 class="section-title"><svg class="ic"><use href="#i-history"/></svg><span data-ar="آخر الفحوصات" data-en="Latest inspections">آخر الفحوصات</span></h2>
-        <div id="homeLatest"></div>
 
         <div id="homeCharts"></div>
       </div>
@@ -4315,7 +4316,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   var PAGE_KEYS = ["home","inspect","ncr","records","analysis","returns","complaints","audit","reports","accounts"];
 
   var PAGES = {
-    home:      {icon:"#i-home",       ar:"الرئيسية",       en:"Home",              subAr:"أرقام النهارده وآخر الفحوصات",          subEn:"Today's numbers and the latest inspections"},
+    home:      {icon:"#i-home",       ar:"الرئيسية",       en:"Home",              subAr:"مؤشرات الأداء",          subEn:"Performance indicators"},
     inspect:   {icon:"#i-clipboard",  ar:"فحص",            en:"Inspection",        subAr:"تسجيل فحص الجودة اليومي",              subEn:"Record today's quality inspection"},
     ncr:       {icon:"#i-file-alert", ar:"نموذج NCR",      en:"NCR Form",          subAr:"تقرير عدم المطابقة والإجراءات التصحيحية", subEn:"Nonconformance report & corrective actions"},
     records:   {icon:"#i-history",    ar:"سجل الفحوصات",   en:"Inspection Records",subAr:"عرض جميع الفحوصات المسجلة",             subEn:"View all recorded inspections"},
@@ -5784,12 +5785,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     openRecord = -1; renderRecords();
   });
 
-  /* «فحص جديد» على الصفحة الرئيسية: بيفتح نموذج الفحص على طول */
-  var homeNewBtnEl = document.getElementById("homeNewBtn");
-  if(homeNewBtnEl) homeNewBtnEl.addEventListener("click", function(){
-    showPage("inspect");
-    try{ window.scrollTo(0, 0); }catch(e){}
-  });
   document.getElementById("saveInspectBtn").addEventListener("click", function(){
     var f = forms[activeForm];
     var dept = f.dept.trim();
@@ -8063,73 +8058,18 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     var bodyEl = document.getElementById("homeBody");
     if(loadEl) loadEl.hidden = !loading;
     if(bodyEl) bodyEl.hidden = loading;
-    /* nobody sees a way into a page his permission hides */
-    var newBtn = document.getElementById("homeNewBtn");
-    if(newBtn) newBtn.hidden = !!(currentUser && !canSeeSection(currentUser, "inspect"));
     if(loading) return;
 
     var homeRecords = visibleRecords("home");
-    var todayRecords = homeRecords.filter(isTodayRec);
-    var o = totalsOf(todayRecords);
+    /* مؤشرات الأداء: أرقام كل الفحوصات المسجلة، مش النهارده بس */
+    var o = totalsOf(homeRecords);
     document.getElementById("homeInspected").textContent = o.inspected;
     document.getElementById("homeAccepted").textContent = o.accepted;
     document.getElementById("homeRejected").textContent = o.rejected;
-
-    /* today, department by department */
-    var deptsEl = document.getElementById("homeDepts");
-    if(deptsEl){
-      var byDept = {}, deptOrder = [];
-      todayRecords.forEach(function(r){
-        var name = String(r.dept || "").trim();
-        if(!name) return;
-        var key = deptKey(name);
-        if(!byDept[key]){
-          byDept[key] = {name:normalizeDeptName(name) || name,
-                         inspected:0, accepted:0, rejected:0};
-          deptOrder.push(key);
-        }
-        var d = byDept[key];
-        d.inspected += countOf(r.inspected);
-        d.accepted += countOf(r.accepted);
-        d.rejected += countOf(r.rejected);
-      });
-      deptOrder.sort(function(a, b){ return byDept[b].inspected - byDept[a].inspected; });
-      deptsEl.innerHTML = deptOrder.length ? deptOrder.map(function(key){
-        var d = byDept[key];
-        var st = d.rejected > 0 ? "rejected" : "accepted";
-        return '<div class="home-dept-row">'
-          + '<span class="hdr-cube rec-st-' + st + '"><svg class="ic"><use href="#i-box"/></svg></span>'
-          + '<span class="hdr-body"><span class="hdr-name">' + esc(term(d.name)) + '</span>'
-          + '<span class="hdr-nums"><b>' + d.inspected + '</b> ' + esc(t("مفحوص","inspected"))
-          + ' · ' + d.accepted + ' ' + esc(t("مقبول","accepted"))
-          + ' · ' + d.rejected + ' ' + esc(t("مرفوض","rejected")) + '</span></span>'
-          + '</div>';
-      }).join("")
-      : '<div class="empty-note">' + esc(t("لسه مفيش فحص النهارده — دوس «فحص جديد» وسجّل أول فحص",
-          "Nothing inspected today yet — tap «New inspection» and save the first one")) + '</div>';
-    }
-
-    /* the last few inspections saved, newest first */
-    var latestEl = document.getElementById("homeLatest");
-    if(latestEl){
-      var latest = homeRecords.slice(0, 5);
-      latestEl.innerHTML = latest.length ? latest.map(function(r){
-        var st = r.rejected > 0 ? "rejected" : (r.inspected != null ? "accepted" : "pending");
-        var title = r.product || r.code || r.dept || t("فحص", "Inspection");
-        var face = [r.dept ? term(r.dept) : "", r.date || "",
-                    r.shift ? term(r.shift) : ""].filter(Boolean).join(" · ");
-        return '<div class="rec-item"><button type="button" class="rec-main" data-home-rec="1">'
-          + '<span class="rec-cube rec-st-' + st + '"><svg class="ic"><use href="#i-box"/></svg></span>'
-          + '<span class="rec-body"><span class="rec-name">' + esc(term(title)) + '</span>'
-          + '<span class="rec-meta">' + esc(face) + '</span></span>'
-          + '<svg class="ic rec-chev"><use href="#i-chev"/></svg></button></div>';
-      }).join("")
-      : '<div class="empty-note">' + esc(t("لسه مفيش فحوصات مسجلة",
-          "No inspections recorded yet")) + '</div>';
-      latestEl.querySelectorAll("[data-home-rec]").forEach(function(b){
-        b.addEventListener("click", function(){ showPage("records"); });
-      });
-    }
+    document.getElementById("homeCompliance").textContent =
+      (o.inspected ? Math.round(o.accepted / o.inspected * 100) : 0) + "%";
+    document.getElementById("homeNcr").textContent =
+      visibleList("ncr", ncrEntries || []).length;
 
     /* ERP-style charts on the home page: app colours outside,
        varied colours inside the charts only. Real data or zeros. */
@@ -17531,7 +17471,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.51";
+  var VERSION = "1.2.52";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17692,7 +17632,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.51";
+  var BUILD = "1.2.52";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
