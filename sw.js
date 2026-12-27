@@ -8,7 +8,7 @@
    page registers this file as sw.js?v=<build>, and a new build therefore
    installs a new worker with an empty saved copy and deletes the older ones.
    That is what makes a plain refresh pick up a new build — no /reset/. */
-const BUILD = '1.2.65';
+const BUILD = '1.2.66';
 const CACHE = 'smartqc-' + BUILD;
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-mask-512.png'];
 

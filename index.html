@@ -888,6 +888,12 @@ html[data-theme="dark"] svg.totals-chart .tt-lab{fill:#a3b4c7}
 .ncr-row.ncr-contain-row{display:block !important}
 .ncr-row.ncr-contain-row .n-label{display:flex;margin-bottom:7px}
 .ncr-row.ncr-contain-row textarea{display:block;width:100%}
+/* أي خانة في NCR اسمها أطول من عمود الأسماء بتترتب فوق الخانة، والخانة
+   تاخد عرض النموذج تحتها — سواء الاسم على خانة أصلية أو على خانة زوّدها هو.
+   الاسم القصير يفضل جنب الخانة زي ما هو. */
+.ncr-row.ncr-stack{display:block !important}
+.ncr-row.ncr-stack .n-label{display:flex;margin-bottom:7px}
+.ncr-row.ncr-stack textarea,.ncr-row.ncr-stack input,.ncr-row.ncr-stack select{display:block;width:100%}
 .creator-select-wrap{position:relative}
 .creator-select-wrap select{appearance:none;-webkit-appearance:none;padding-inline-end:34px}
 .creator-select-wrap .chev{
@@ -15080,7 +15086,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       else input = '<input type="text" data-cf="' + esc(f.id) + '" id="' + id + '" value="' + esc(was) + '">';
       var icon = f.icon || "#i-list";
       var styleCls = f.style === "strong" ? " cf-strong" : (f.style === "compact" ? " cf-compact" : "");
-      return '<div class="ncr-row cf-row' + styleCls + '" data-field="' + esc("cf_" + f.id) + '">'
+      var longName = key === "ncr"
+        && String(f.label || "").replace(/\s+/g, " ").trim().length > 22;
+      return '<div class="ncr-row cf-row' + styleCls
+        + (longName ? " ncr-stack" : "")
+        + '" data-field="' + esc("cf_" + f.id) + '">'
         + '<div class="n-label"><svg class="ic"><use href="' + esc(icon) + '"/></svg>'
         + '<span>' + esc(f.label || "") + '</span></div>'
         + input.replace('<input ', '<input aria-label="' + esc(f.label || "") + '" ')
@@ -15126,20 +15136,30 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       } else {
         w.style.display = hidden[f[0]] ? "none" : "";
       }
-      /* This one long containment field must stay above its textarea,
-         even when the manager changes the form layout. The other NCR rows
-         keep the layout the manager chose. */
-      if(f[0] === "ncrContain" && !hidden[f[0]]){
-        w.style.setProperty("display", "block", "important");
-        el.style.display = "block";
-        el.style.width = "100%";
-      }
       /* a name he typed in the layout editor wins on the form itself.
          The editor saves every row's name, changed or not, so a saved
          name equal to the editor's own default is not a rename — the
          page keeps its original wording (ماذا؟, الاحتواء الفوري…). */
       var saved = lay.labels && lay.labels[f[0]];
       var custom = (saved && saved !== f[1]) ? saved : "";
+      /* A name longer than the narrow name column can hold goes above its
+         field, with the field full width under it, instead of squeezing
+         into the column beside it. The containment field always does,
+         whatever it has been renamed to. Short names keep the row the
+         manager chose. */
+      var shownName = String(custom || f[1] || "").replace(/\s+/g, " ").trim();
+      var longName = key === "ncr" && shownName.length > 22;
+      if(!hidden[f[0]] && (f[0] === "ncrContain" || longName)){
+        w.classList.add("ncr-stack");
+        w.style.setProperty("display", "block", "important");
+        el.style.display = "block";
+        el.style.width = "100%";
+      } else if(w.classList.contains("ncr-stack")){
+        w.classList.remove("ncr-stack");
+        w.style.removeProperty("display");
+        el.style.removeProperty("display");
+        el.style.removeProperty("width");
+      }
       if(f[0] === "ncrCreatorName"){
         el.placeholder = custom || t("اكتب اسم منشئ الحالة — أي حد","Write the case creator\u2019s name — anyone");
       } else if(f[0] === "ncrUnit"){
@@ -16194,7 +16214,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
    worker with a new saved copy, and the old copy is thrown away — nothing
    keeps serving the build before it. */
 if('serviceWorker' in navigator){
-  var SW_BUILD = "1.2.65";
+  var SW_BUILD = "1.2.66";
   var hadController = !!navigator.serviceWorker.controller, swDone = false;
   function wake(w){ try{ if(w) w.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
   window.addEventListener('load', function(){
@@ -17858,7 +17878,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.65";
+  var VERSION = "1.2.66";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -18019,7 +18039,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.65";
+  var BUILD = "1.2.66";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v, n){
