@@ -16867,12 +16867,12 @@ if('serviceWorker' in navigator){
     });
     return all;
   }
-  function save(all){
+  function save(all, quiet){
     if(!window.__qcFormLayoutSet) return;
     var out = {};
     Object.keys(all).forEach(function(k){ out[k] = all[k].layout; });
     window.__qcFormLayoutSet(out);
-    draw();
+    if(!quiet) draw();
   }
   function esc2(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -16976,17 +16976,20 @@ if('serviceWorker' in navigator){
       });
     });
     overlay.querySelectorAll("[data-rename]").forEach(function(inp){
-      inp.addEventListener("change", function(){
+      /* saved as he types, not only when the box loses focus: closing the
+         panel straight after typing must not lose the new name. Quiet, so
+         the panel is not redrawn under his fingers. */
+      inp.addEventListener("input", function(){
         var all = model(), id = inp.getAttribute("data-rename");
         all[current].layout.labels[id] = inp.value.trim();
-        save(all);
+        save(all, true);
       });
     });
     overlay.querySelectorAll("[data-crename]").forEach(function(inp){
-      inp.addEventListener("change", function(){
+      inp.addEventListener("input", function(){
         var all = model(), id = inp.getAttribute("data-crename");
         all[current].layout.custom.forEach(function(c){ if(c.id === id) c.label = inp.value.trim(); });
-        save(all);
+        save(all, true);
       });
     });
     overlay.querySelectorAll("[data-cicon]").forEach(function(sel){
@@ -17471,7 +17474,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.53";
+  var VERSION = "1.2.54";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17632,7 +17635,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.53";
+  var BUILD = "1.2.54";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
