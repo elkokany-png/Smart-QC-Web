@@ -17471,7 +17471,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.52";
+  var VERSION = "1.2.53";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -17632,7 +17632,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.52";
+  var BUILD = "1.2.53";
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
   function mark(v){ try{ sessionStorage.setItem(KEY, v); }catch(e){} }
@@ -17662,6 +17662,12 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", ask);
   else ask();
+  /* a page left open while a newer build is published checks again when
+     the person comes back to it, so it never sits on the old build */
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden) ask();
+  });
+  window.addEventListener("online", ask);
 })();
 </script>
 </body>
