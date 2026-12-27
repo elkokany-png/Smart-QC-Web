@@ -16223,33 +16223,23 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
    The worker's address carries the build number, so every deploy is a new
    worker with a new saved copy, and the old copy is thrown away — nothing
    keeps serving the build before it. */
+/* لا عامل خدمة بعد الآن: الصفحة تفتح من كاش المتصفح نفسه (فتح فوري)،
+   وتشيك على version.json في كل فتحة فتنقل نفسها لأي نسخة أحدث على ريفريش
+   عادي من غير ما يمسح حاجة. الكود ده بيشيل العامل القديم وأي نسخة كان
+   مخزنها، عشان مايفضلش حد بيخدم الصفحة من مكان تاني. */
 if('serviceWorker' in navigator){
-  var SW_BUILD = "1.2.69";
-  var hadController = !!navigator.serviceWorker.controller, swDone = false;
-  function wake(w){ try{ if(w) w.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js?v=' + SW_BUILD, {updateViaCache:'none'})
-      .then(function(reg){
-        try{ reg.update(); }catch(e){}
-        wake(reg.waiting);
-        if(reg.installing) reg.installing.addEventListener('statechange', function(){
-          if(reg.installing && reg.installing.state === 'installed') wake(reg.waiting || reg.installing);
-        });
-        reg.addEventListener('updatefound', function(){
-          var w = reg.installing;
-          if(w) w.addEventListener('statechange', function(){
-            if(w.state === 'installed') wake(w);
-          });
-        });
-      })
-      .catch(function(){});
-  });
-  navigator.serviceWorker.addEventListener('controllerchange', function(){
-    if(!hadController || swDone) return;
-    swDone = true;
-    location.reload();
-  });
-}</script>
+  try{
+    navigator.serviceWorker.getRegistrations().then(function(rs){
+      rs.forEach(function(r){ try{ r.unregister(); }catch(e){} });
+    }).catch(function(){});
+  }catch(e){}
+  try{
+    if(window.caches && caches.keys) caches.keys().then(function(keys){
+      keys.forEach(function(k){ if(k.indexOf('smartqc-') === 0) caches.delete(k); });
+    }).catch(function(){});
+  }catch(e){}
+}
+</script>
 <script>/* phone bar: every section sits in the bar and the bar scrolls sideways, and
    its position follows the visible viewport instead of hiding under the
    browser's address bar */
@@ -17888,7 +17878,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.69";
+  var VERSION = "1.2.71";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -18049,7 +18039,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.69";
+  var BUILD = "1.2.71";
   try{ window.__qcBuild = BUILD; }catch(e){}
   var KEY = "smartqc-reloaded";
   function reloaded(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
