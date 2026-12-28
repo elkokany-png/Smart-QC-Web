@@ -685,10 +685,13 @@ main{padding:10px 12px 104px}
 .counter svg{width:22px;height:22px}
 .counter .c-label{font-size:12px}
 .counter input,.counter .c-num{font-size:20px}
-.c-inspected{background:#fff;color:var(--ink)}
-.c-inspected svg{color:var(--green)}
-.c-accepted{background:var(--green-bg);color:var(--green-ink)}
-.c-rejected{background:#fff1f0;color:var(--red)}
+.c-inspected{background:var(--s-blue-bg);color:var(--s-blue)}
+.c-inspected svg{color:var(--s-blue)}
+.c-accepted{background:var(--s-green-bg);color:var(--s-green)}
+.c-accepted svg{color:var(--s-green)}
+.c-rejected{background:var(--s-red-bg);color:var(--s-red)}
+.c-pending{background:var(--s-amber-bg);color:var(--s-amber);border:1px solid var(--s-amber-chip)}
+.c-pending svg{color:var(--s-amber)}
 .counter.neutral{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .counter.neutral svg{color:var(--green)}
 
@@ -1925,9 +1928,10 @@ html[data-theme="dark"] .lang-btn,
 html[data-theme="dark"] .theme-btn{background:var(--card);color:var(--green-ink)}
 html[data-theme="dark"] .bell .dot{border-color:var(--card)}
 html[data-theme="dark"] .counter{background:var(--card)}
-html[data-theme="dark"] .c-inspected{background:var(--card)}
-html[data-theme="dark"] .c-accepted{background:var(--green-bg)}
-html[data-theme="dark"] .c-rejected{background:var(--red-bg)}
+html[data-theme="dark"] .c-inspected{background:var(--s-blue-bg)}
+html[data-theme="dark"] .c-accepted{background:var(--s-green-bg)}
+html[data-theme="dark"] .c-rejected{background:var(--s-red-bg)}
+html[data-theme="dark"] .c-pending{background:var(--s-amber-bg)}
 html[data-theme="dark"] .counter.neutral{background:var(--card)}
 html[data-theme="dark"] .counter.neutral.high-reject{background:var(--red-bg)}
 html[data-theme="dark"] .card,
@@ -2464,10 +2468,16 @@ html[data-theme="dark"] .counter{
   background:#182233;
 }
 html[data-theme="dark"] .c-inspected{
-  background:#182233;
+  background:var(--s-blue-bg);
+}
+html[data-theme="dark"] .c-accepted{
+  background:var(--s-green-bg);
 }
 html[data-theme="dark"] .c-rejected{
-  background:#2a1720;
+  background:var(--s-red-bg);
+}
+html[data-theme="dark"] .c-pending{
+  background:var(--s-amber-bg);
 }
 html[data-theme="dark"] .counter.neutral{
   background:#182233;
@@ -3502,12 +3512,12 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             <div class="c-label" data-ar="مرفوض" data-en="Rejected">مرفوض</div>
             <div class="c-num" id="homeRejected">0</div>
           </div>
-          <div class="counter c-accepted">
+          <div class="counter c-inspected">
             <svg class="ic"><use href="#i-gauge"/></svg>
             <div class="c-label" data-ar="نسبة المطابقة" data-en="Compliance rate">نسبة المطابقة</div>
             <div class="c-num" id="homeCompliance">0%</div>
           </div>
-          <div class="counter c-rejected">
+          <div class="counter c-pending">
             <svg class="ic"><use href="#i-file-alert"/></svg>
             <div class="c-label" data-ar="حالات NCR" data-en="NCR cases">حالات NCR</div>
             <div class="c-num" id="homeNcr">0</div>
@@ -18455,7 +18465,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.85";
+  var BUILD = "1.2.86";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
