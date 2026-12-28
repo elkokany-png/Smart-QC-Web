@@ -18396,6 +18396,29 @@ html[data-theme="dark"] .counters .counter input{
   -webkit-text-fill-color:currentColor !important;
 }
 
+/* ===== خانة القسم في صفحة الفحص =====
+   كانت خانة بيضا من غير حدود على كارت أبيض، فكانت بتبان كأنها فاضية.
+   بقت بنفس شكل خانة الوردية اللي جنبها: خلفية، حدود، نفس الاستدارة
+   والارتفاع — وفي الدارك نفس لون خانة الوردية. */
+.field-card input#deptInput{
+  background:#fcfdfe !important;
+  color:var(--ink) !important;
+  -webkit-text-fill-color:var(--ink) !important;
+  border:1.5px solid var(--line);
+  border-radius:14px;
+  min-height:50px;
+  padding:7px 12px;
+  font-size:14.5px;
+  font-weight:900;
+  box-sizing:border-box;
+}
+html[data-theme="dark"] .field-card input#deptInput{
+  background:#131b2a !important;
+  color:var(--ink) !important;
+  -webkit-text-fill-color:var(--ink) !important;
+  border-color:var(--line);
+}
+
 /* ===== ترتيب هيدر التليفون =====
    شريط «Smart QC» فوق، وتحته سطر عنوان الصفحة (فحص / الرئيسية)،
    زي ما كريم طلب — مش العكس. */
@@ -18573,7 +18596,7 @@ html[data-layout="phone"] .main > header .page-sub{order:3}
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.93";
+  var BUILD = "1.2.94";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
