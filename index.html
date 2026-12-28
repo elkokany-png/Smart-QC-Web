@@ -84,18 +84,24 @@ main{padding:13px 14px 118px}
 select{cursor:pointer}
 
 .counters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-bottom:12px}
-.counter{border-radius:16px;padding:13px 6px 10px;text-align:center;box-shadow:var(--shadow)}
+.counter{border-radius:16px;padding:13px 6px 10px;text-align:center;box-shadow:var(--shadow);
+  background:var(--card);border:1px solid var(--line)}
 .counter svg{width:30px;height:30px}
-.counter .c-label{font-size:15.5px;font-weight:800;line-height:1.25}
+.counter .c-label{font-size:15.5px;font-weight:800;line-height:1.25;color:var(--muted)}
 .counter input{
   width:100%;border:none;background:transparent;text-align:center;font-size:29px;font-weight:900;
   line-height:1.15;outline:none;padding:0;-moz-appearance:textfield;appearance:textfield;
 }
 .counter input::-webkit-outer-spin-button,.counter input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .counter .c-num{font-size:29px;font-weight:900;line-height:1.15}
-.c-inspected{background:var(--s-blue-bg);color:var(--s-blue);border:1px solid var(--s-blue-chip)}
-.c-accepted{background:var(--s-green-bg);color:var(--s-green);border:1px solid var(--s-green-chip)}
-.c-rejected{background:var(--s-red-bg);color:var(--s-red);border:1px solid var(--s-red-chip)}
+/* كروت المؤشرات: وش أبيض وإطار رفيع بلون الحالة، أيقونة ورقم بلون الحالة،
+   والاسم رمادي غامق — زي كروت صفحة NCR بتاعة الشغل */
+.c-inspected{background:var(--card);color:var(--s-blue);border:1px solid var(--s-blue)}
+.c-accepted{background:var(--card);color:var(--s-green);border:1px solid var(--s-green)}
+.c-rejected{background:var(--card);color:var(--s-red);border:1px solid var(--s-red)}
+.c-pending{background:var(--card);color:var(--s-amber);border:1px solid var(--s-amber)}
+.c-processing{background:var(--card);color:var(--s-lav);border:1px solid var(--s-lav)}
+.c-average{background:var(--card);color:var(--s-teal);border:1px solid var(--s-teal)}
 .counter .c-num{color:inherit}
 
 .defect-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -127,7 +133,8 @@ select{cursor:pointer}
   font-size:14.5px;font-weight:800;color:var(--ink);min-height:44px;white-space:nowrap;
 }
 .chip svg{width:17px;height:17px;color:var(--green)}
-.chip.sel{background:var(--teal-800);border-color:var(--teal-800);color:#fff}
+.chip.sel{background:var(--s-blue);border-color:var(--s-blue);color:#fff}
+html[data-theme="dark"] .chip.sel{color:#0d1622}
 .chip.sel svg{color:#bfd6ec}
 .treatment{margin-top:12px;display:none}
 .treatment.show{display:block}
@@ -228,6 +235,7 @@ select{cursor:pointer}
 .rec-body{flex:1;min-width:0}
 .rec-name{display:block;font-size:16.5px;font-weight:900;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-meta{display:block;font-size:13.5px;font-weight:600;color:var(--muted)}
+.status-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;display:inline-block}
 .status-chip{
   display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:900;
   padding:5px 11px;border-radius:9px;flex:none;white-space:nowrap;
@@ -685,12 +693,15 @@ main{padding:10px 12px 104px}
 .counter svg{width:22px;height:22px}
 .counter .c-label{font-size:12px}
 .counter input,.counter .c-num{font-size:20px}
-.c-inspected{background:var(--s-blue-bg);color:var(--s-blue)}
+.c-inspected{background:var(--card);color:var(--s-blue);border:1px solid var(--s-blue)}
 .c-inspected svg{color:var(--s-blue)}
-.c-accepted{background:var(--s-green-bg);color:var(--s-green)}
+.c-accepted{background:var(--card);color:var(--s-green);border:1px solid var(--s-green)}
 .c-accepted svg{color:var(--s-green)}
-.c-rejected{background:var(--s-red-bg);color:var(--s-red)}
-.c-pending{background:var(--s-amber-bg);color:var(--s-amber);border:1px solid var(--s-amber-chip)}
+.c-rejected{background:var(--card);color:var(--s-red);border:1px solid var(--s-red)}
+.c-rejected svg{color:var(--s-red)}
+.c-pending{background:var(--card);color:var(--s-amber);border:1px solid var(--s-amber)}
+.c-processing{background:var(--card);color:var(--s-lav);border:1px solid var(--s-lav)}
+.c-average{background:var(--card);color:var(--s-teal);border:1px solid var(--s-teal)}
 .c-pending svg{color:var(--s-amber)}
 .counter.neutral{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .counter.neutral svg{color:var(--green)}
@@ -1928,10 +1939,10 @@ html[data-theme="dark"] .lang-btn,
 html[data-theme="dark"] .theme-btn{background:var(--card);color:var(--green-ink)}
 html[data-theme="dark"] .bell .dot{border-color:var(--card)}
 html[data-theme="dark"] .counter{background:var(--card)}
-html[data-theme="dark"] .c-inspected{background:var(--s-blue-bg)}
-html[data-theme="dark"] .c-accepted{background:var(--s-green-bg)}
-html[data-theme="dark"] .c-rejected{background:var(--s-red-bg)}
-html[data-theme="dark"] .c-pending{background:var(--s-amber-bg)}
+html[data-theme="dark"] .c-inspected{background:var(--card)}
+html[data-theme="dark"] .c-accepted{background:var(--card)}
+html[data-theme="dark"] .c-rejected{background:var(--card)}
+html[data-theme="dark"] .c-pending{background:var(--card)}
 html[data-theme="dark"] .counter.neutral{background:var(--card)}
 html[data-theme="dark"] .counter.neutral.high-reject{background:var(--red-bg)}
 html[data-theme="dark"] .card,
@@ -2467,17 +2478,11 @@ html[data-theme="dark"] .card{
 html[data-theme="dark"] .counter{
   background:#182233;
 }
-html[data-theme="dark"] .c-inspected{
-  background:var(--s-blue-bg);
-}
-html[data-theme="dark"] .c-accepted{
-  background:var(--s-green-bg);
-}
-html[data-theme="dark"] .c-rejected{
-  background:var(--s-red-bg);
-}
+html[data-theme="dark"] .c-inspected,
+html[data-theme="dark"] .c-accepted,
+html[data-theme="dark"] .c-rejected,
 html[data-theme="dark"] .c-pending{
-  background:var(--s-amber-bg);
+  background:var(--card);
 }
 html[data-theme="dark"] .counter.neutral{
   background:#182233;
@@ -3849,6 +3854,41 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
            asked: department, date, and case creator. Tapping a
            box opens the values entered in the records — the
            departments, the dates, the creators' names. -->
+      <!-- كروت حالات NCR: نفس ستايل كروت المؤشرات، والأرقام محسوبة من
+           السجلات نفسها: مقفولة = فيها تاريخ إغلاق، تحت المعالجة = اتكتب
+           لها سبب جذري أو إجراء تصحيحي، مفتوحة = لسه مفيش حاجة منهم. -->
+      <div class="counters" id="ncrStatusTiles">
+        <div class="counter c-inspected">
+          <svg class="ic"><use href="#i-file-alert"/></svg>
+          <div class="c-label" data-ar="إجمالي الحالات" data-en="Total cases">إجمالي الحالات</div>
+          <div class="c-num" id="ncrTTotal">0</div>
+        </div>
+        <div class="counter c-pending">
+          <svg class="ic"><use href="#i-file"/></svg>
+          <div class="c-label" data-ar="مفتوحة" data-en="Open">مفتوحة</div>
+          <div class="c-num" id="ncrTOpen">0</div>
+        </div>
+        <div class="counter c-processing">
+          <svg class="ic"><use href="#i-sort"/></svg>
+          <div class="c-label" data-ar="تحت المعالجة" data-en="Under processing">تحت المعالجة</div>
+          <div class="c-num" id="ncrTProgress">0</div>
+        </div>
+        <div class="counter c-accepted">
+          <svg class="ic"><use href="#i-check-circle"/></svg>
+          <div class="c-label" data-ar="مغلقة" data-en="Closed">مغلقة</div>
+          <div class="c-num" id="ncrTClosed">0</div>
+        </div>
+        <div class="counter c-accepted">
+          <svg class="ic"><use href="#i-target"/></svg>
+          <div class="c-label" data-ar="معدل الإغلاق" data-en="Closure rate">معدل الإغلاق</div>
+          <div class="c-num" id="ncrTRate">0%</div>
+        </div>
+        <div class="counter c-average">
+          <svg class="ic"><use href="#i-clock"/></svg>
+          <div class="c-label" data-ar="متوسط الإغلاق (يوم)" data-en="Average closure (days)">متوسط الإغلاق (يوم)</div>
+          <div class="c-num" id="ncrTAvg">—</div>
+        </div>
+      </div>
       <div class="ncr-filter" id="ncrFilter">
         <div class="ncr-filter-row">
           <div class="ncr-filter-field" id="ncrFilterDeptField">
@@ -6553,6 +6593,43 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!list) return;
     var entries = visibleList("ncr", ncrEntries || []);
     syncNcrFilterControls(entries);
+    /* أرقام كروت حالات NCR، محسوبة من الحالات نفسها */
+    (function(){
+      var closed = 0, progress = 0, open = 0, days = [];
+      function slashToDate(v){
+        var t = String(v || "").trim().replace(/-/g, "/");
+        var m = t.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+        if(!m) return null;
+        return new Date(+m[1], +m[2] - 1, +m[3]);
+      }
+      entries.forEach(function(e){
+        var fm = e.form || {};
+        if(fm.closureDate){
+          closed++;
+          var a = slashToDate(e.date), b = slashToDate(fm.closureDate);
+          if(a && b){
+            var d = Math.round((b - a) / 86400000);
+            if(d >= 0) days.push(d);
+          }
+        } else if(fm.root || fm.corrective || fm.contain){
+          progress++;
+        } else {
+          open++;
+        }
+      });
+      function put(id, v){
+        var el = document.getElementById(id);
+        if(el) el.textContent = v;
+      }
+      put("ncrTTotal", entries.length);
+      put("ncrTOpen", open);
+      put("ncrTProgress", progress);
+      put("ncrTClosed", closed);
+      put("ncrTRate", entries.length ? Math.round(closed * 100 / entries.length) + "%" : "0%");
+      put("ncrTAvg", days.length
+        ? (Math.round(days.reduce(function(x, y){ return x + y; }, 0) / days.length * 10) / 10)
+        : "—");
+    })();
     var shown = entries.filter(function(e){
       return (!ncrFilters.dept    || String(e.dept    || "").trim() === ncrFilters.dept)
           && (!ncrFilters.date    || String(e.date    || "").trim() === ncrFilters.date)
@@ -18465,7 +18542,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.86";
+  var BUILD = "1.2.88";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
