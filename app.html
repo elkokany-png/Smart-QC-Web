@@ -426,10 +426,10 @@ svg.chart text{font-family:"Cairo",sans-serif}
 html[data-theme="dark"] .pager-btn[aria-current="page"]{color:#0d1622}
 .pager-gap{color:var(--muted);font-weight:900;padding:0 1px}
 /* ---- زرار العين (عرض) والقلم (تعديل) على كل سطر، زي جدول NCR ---- */
-.row-actions{display:flex;align-items:center;gap:6px;flex:none}
+.row-actions{display:flex;align-items:center;gap:14px;flex:none}
 /* عمود واحد على شمال الكارت: شارة رقم NCR فوق،
    وزرار العين والقلم تحتها على طول — زي عمود الإجراءات في جدول الشغل */
-.ncr-head-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px;margin-top:9px}
+.ncr-head-actions{display:flex;flex-direction:column;align-items:flex-end;gap:16px;margin-top:9px}
 html[dir="rtl"] .ncr-head-actions{align-items:flex-end}
 .act-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
   background:var(--green-bg);color:var(--teal-800);display:grid;place-items:center;flex:none}
@@ -18556,7 +18556,7 @@ html[data-theme="dark"] .records-date-clear{background:#22334a;color:var(--muted
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.89";
+  var BUILD = "1.2.90";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
