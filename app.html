@@ -18386,6 +18386,16 @@ html[data-theme="dark"] .records-filter-field option{
 }
 html[data-theme="dark"] .records-date-clear{background:#22334a;color:var(--muted)}
 
+/* ===== الوضع الليلي: أرقام كروت الفحص =====
+   القاعدة اللي فوق بتخلي كل خانة بيضا بنص أسود (للقراءة في اللايت).
+   في الدارك ده كان بيطلع مستطيل أبيض فاضي مكان الرقم، فالأرقام هنا
+   بتاخد لون الكارت نفسه على خلفية شفافة. اللايت زي ما هو. */
+html[data-theme="dark"] .counters .counter input{
+  background:transparent !important;
+  color:inherit !important;
+  -webkit-text-fill-color:currentColor !important;
+}
+
 /* ===== ترتيب هيدر التليفون =====
    شريط «Smart QC» فوق، وتحته سطر عنوان الصفحة (فحص / الرئيسية)،
    زي ما كريم طلب — مش العكس. */
@@ -18563,7 +18573,7 @@ html[data-layout="phone"] .main > header .page-sub{order:3}
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.92";
+  var BUILD = "1.2.93";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
