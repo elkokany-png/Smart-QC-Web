@@ -18371,6 +18371,20 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
   .up-body{order:2;flex:1 1 100%}
   .up-btn{order:3;flex:1 1 auto}
 }
+
+/* ===== dark mode: filter boxes and their dropdowns =====
+   الخانات المنسدلة في الفلاتر كانت بتطلع بيضا بنص أسود في الوضع الليلي. */
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"] .ncr-filter-field,
+html[data-theme="dark"] .records-filter-field{background:var(--card);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .ncr-filter-field select,
+html[data-theme="dark"] .records-filter-field select,
+html[data-theme="dark"] .records-filter-field input[type="date"],
+html[data-theme="dark"] .ncr-filter-field option,
+html[data-theme="dark"] .records-filter-field option{
+  background:var(--card) !important;color:var(--ink) !important;
+}
+html[data-theme="dark"] .records-date-clear{background:#22334a;color:var(--muted)}
 </style>
 <script>/* ---------- telling everyone about a new version ----------
    The page asks GitHub for the newest published release when it opens. If that
@@ -18542,7 +18556,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.88";
+  var BUILD = "1.2.89";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
