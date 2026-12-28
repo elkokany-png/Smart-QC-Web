@@ -3666,6 +3666,41 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
           <span data-ar="فتح نموذج NCR جديد" data-en="Open a new NCR form">فتح نموذج NCR جديد</span>
         </button>
       </div>
+      <!-- كروت حالات NCR: نفس ستايل كروت المؤشرات، والأرقام محسوبة من
+           السجلات نفسها: مقفولة = فيها تاريخ إغلاق، تحت المعالجة = اتكتب
+           لها سبب جذري أو إجراء تصحيحي، مفتوحة = لسه مفيش حاجة منهم. -->
+      <div class="counters" id="ncrStatusTiles">
+        <div class="counter c-inspected">
+          <svg class="ic"><use href="#i-file-alert"/></svg>
+          <div class="c-label" data-ar="إجمالي الحالات" data-en="Total cases">إجمالي الحالات</div>
+          <div class="c-num" id="ncrTTotal">0</div>
+        </div>
+        <div class="counter c-pending">
+          <svg class="ic"><use href="#i-file"/></svg>
+          <div class="c-label" data-ar="مفتوحة" data-en="Open">مفتوحة</div>
+          <div class="c-num" id="ncrTOpen">0</div>
+        </div>
+        <div class="counter c-processing">
+          <svg class="ic"><use href="#i-sort"/></svg>
+          <div class="c-label" data-ar="تحت المعالجة" data-en="Under processing">تحت المعالجة</div>
+          <div class="c-num" id="ncrTProgress">0</div>
+        </div>
+        <div class="counter c-accepted">
+          <svg class="ic"><use href="#i-check-circle"/></svg>
+          <div class="c-label" data-ar="مغلقة" data-en="Closed">مغلقة</div>
+          <div class="c-num" id="ncrTClosed">0</div>
+        </div>
+        <div class="counter c-accepted">
+          <svg class="ic"><use href="#i-target"/></svg>
+          <div class="c-label" data-ar="معدل الإغلاق" data-en="Closure rate">معدل الإغلاق</div>
+          <div class="c-num" id="ncrTRate">0%</div>
+        </div>
+        <div class="counter c-average">
+          <svg class="ic"><use href="#i-clock"/></svg>
+          <div class="c-label" data-ar="متوسط الإغلاق (يوم)" data-en="Average closure (days)">متوسط الإغلاق (يوم)</div>
+          <div class="c-num" id="ncrTAvg">—</div>
+        </div>
+      </div>
       <div id="ncrFormWrap" hidden>
       <div class="ncr-form-close-row">
         <button type="button" class="small-btn plain" id="ncrCloseFormBtn">
@@ -3854,41 +3889,6 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
            asked: department, date, and case creator. Tapping a
            box opens the values entered in the records — the
            departments, the dates, the creators' names. -->
-      <!-- كروت حالات NCR: نفس ستايل كروت المؤشرات، والأرقام محسوبة من
-           السجلات نفسها: مقفولة = فيها تاريخ إغلاق، تحت المعالجة = اتكتب
-           لها سبب جذري أو إجراء تصحيحي، مفتوحة = لسه مفيش حاجة منهم. -->
-      <div class="counters" id="ncrStatusTiles">
-        <div class="counter c-inspected">
-          <svg class="ic"><use href="#i-file-alert"/></svg>
-          <div class="c-label" data-ar="إجمالي الحالات" data-en="Total cases">إجمالي الحالات</div>
-          <div class="c-num" id="ncrTTotal">0</div>
-        </div>
-        <div class="counter c-pending">
-          <svg class="ic"><use href="#i-file"/></svg>
-          <div class="c-label" data-ar="مفتوحة" data-en="Open">مفتوحة</div>
-          <div class="c-num" id="ncrTOpen">0</div>
-        </div>
-        <div class="counter c-processing">
-          <svg class="ic"><use href="#i-sort"/></svg>
-          <div class="c-label" data-ar="تحت المعالجة" data-en="Under processing">تحت المعالجة</div>
-          <div class="c-num" id="ncrTProgress">0</div>
-        </div>
-        <div class="counter c-accepted">
-          <svg class="ic"><use href="#i-check-circle"/></svg>
-          <div class="c-label" data-ar="مغلقة" data-en="Closed">مغلقة</div>
-          <div class="c-num" id="ncrTClosed">0</div>
-        </div>
-        <div class="counter c-accepted">
-          <svg class="ic"><use href="#i-target"/></svg>
-          <div class="c-label" data-ar="معدل الإغلاق" data-en="Closure rate">معدل الإغلاق</div>
-          <div class="c-num" id="ncrTRate">0%</div>
-        </div>
-        <div class="counter c-average">
-          <svg class="ic"><use href="#i-clock"/></svg>
-          <div class="c-label" data-ar="متوسط الإغلاق (يوم)" data-en="Average closure (days)">متوسط الإغلاق (يوم)</div>
-          <div class="c-num" id="ncrTAvg">—</div>
-        </div>
-      </div>
       <div class="ncr-filter" id="ncrFilter">
         <div class="ncr-filter-row">
           <div class="ncr-filter-field" id="ncrFilterDeptField">
@@ -18556,7 +18556,7 @@ html[data-theme="dark"] .records-date-clear{background:#22334a;color:var(--muted
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.90";
+  var BUILD = "1.2.91";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
