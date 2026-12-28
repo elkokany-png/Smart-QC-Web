@@ -18385,6 +18385,13 @@ html[data-theme="dark"] .records-filter-field option{
   background:var(--card) !important;color:var(--ink) !important;
 }
 html[data-theme="dark"] .records-date-clear{background:#22334a;color:var(--muted)}
+
+/* ===== ترتيب هيدر التليفون =====
+   شريط «Smart QC» فوق، وتحته سطر عنوان الصفحة (فحص / الرئيسية)،
+   زي ما كريم طلب — مش العكس. */
+html[data-layout="phone"] .main > header .topbar{order:1}
+html[data-layout="phone"] .main > header .title-row{order:2}
+html[data-layout="phone"] .main > header .page-sub{order:3}
 </style>
 <script>/* ---------- telling everyone about a new version ----------
    The page asks GitHub for the newest published release when it opens. If that
@@ -18556,7 +18563,7 @@ html[data-theme="dark"] .records-date-clear{background:#22334a;color:var(--muted
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.91";
+  var BUILD = "1.2.92";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
