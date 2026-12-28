@@ -394,6 +394,33 @@ svg.chart text{font-family:"Cairo",sans-serif}
 }
 .small-btn svg{width:17px;height:17px}
 .small-btn.plain{border-color:var(--line);background:#fff;color:var(--ink)}
+/* ---- ترقيم الصفحات تحت في السجلات: السابق / ١ ٢ ٣ … / التالي ----
+   زي الجدول اللي في الشغل، وبيظهر أول ما السجلات تزيد عن صفحة. */
+.list-pager{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;
+  margin:16px 0 4px;padding:12px 4px 4px;border-top:1px solid var(--line)}
+.pager-btn{min-width:46px;height:46px;padding:0 13px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  font-size:15px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+.pager-btn:disabled{opacity:.4}
+.pager-btn[aria-current="page"]{background:var(--teal-800);border-color:var(--teal-800);color:#fff}
+html[data-theme="dark"] .pager-btn[aria-current="page"]{color:#0d1622}
+.pager-gap{color:var(--muted);font-weight:900;padding:0 1px}
+/* ---- زرار العين (عرض) والقلم (تعديل) على كل سطر، زي جدول NCR ---- */
+.row-actions{display:flex;align-items:center;gap:6px;flex:none}
+.act-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+  background:var(--green-bg);color:var(--teal-800);display:grid;place-items:center;flex:none}
+.act-btn svg{width:19px;height:19px}
+html[data-theme="dark"] .act-btn{background:#1e3552;color:#a9cdf2}
+/* ---- عرض السجل للقراءة فقط (زرار العين) ---- */
+.view-list{display:flex;flex-direction:column}
+.view-head{font-size:15px;font-weight:900;color:var(--teal-800);margin:14px 0 2px}
+html[data-theme="dark"] .view-head{color:#a9cdf2}
+.view-row{display:flex;gap:12px;justify-content:space-between;align-items:baseline;
+  padding:9px 2px;border-bottom:1px dashed var(--line);font-size:14.5px;font-weight:600;line-height:1.7}
+.view-row:last-child{border-bottom:0}
+.view-row b{font-weight:900;color:var(--teal-800);flex:none;max-width:54%}
+html[data-theme="dark"] .view-row b{color:#a9cdf2}
+.view-row span{text-align:end;flex:1;min-width:0;word-break:break-word}
 .team-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .team-chip{display:inline-flex;align-items:center;gap:7px;background:#eef3f8;color:var(--teal-800);font-size:13.5px;font-weight:800;border-radius:10px;padding:8px 12px}
 .team-chip svg{width:17px;height:17px}
@@ -5139,6 +5166,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     /* كل صفحة بتترسم أول ما تتفتح بس، مش كل الصفحات والرسوم
        مرة واحدة عند فتح التطبيق — كده الفتح يبقى سريع،
        وكل صفحة تلاقي بياناتها طازة لما تدخلها. */
+    if(page !== "returns") editingReturnIndex = -1;
     if(page === "home") renderHome();
     else if(page === "inspect") renderInspect();
     else if(page === "records") renderRecords();
@@ -5715,6 +5743,107 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
        stays in the key and every record keeps its own card */
     return [r && r.dept || "", item, r && r.date || "", item ? "" : (r && r.shift || "")].join("|");
   }
+  /* ---------- ترقيم الصفحات تحت في السجلات ----------
+     السجل وسجلات NCR وطلبات الإرجاع بتتعرض صفحة واحدة في المرة،
+     وتحتهم السابق / ١ ٢ ٣ … / التالي زي جدول الشغل. الترقيم
+     بيظهر بس لما السجلات تزيد عن صفحة واحدة. */
+  var LIST_PAGE_SIZE = 10;
+  var listPageState = {records:1, ncr:1, returns:1};
+  function pageSlice(items, key){
+    var total = items.length;
+    var pages = Math.max(1, Math.ceil(total / LIST_PAGE_SIZE));
+    var p = Math.round(listPageState[key] || 1);
+    if(!(p >= 1)) p = 1;
+    if(p > pages) p = pages;
+    listPageState[key] = p;
+    var start = (p - 1) * LIST_PAGE_SIZE;
+    return {items: items.slice(start, start + LIST_PAGE_SIZE),
+            page: p, pages: pages, start: start};
+  }
+  function pagerHTML(key, page, pages){
+    if(pages <= 1) return "";
+    var nums = [], i;
+    for(i = 1; i <= pages; i++){
+      if(pages <= 7 || i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i);
+      else if(nums[nums.length - 1] !== "…") nums.push("…");
+    }
+    var html = '<nav class="list-pager" data-pager="' + esc(key) + '">'
+      + '<button type="button" class="pager-btn pager-nav" data-page-step="-1"'
+      + (page <= 1 ? ' disabled' : '') + '>' + esc(t("السابق","Prev")) + '</button>';
+    nums.forEach(function(n){
+      html += (n === "…")
+        ? '<span class="pager-gap">…</span>'
+        : '<button type="button" class="pager-btn pager-num" data-page-to="' + n + '"'
+          + (n === page ? ' aria-current="page"' : '') + '>' + n + '</button>';
+    });
+    html += '<button type="button" class="pager-btn pager-nav" data-page-step="1"'
+      + (page >= pages ? ' disabled' : '') + '>' + esc(t("التالي","Next")) + '</button>'
+      + '</nav>';
+    return html;
+  }
+  function wirePager(host, key, rerender){
+    if(!host) return;
+    function go(n){
+      listPageState[key] = n;
+      rerender();
+      /* فوق القائمة على طول، وبسيب مساحة للهيدر الثابت */
+      var top = host.getBoundingClientRect().top
+        + (window.pageYOffset || document.documentElement.scrollTop || 0) - 118;
+      window.scrollTo(0, Math.max(0, top));
+    }
+    host.querySelectorAll(".list-pager [data-page-to]").forEach(function(b){
+      b.addEventListener("click", function(){ go(+b.getAttribute("data-page-to")); });
+    });
+    host.querySelectorAll(".list-pager [data-page-step]").forEach(function(b){
+      b.addEventListener("click", function(){
+        go((listPageState[key] || 1) + (+b.getAttribute("data-page-step")));
+      });
+    });
+  }
+  /* عرض للقراءة فقط من زرار العين: بيانات السجل زي ما اتحفظت،
+     من غير ما النموذج يتفتح للتعديل. */
+  function openEntryView(title, rows){
+    var html = '<div class="view-list">' + rows.map(function(r){
+      var v = (r[1] == null ? "" : String(r[1]));
+      if(v === "") return '<div class="view-head">' + esc(r[0]) + '</div>';
+      return '<div class="view-row"><b>' + esc(r[0]) + '</b><span>' + esc(v) + '</span></div>';
+    }).join("") + '</div>';
+    openModal(title, "#i-eye", html);
+  }
+  /* نفس بنود نموذج NCR، بس من السجل المحفوظ نفسه مش من الخانات. */
+  function ncrEntryRows(e){
+    var cd = e.caseDesc || {}, fm = e.form || {};
+    var rows = [
+      [t("رقم النموذج وتاريخه","Form number and date"),
+       ncrCodeWithDate(e.number || "", e.date || "")],
+      [t("وصف الحالة","Case description"), ""],
+      [t("ماذا؟","What?"), term(cd.what || e.defect || "")],
+      [t("أين؟","Where?"), term(cd.where || (e.dept ? "قسم " + e.dept : ""))],
+      [t("متى؟","When?"), term(cd.when || e.date || "")],
+      [t("من؟","Who?"), term(cd.who || e.creator || "")],
+      [t("كم؟ (الكمية غير المطابقة)","How many? (nonconforming quantity)"),
+       String(cd.howMany != null ? cd.howMany : (e.qty == null ? "" : e.qty))
+         + " " + term((e.unit === "وزن" || cd.unit === "وزن") ? "وزن" : "عدد")],
+      [t("الاحتواء الفوري","Immediate containment"), term(fm.contain || "")]
+    ];
+    rows.push([t("السبب الجذري لحالة عدم المطابقة — لماذا خمس مرات (5 Whys)",
+                 "Root cause of the nonconformance — 5 Whys"), ""]);
+    (fm.whys || []).forEach(function(w, i){
+      var q = WHY_QUESTIONS[i] || {ar:"", en:""};
+      rows.push([(i + 1) + ". " + t(q.ar, q.en), term(w)]);
+    });
+    rows.push([t("السبب الجذري","Root cause"), term(fm.root || "")]);
+    rows.push([t("الإجراء التصحيحي","Corrective action"), term(fm.corrective || "")]);
+    rows.push([t("الإجراء الوقائي","Preventive action"), term(fm.preventive || "")]);
+    rows.push([t("منشئ الحالة","Case creator"), term(e.creator || "")]);
+    rows.push([t("رئيس القسم","Department head"), term(fm.deptHead || "")]);
+    rows.push([t("مشرف القسم","Department supervisor"), term(fm.deptSupervisor || "")]);
+    rows.push([t("تاريخ الإغلاق","Closure date"), fm.closureDate || ""]);
+    (e.custom || []).forEach(function(c){
+      rows.push([c.label || "", customValueText(c.type || "text", c.value)]);
+    });
+    return rows;
+  }
   function renderRecords(){
     if(dataLoading()){
       var loadingList = document.getElementById("recordsList");
@@ -5731,7 +5860,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       + depts.map(function(d){
           return '<option value="'+esc(d)+'"'+(d===filterDept?" selected":"")+'>'+esc(term(d))+'</option>';
         }).join("");
-    sel.onchange = function(){ filterDept = sel.value; openRecord = -1; renderRecords(); };
+    sel.onchange = function(){ filterDept = sel.value; openRecord = -1; listPageState.records = 1; renderRecords(); };
 
     /* القسم والتاريخ جنب بعض وبيشتغلوا مع بعض: الفحص يظهر
        بس لو قسمه هو القسم المختار وتاريخه هو التاريخ المختار
@@ -5783,6 +5912,9 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       g.items.sort(function(a, b){ return shiftOrder(a.r.shift) - shiftOrder(b.r.shift); });
     });
 
+    /* صفحة واحدة في المرة، والأحدث فوق */
+    var recPage = pageSlice(groups, "records");
+    var pageGroups = recPage.items;
     function statusText(key){
       var st = STATUS[key] || STATUS.pending;
       return lang === "en" ? st.en : st.ar;
@@ -5827,7 +5959,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return html + '</div>';
     }
 
-    list.innerHTML = groups.map(function(g){
+    list.innerHTML = pageGroups.map(function(g){
       var title = g.product || g.code || g.dept || t("فحص","Inspection");
       /* whose form this is, on the face of the record itself: the title
          and name live here in the log, not above the inspection form */
@@ -5875,13 +6007,27 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '<span class="rec-name">' + esc(term(title)) + '</span>'
         + '<span class="rec-meta">' + face + '</span>'
         + '</span>'
-        + '<svg class="ic rec-chev"><use href="#i-chev"/></svg></button>'
+        + '</button>'
+        + '<span class="row-actions">'
+        + '<button type="button" class="act-btn" data-rec-view="' + esc(g.key) + '" aria-label="'
+        + esc(t("عرض","View")) + '" title="' + esc(t("عرض","View"))
+        + '"><svg class="ic"><use href="#i-eye"/></svg></button>'
         + (one >= 0 && canEditRecord(records[one])
-          ? '<button type="button" class="rec-edit" data-edit-rec="' + one + '" aria-label="' + esc(t("تعديل","Edit")) + '"><svg class="ic"><use href="#i-pencil"/></svg></button>'
+          ? '<button type="button" class="act-btn" data-edit-rec="' + one + '" aria-label="'
+            + esc(t("تعديل","Edit")) + '" title="' + esc(t("تعديل","Edit"))
+            + '"><svg class="ic"><use href="#i-pencil"/></svg></button>'
           : '')
         + '</div>'
         + '<div class="rec-detail' + (openRecord === g.key ? " open" : "") + '">' + detail + '</div>';
-    }).join("");
+    }).join("") + pagerHTML("records", recPage.page, recPage.pages);
+    wirePager(list, "records", renderRecords);
+    list.querySelectorAll("[data-rec-view]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var k = b.getAttribute("data-rec-view");
+        openRecord = (openRecord === k) ? -1 : k;
+        renderRecords();
+      });
+    });
     list.querySelectorAll("[data-rec]").forEach(function(b){
       b.addEventListener("click", function(){
         var k = b.getAttribute("data-rec");
@@ -5916,14 +6062,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     });
   }
   document.getElementById("recordSearch").addEventListener("input", function(){
-    openRecord = -1; renderRecords();
+    openRecord = -1; listPageState.records = 1; renderRecords();
   });
   document.getElementById("recordSearch").addEventListener("change", function(){
-    openRecord = -1; renderRecords();
+    openRecord = -1; listPageState.records = 1; renderRecords();
   });
   document.getElementById("recordDateClear").addEventListener("click", function(){
     document.getElementById("recordSearch").value = "";
-    openRecord = -1; renderRecords();
+    openRecord = -1; listPageState.records = 1; renderRecords();
   });
 
   document.getElementById("saveInspectBtn").addEventListener("click", function(){
@@ -5979,6 +6125,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(activeForm >= forms.length) activeForm = forms.length - 1;
     filterDept = dept;
     openRecord = records[firstIndex] ? recordGroupKey(records[firstIndex]) : -1;
+    listPageState.records = 1;
     renderInspect();
     renderRecords();
     renderHome();
@@ -6364,6 +6511,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   NCR_FILTER_FIELDS.forEach(function(f){
     document.getElementById(f.selectId).addEventListener("change", function(){
       ncrFilters[f.key] = this.value;
+      listPageState.ncr = 1;
       renderNcrRecords();
     });
   });
@@ -6399,7 +6547,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '</div>';
       return;
     }
-    list.innerHTML = shown.map(function(e){
+    var ncrPage = pageSlice(shown, "ncr");
+    list.innerHTML = ncrPage.items.map(function(e){
       var code = ncrCodeWithDate(e.number, e.date);
       return '<div class="entry-item ncr-record" data-open-ncr-record="'
         + ncrEntries.indexOf(e) + '" role="button" tabindex="0" aria-label="'
@@ -6433,10 +6582,36 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + '<div class="ncr-record-open"><svg class="ic"><use href="#i-printer"/></svg>'
         + esc(t("دوس لفتح صفحة NCR والطباعة","Tap to open the NCR page and print"))
         + '</div>'
+        + '<div class="entry-actions">'
+        + '<span class="row-actions">'
+        + '<button type="button" class="act-btn" data-ncr-view="' + ncrEntries.indexOf(e)
+        + '" aria-label="' + esc(t("عرض","View")) + '" title="' + esc(t("عرض","View"))
+        + '"><svg class="ic"><use href="#i-eye"/></svg></button>'
+        + '<button type="button" class="act-btn" data-ncr-edit="' + ncrEntries.indexOf(e)
+        + '" aria-label="' + esc(t("تعديل","Edit")) + '" title="' + esc(t("تعديل","Edit"))
+        + '"><svg class="ic"><use href="#i-pencil"/></svg></button>'
+        + '</span>'
+        + '</div>'
         + '</div>';
-    }).join("");
+    }).join("") + pagerHTML("ncr", ncrPage.page, ncrPage.pages);
+    wirePager(list, "ncr", renderNcrRecords);
     /* Tapping a saved NCR record opens its own NCR page,
        filled with everything saved on it, print button included. */
+    list.querySelectorAll("[data-ncr-view]").forEach(function(b){
+      b.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        var e = ncrEntries[+b.getAttribute("data-ncr-view")];
+        if(!e) return;
+        openEntryView(t("نموذج NCR","NCR Form") + " "
+          + ncrCodeWithDate(e.number || "", e.date || ""), ncrEntryRows(e));
+      });
+    });
+    list.querySelectorAll("[data-ncr-edit]").forEach(function(b){
+      b.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        openSavedNcrRecord(ncrEntries[+b.getAttribute("data-ncr-edit")]);
+      });
+    });
     list.querySelectorAll("[data-open-ncr-record]").forEach(function(el){
       function openIt(){
         openSavedNcrRecord(ncrEntries[+el.getAttribute("data-open-ncr-record")]);
@@ -6744,6 +6919,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     renderAnalysis();
     renderReports();
     renderInspect();
+    listPageState.ncr = 1;
     renderNcrRecords();
     renderReturns();
     addNotification("تم فتح NCR رقم " + number + " بتاريخ " + ncrDate + ": قسم " + dept + " — عيب " + defect + " (" + qty + ")",
@@ -9280,6 +9456,27 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return [c.label, customValueText(c.type, c.value)];
     }));
   }
+  /* تعديل طلب ارتجاع محفوظ: القلم بيحمّل بياناته في الفورم،
+     والحفظ بيحدّث نفس الطلب مكانه بدل ما يعمل طلب جديد. */
+  var editingReturnIndex = -1;
+  function editReturn(i){
+    var r = returnsList[i];
+    if(!r) return;
+    editingReturnIndex = i;
+    document.getElementById("retItem").value = r.item || "";
+    document.getElementById("retSerial").value = r.serial || "";
+    document.getElementById("retUnit").value = r.unit === "وزن" ? "وزن" : "عدد";
+    document.getElementById("retWorkQty").value =
+      (r.workQty === "" || r.workQty == null) ? "" : r.workQty;
+    document.getElementById("retQty").value = r.qty == null ? "" : r.qty;
+    document.getElementById("retReason").value = r.reason || "";
+    document.getElementById("retTransferStore").value = r.transferStore || "";
+    selectedRetNcrNumber = r.ncrNumber || "";
+    fillCustomFields("return", r.custom);
+    showPage("returns", true);
+    toast(t("عدّل البيانات وبعدين دوس حفظ طلب الرد والارتجاع",
+            "Edit the data, then tap Save return request"));
+  }
   function returnFromForm(){
     return {
       no:selectedRetNcrNumber || "", item:retVal("retItem"), serial:retVal("retSerial"),
@@ -9296,7 +9493,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         + esc(t("لسه مفيش طلبات ارتجاع مسجلة","No return requests recorded yet")) + '</div>';
       return;
     }
-    wrap.innerHTML = shownReturns.map(function(r){ var i = returnsList.indexOf(r);
+    var retPage = pageSlice(shownReturns, "returns");
+    wrap.innerHTML = retPage.items.map(function(r){ var i = returnsList.indexOf(r);
       var lines = returnFieldRows(r).slice(1).filter(function(row){
         return row[1] !== "—" && row[1] !== "";
       }).map(function(row){
@@ -9316,6 +9514,14 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
             : '')
         + '</div>'
         + '<div class="entry-actions">'
+        + '<span class="row-actions">'
+        + '<button type="button" class="act-btn" data-ret-view="' + i + '" aria-label="'
+        + esc(t("عرض","View")) + '" title="' + esc(t("عرض","View"))
+        + '"><svg class="ic"><use href="#i-eye"/></svg></button>'
+        + '<button type="button" class="act-btn" data-ret-edit="' + i + '" aria-label="'
+        + esc(t("تعديل","Edit")) + '" title="' + esc(t("تعديل","Edit"))
+        + '"><svg class="ic"><use href="#i-pencil"/></svg></button>'
+        + '</span>'
         + (r.ncrNumber
             ? '<button type="button" class="small-btn" data-ret-open-ncr="' + i + '">'
               + '<svg class="ic"><use href="#i-file-alert"/></svg>'
@@ -9325,7 +9531,8 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
               + esc(t("إنشاء NCR من الارتجاع","Create NCR from this return")) + '</button>')
         + '</div>'
         + '</div>';
-    }).join("");
+    }).join("") + pagerHTML("returns", retPage.page, retPage.pages);
+    wirePager(wrap, "returns", renderReturns);
     wrap.querySelectorAll("[data-ret-open-ncr]").forEach(function(b){
       b.addEventListener("click", function(){
         var r = returnsList[+b.getAttribute("data-ret-open-ncr")];
@@ -9333,6 +9540,19 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
         if(e) openSavedNcrRecord(e);
         else toast(t("نموذج NCR المرتبط مش موجود في السجلات",
                      "The linked NCR form is not in the records"));
+      });
+    });
+    wrap.querySelectorAll("[data-ret-view]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var r = returnsList[+b.getAttribute("data-ret-view")];
+        if(!r) return;
+        openEntryView(t("طلب الارتجاع","Return request")
+          + (r.no ? " " + r.no : ""), returnFieldRows(r));
+      });
+    });
+    wrap.querySelectorAll("[data-ret-edit]").forEach(function(b){
+      b.addEventListener("click", function(){
+        editReturn(+b.getAttribute("data-ret-edit"));
       });
     });
     wrap.querySelectorAll("[data-ret-create-ncr]").forEach(function(b){
@@ -9401,6 +9621,22 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(linked) r.no = linked.number;
     else if(!r.no) r.no = nextNcrNumber();
     r.custom = customEntries("return");
+    /* تعديل طلب محفوظ: نفس الطلب بيتحدّث مكانه */
+    if(editingReturnIndex >= 0 && returnsList[editingReturnIndex]){
+      var keep = returnsList[editingReturnIndex];
+      r.no = r.no || keep.no || "";
+      r.date = keep.date || r.date;
+      r.ncrNumber = r.ncrNumber || keep.ncrNumber || "";
+      r.ncrDate = r.ncrDate || keep.ncrDate || "";
+      r.dept = r.dept || keep.dept || "";
+      r.ownerEmail = keep.ownerEmail || r.ownerEmail;
+      r.ownerName = keep.ownerName || r.ownerName;
+      returnsList[editingReturnIndex] = r;
+      editingReturnIndex = -1;
+      renderReturns();
+      toast(t("تم تعديل طلب الارتجاع ✓","Return request updated ✓"));
+      return;
+    }
     var duplicate = returnsList.some(function(x){
       return sameEntry(
         {item:x.item,serial:x.serial,unit:x.unit,workQty:x.workQty,
@@ -9416,6 +9652,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
       return;
     }
     returnsList.unshift(r);
+    listPageState.returns = 1;
     renderReturns();
     toast(linked
       ? t("تم حفظ طلب الرد والارتجاع واتربط بـ", "Return request saved and linked to ")
@@ -18193,7 +18430,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.81";
+  var BUILD = "1.2.82";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
