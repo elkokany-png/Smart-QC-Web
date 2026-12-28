@@ -3199,6 +3199,39 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   <div class="s-spin"></div>
 </div>
 <script>/* apply the saved theme before first paint — one key for both apps */(function(){try{var t=localStorage.getItem("smartqc-theme-v1")||localStorage.getItem("qcweb_theme")||"";if(t==="dark"){document.documentElement.setAttribute("data-theme","dark");}else if(t==="light"){document.documentElement.setAttribute("data-theme","light");}}catch(e){}})();</script>
+<script>/* آخر شاشة شافها تفضل زي ما هي لحد ما التطبيق يجهز */
+(function(){
+  try{
+    var raw = localStorage.getItem("smartqc-boot-snap-v1");
+    if(!raw) return;
+    var s = JSON.parse(raw);
+    if(!s || !s.h || !s.t) return;
+    if(Date.now() - s.t > 43200000) return;
+    var cur = document.documentElement.getAttribute("data-theme") || "";
+    if((s.th || "") !== cur) return;
+    if(s.dl) document.documentElement.setAttribute("data-layout", s.dl);
+    var d = document.createElement("div");
+    d.id = "bootSnap";
+    d.setAttribute("aria-hidden", "true");
+    d.style.cssText = "position:fixed;inset:0;z-index:199;overflow:hidden;pointer-events:none;background:"
+      + (cur === "dark" ? "#0d1622" : "#f6f7f9");
+    d.innerHTML = '<div id="bootSnapIn" style="position:relative;top:' + (-(s.y || 0)) + 'px">' + s.h + "</div>";
+    try{
+      var inner = d.firstChild;
+      inner.className = s.bc || "";
+      if(s.ba) Object.keys(s.ba).forEach(function(k){ inner.setAttribute(k, s.ba[k]); });
+    }catch(e){}
+    document.body.appendChild(d);
+    var sp = document.getElementById("splash");
+    if(sp) sp.style.display = "none";
+    window.__bootSnapUp = 1;
+    window.__bootSnapAt = Math.round(performance.now());
+    setTimeout(function(){
+      var n = document.getElementById("bootSnap");
+      if(n){ n.remove(); if(sp) sp.style.display = ""; }
+    }, 6000);
+  }catch(e){}
+})();</script>
 
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -15047,6 +15080,58 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
   window.__qcApplyRemoteUsers = function(list){
     try{ if(Array.isArray(list) && list.length) saveUsers(list); }catch(e){}
   };
+  /* ---------- a copy of the screen he is on, for the next boot ---------- */
+  (function(){
+    var last = 0;
+    function saveBootSnap(){
+      if(Date.now() - last < 4000) return;
+      last = Date.now();
+      try{
+        var app = document.querySelector(".app");
+        if(!app) return;
+        var c = app.cloneNode(true);
+        c.querySelectorAll("script,link,iframe,#bootSnap").forEach(function(n){ n.remove(); });
+        var live = app.querySelectorAll("input,textarea,select");
+        var copy = c.querySelectorAll("input,textarea,select");
+        for(var i = 0; i < copy.length && i < live.length; i++){
+          var el = live[i], cp = copy[i];
+          if(el.tagName === "SELECT"){
+            cp.querySelectorAll("option").forEach(function(o,j){
+              if(j === el.selectedIndex) o.setAttribute("selected",""); else o.removeAttribute("selected");
+            });
+          } else if(el.tagName === "TEXTAREA"){
+            cp.textContent = el.value;
+          } else if((el.getAttribute("type") || "").toLowerCase() === "checkbox" || (el.getAttribute("type") || "").toLowerCase() === "radio"){
+            if(el.checked) cp.setAttribute("checked",""); else cp.removeAttribute("checked");
+          } else {
+            cp.setAttribute("value", el.value);
+          }
+        }
+        c.querySelectorAll("[id]").forEach(function(n){ n.removeAttribute("id"); });
+        c.querySelectorAll("*").forEach(function(n){
+          if(!n.attributes) return;
+          for(var k = n.attributes.length - 1; k >= 0; k--){
+            var an = n.attributes[k].name;
+            if(an.indexOf("data-") === 0 || an === "for" || an === "aria-controls") n.removeAttribute(an);
+          }
+        });
+        var html = c.outerHTML;
+        if(html.length > 900000) return;
+        localStorage.setItem("smartqc-boot-snap-v1", JSON.stringify({
+          t: Date.now(), b: (window.__qcBuild || ""), y: Math.round(window.scrollY || 0),
+          bc: document.body.className || "",
+          dl: document.documentElement.getAttribute("data-layout") || "",
+          ba: (function(){ var o = {}; Array.from(document.body.attributes).forEach(function(a){ if(a.name !== "class") o[a.name] = a.value; }); return o; })(),
+          th: document.documentElement.getAttribute("data-theme") || "",
+          h: html
+        }));
+      }catch(e){}
+    }
+    window.addEventListener("pagehide", saveBootSnap);
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden) saveBootSnap();
+    });
+  })();
   /* ---------- form layout: order, hidden fields, renamed labels ---------- */
   function fieldWrapper(el){
     if(el.id === "ncrCreator" || el.id === "ncrCreatorName")
@@ -15490,6 +15575,11 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     if(!sp) return;
     requestAnimationFrame(function(){
       requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          var sn = document.getElementById("bootSnap");
+          if(sn){ sn.remove(); window.__bootSnapGoneAt = Math.round(performance.now()); }
+          window.__bootSnapUp = 0;
+        });
         sp.classList.add("hide");
         setTimeout(function(){ sp.remove(); }, 350);
       });
@@ -18102,7 +18192,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.78";
+  var BUILD = "1.2.79";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
