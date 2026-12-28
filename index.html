@@ -15273,6 +15273,21 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
               w.__qcOrigParent.insertBefore(w, w.__qcOrigNext || null);
           });
         }
+        /* الخمس ليه بيفضلوا جوه بوكسهم حتى لو هو مرتّب النموذج بنفسه:
+           الترتيب بينقل الخانات بره البوكس، فالبوكس كان بيفضل فاضي
+           ويتخبى هو وعنوانه. بنرجّعهم جواه، والبوكس يقف مكان أول
+           واحد منهم في ترتيبه. */
+        var wbox = document.getElementById("whysBox");
+        if(wbox){
+          var winner = document.getElementById("whysWrap");
+          var wlist = ["why0","why1","why2","why3","why4"]
+            .map(function(k){ return wraps[k]; }).filter(Boolean);
+          var firstWhy = wlist.filter(function(w){ return w.parentElement === formWrap; })[0];
+          if(firstWhy) formWrap.insertBefore(wbox, firstWhy);
+          wlist.forEach(function(w){
+            if(winner && w.parentElement !== winner) winner.appendChild(w);
+          });
+        }
         /* a box left empty by the move must not sit there as a shell */
         ["caseDescFrame","whysBox"].forEach(function(id){
           var box = document.getElementById(id);
@@ -17894,7 +17909,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
 (function(){
   "use strict";
   /* the version of this build; the release that carries it uses the same tag */
-  var VERSION = "1.2.76";
+  var VERSION = "1.2.77";
   var API = "https://api.github.com/repos/elkokany-png/Smart-QC-Web/releases/latest";
   var SEEN_KEY = "smartqc-update-seen";
   var NOTIFIED_KEY = "smartqc-update-notified";
@@ -18055,7 +18070,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.76";
+  var BUILD = "1.2.77";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
