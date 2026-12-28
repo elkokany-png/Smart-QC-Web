@@ -16,6 +16,14 @@
   --blue-bg:#ffffff; --blue:#0e2a3f; --green-bg:#e9f1f8; --green-ink:#3d6c9e;
   --red-bg:#fde4e1; --red:#d92d20; --amber-bg:#fef0c7; --amber:#b54708;
   --shadow:0 2px 10px rgba(15,42,63,.07);
+  /* ألوان الحالات زي صفحة NCR بتاعة الشغل: أخضر مقفول، برتقالي مفتوح،
+     موف تحت المعالجة، أحمر متأخر، أزرق الإجمالي، تركواز المتوسط */
+  --s-green-bg:#e9f6ee; --s-green:#1a7f4b; --s-green-chip:#d3eedd;
+  --s-amber-bg:#fdf1e4; --s-amber:#b4541a; --s-amber-chip:#fbe2c8;
+  --s-lav-bg:#eef0fc; --s-lav:#5b5bd6; --s-lav-chip:#dfe1fa;
+  --s-red-bg:#fdeaea; --s-red:#c62828; --s-red-chip:#fbdada;
+  --s-blue-bg:#e8f0fb; --s-blue:#2f6fbf; --s-blue-chip:#d6e5fa;
+  --s-teal-bg:#e2f2f1; --s-teal:#12726d; --s-teal-chip:#cdeae8;
   --bottom-pad:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   --ui-zoom:1;
 }
@@ -85,9 +93,10 @@ select{cursor:pointer}
 }
 .counter input::-webkit-outer-spin-button,.counter input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .counter .c-num{font-size:29px;font-weight:900;line-height:1.15}
-.c-inspected{background:var(--blue-bg);color:var(--blue)}
-.c-accepted{background:var(--green-bg);color:var(--green-ink)}
-.c-rejected{background:var(--red-bg);color:var(--red)}
+.c-inspected{background:var(--s-blue-bg);color:var(--s-blue);border:1px solid var(--s-blue-chip)}
+.c-accepted{background:var(--s-green-bg);color:var(--s-green);border:1px solid var(--s-green-chip)}
+.c-rejected{background:var(--s-red-bg);color:var(--s-red);border:1px solid var(--s-red-chip)}
+.counter .c-num{color:inherit}
 
 .defect-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .defect-head .warn{color:#b54708;width:24px;height:24px}
@@ -225,15 +234,18 @@ select{cursor:pointer}
 }
 .status-chip svg{width:15px;height:15px}
 .rec-cube.neutral{background:#eef2f7;color:#5a6b86}
-.rec-cube.rec-st-accepted{background:#e8f5ef;color:#12805c}
-.rec-cube.rec-st-rejected{background:#fdecec;color:#c62828}
-.rec-cube.rec-st-pending{background:#eef2f7;color:#5a6b86}
-html[data-theme="dark"] .rec-cube.rec-st-accepted{background:#12352a !important;color:#4ade80 !important}
-html[data-theme="dark"] .rec-cube.rec-st-rejected{background:#3a1a1a !important;color:#ff8a80 !important}
-html[data-theme="dark"] .rec-cube.rec-st-pending{background:#1d2634 !important;color:#9fb0c4 !important}
-.st-accepted{background:var(--green-bg);color:var(--green-ink)}
-.st-rejected{background:var(--red-bg);color:var(--red)}
-.st-review{background:var(--amber-bg);color:var(--amber)}
+.rec-cube.rec-st-accepted{background:var(--s-green-chip);color:var(--s-green)}
+.rec-cube.rec-st-rejected{background:var(--s-red-chip);color:var(--s-red)}
+.rec-cube.rec-st-pending{background:var(--s-amber-chip);color:var(--s-amber)}
+html[data-theme="dark"] .rec-cube.rec-st-accepted{background:var(--s-green-chip) !important;color:var(--s-green) !important}
+html[data-theme="dark"] .rec-cube.rec-st-rejected{background:var(--s-red-chip) !important;color:var(--s-red) !important}
+html[data-theme="dark"] .rec-cube.rec-st-pending{background:var(--s-amber-chip) !important;color:var(--s-amber) !important}
+.st-accepted{background:var(--s-green-bg);color:var(--s-green)}
+.st-rejected{background:var(--s-red-bg);color:var(--s-red)}
+.st-review{background:var(--s-amber-bg);color:var(--s-amber)}
+.st-processing{background:var(--s-lav-bg);color:var(--s-lav)}
+.st-total{background:var(--s-blue-bg);color:var(--s-blue)}
+.st-average{background:var(--s-teal-bg);color:var(--s-teal)}
 .rec-chev{color:#9aa7b4;width:20px;height:20px;flex:none}
 html[dir="rtl"] .rec-chev{transform:scaleX(-1)}
 .shift-block{border-top:1px dashed var(--line);margin-top:9px;padding-top:9px}
@@ -263,10 +275,10 @@ html[data-theme="dark"] .dl-spin{border-color:#33465c;border-top-color:#7fa8d4}
   border:1px solid var(--line,#e2e7ee);border-radius:13px;padding:10px 12px;margin-bottom:9px}
 #page-home .hdr-cube{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
 #page-home .hdr-cube svg{width:20px;height:20px}
-#page-home .hdr-cube.rec-st-accepted{background:#e8f5ef;color:#12805c}
-#page-home .hdr-cube.rec-st-rejected{background:#fdecec;color:#c62828}
-html[data-theme="dark"] #page-home .hdr-cube.rec-st-accepted{background:#12352a;color:#4ade80}
-html[data-theme="dark"] #page-home .hdr-cube.rec-st-rejected{background:#3a1a1a;color:#ff8a80}
+#page-home .hdr-cube.rec-st-accepted{background:var(--s-green-chip);color:var(--s-green)}
+#page-home .hdr-cube.rec-st-rejected{background:var(--s-red-chip);color:var(--s-red)}
+html[data-theme="dark"] #page-home .hdr-cube.rec-st-accepted{background:var(--s-green-chip);color:var(--s-green)}
+html[data-theme="dark"] #page-home .hdr-cube.rec-st-rejected{background:var(--s-red-chip);color:var(--s-red)}
 #page-home .hdr-body{flex:1;min-width:0}
 #page-home .hdr-name{display:block;font-size:15.5px;font-weight:900;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
@@ -1899,6 +1911,12 @@ html[data-theme="dark"]{
   --blue-bg:#17263a; --blue:#e9f0f8; --green-bg:#1e3552; --green-ink:#a9cdf2;
   --red-bg:#402127; --red:#ff9a8a; --amber-bg:#3d3117; --amber:#f4c95d;
   --shadow:0 3px 14px rgba(0,0,0,.38);
+  --s-green-bg:#13301f; --s-green:#5fd394; --s-green-chip:#1b4630;
+  --s-amber-bg:#33240f; --s-amber:#f0a95f; --s-amber-chip:#4a3418;
+  --s-lav-bg:#222341; --s-lav:#a6a8f0; --s-lav-chip:#33355f;
+  --s-red-bg:#3a1a1a; --s-red:#ff8a80; --s-red-chip:#4d2222;
+  --s-blue-bg:#14263c; --s-blue:#7fb8f0; --s-blue-chip:#1d3a5a;
+  --s-teal-bg:#102c2b; --s-teal:#5fd0c8; --s-teal-chip:#17413f;
 }
 html[data-theme="dark"] body{background:#08111c}
 html[data-theme="dark"] .phone{background:#0d1622;box-shadow:0 0 40px rgba(0,0,0,.55)}
@@ -8316,6 +8334,7 @@ html[data-layout="wide"] .ai-panel[hidden]{display:none}
     return c ? (lang === "en" ? c.en : c.ar) : key;
   }
   function statusChipClass(s){
+    if(s === "قيد المعالجة" || s === "تحت المعالجة") return "st-processing";
     if(s === "مقبول نهائي" || s === "تم الحل" || s === "سارية") return "st-accepted";
     if(s === "مرفوض نهائي" || s === "منتهية" || s === "عالية") return "st-rejected";
     return "st-review";
@@ -18436,7 +18455,7 @@ html[data-theme="dark"] .up-close{background:#1e2c45;border-color:#2b3f60;color:
    cache has seen before. One reload, never a loop. */
 (function(){
   "use strict";
-  var BUILD = "1.2.84";
+  var BUILD = "1.2.85";
   try{ window.__qcBuild = BUILD; }catch(e){}
   /* النسخة تظهر في صفحة الحسابات لصاحب الحساب اللي بيدير التطبيق */
   try{ var bs = document.getElementById("buildStampText"); if(bs) bs.textContent = BUILD; }catch(e){}
